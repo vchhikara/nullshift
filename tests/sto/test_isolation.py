@@ -129,12 +129,21 @@ def test_ingestion_cannot_create_or_change_released_batches(db: str, world: Worl
                 "INSERT INTO batch (tenant_id, id, domain_id, base_generation,"
                 " candidate_digest, state) VALUES (%s, %s, %s, 0, %s, 'approved')",
                 (t, uuid.uuid4(), d, "1" * 64))
-    with connect("ns_ingestion", db) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
-        with tenant_tx(c, t) as cur:  # no UPDATE grant
+    # Since migration 0002 ingestion and assessment may update batches, but only along their own
+    # edge. A held batch is invisible to their UPDATE, so nothing changes (ADR-0010).
+    for role in ("ns_ingestion", "ns_assessment"):
+        with connect(role, db) as c, tenant_tx(c, t) as cur:
             cur.execute("UPDATE batch SET state = 'approved' WHERE id = %s", (b,))
-    with connect("ns_assessment", db) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
-        with tenant_tx(c, t) as cur:
-            cur.execute("UPDATE batch SET state = 'approved' WHERE id = %s", (b,))
+            assert cur.rowcount == 0
+    assert world.row("SELECT state, version FROM batch WHERE id = %s", b) == ("held", 0)
+    sealed, _ = world.batch(t, d, state="sealed")
+    with connect("ns_ingestion", db) as c, tenant_tx(c, t) as cur:  # sealed is out of its reach
+        cur.execute("UPDATE batch SET state = 'assessing', version = 1 WHERE id = %s", (sealed,))
+        assert cur.rowcount == 0
+    denied = (psycopg.errors.InsufficientPrivilege, psycopg.errors.RaiseException)
+    with connect("ns_assessment", db) as c, pytest.raises(denied):  # trigger or policy refuses
+        with tenant_tx(c, t) as cur:  # assessment may not approve, even from sealed
+            cur.execute("UPDATE batch SET state = 'approved', version = 1 WHERE id = %s", (sealed,))
 
 
 def test_release_role_cannot_change_digest_or_skip_states(db: str, world: World) -> None:

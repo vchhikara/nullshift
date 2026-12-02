@@ -80,6 +80,13 @@ def approve(conn: psycopg.Connection[Any], tenant: UUID, batch_id: UUID, version
     with tenant_tx(conn, tenant) as cur:
         batch, domain = _lock(cur, batch_id)
         _check_held(batch, version, digest)
+        cur.execute("SELECT manifest_digest, blocking_violations FROM batch_manifest"
+                    " WHERE batch_id = %s", (batch_id,))
+        manifest = cur.fetchone()
+        if manifest is None or manifest["manifest_digest"] != digest:
+            raise Refused("no sealed manifest matches this digest")
+        if manifest["blocking_violations"] > 0:  # deterministic rule, no score involved (GOV-06)
+            raise Refused("batch has blocking integrity violations")
         base = batch["base_generation"]
         if domain["approved_generation"] != base or domain["reconciled_generation"] != base:
             raise Refused("base generation is not the reconciled approved generation")

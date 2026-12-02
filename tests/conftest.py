@@ -63,13 +63,40 @@ class World:
         return d
 
     def batch(self, tenant: uuid.UUID, domain: uuid.UUID, base: int = 0,
-              state: str = "held") -> tuple[uuid.UUID, str]:
+              state: str = "held", blocking: int = 0) -> tuple[uuid.UUID, str]:
         b = uuid.uuid4()
-        digest = hashlib.sha256(b.bytes).hexdigest()
+        text = f"fixture manifest {b}"
+        digest = hashlib.sha256(text.encode()).hexdigest()
         self.admin.execute(
             "INSERT INTO batch (tenant_id, id, domain_id, base_generation, candidate_digest,"
             " state) VALUES (%s, %s, %s, %s, %s, %s)", (tenant, b, domain, base, digest, state))
+        self.manifest(tenant, domain, b, base, text, digest, blocking)
         return b, digest
+
+    def source(self, tenant: uuid.UUID, domain: uuid.UUID, external_id: str = "hr-1") -> uuid.UUID:
+        row = self.row("SELECT id FROM source WHERE domain_id=%s AND external_id=%s",
+                       domain, external_id)
+        if row:
+            return row[0]  # type: ignore[no-any-return]
+        s = uuid.uuid4()
+        self.admin.execute("INSERT INTO source (tenant_id, id, domain_id, external_id)"
+                           " VALUES (%s, %s, %s, %s)", (tenant, s, domain, external_id))
+        return s
+
+    def manifest(self, tenant: uuid.UUID, domain: uuid.UUID, batch: uuid.UUID, base: int,
+                 text: str, digest: str, blocking: int = 0) -> None:
+        """Minimal manifest row for batches that tests create directly."""
+        src = self.source(tenant, domain)
+        gen = self.row("SELECT coalesce(max(source_generation), 0) + 1 FROM batch_manifest"
+                       " WHERE domain_id=%s", domain)[0]  # type: ignore[index]
+        z = "0" * 64
+        self.admin.execute(
+            "INSERT INTO batch_manifest (tenant_id, batch_id, domain_id, source_id, kind,"
+            " source_generation, as_of, base_generation, raw_digest, canonical_digest,"
+            " diff_digest, manifest_digest, manifest_text, part_count, row_count,"
+            " blocking_violations, warnings) VALUES (%s,%s,%s,%s,'snapshot',%s,now(),%s,%s,%s,%s,"
+            "%s,%s,1,0,%s,0)",
+            (tenant, batch, domain, src, gen, base, z, z, z, digest, text, blocking))
 
     def row(self, sql: str, *args: Any) -> tuple[Any, ...] | None:
         return self.admin.execute(sql, args).fetchone()
