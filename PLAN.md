@@ -51,12 +51,10 @@ needs: [control-plane]
 links: [release-delivery, twin]
 files: [src/nullshift/ingest/**, src/nullshift/artifacts/**, services/mock_hr/**, tests/ing/**]
 tech: FastAPI, Pydantic, Arrow, Parquet, Polars
-- [ ] Run a fake HR system as its own program {#ing-mock-hr}
+- [~] Run a fake HR system as its own program {#ing-mock-hr}
   tech: FastAPI, generation-pinned cursors, injected faults
-  from: roadmap
-- [ ] Save each batch to a write-once file store and check its fingerprint {#ing-artifacts}
-  tech: fsync, atomic rename, SHA-256 (ADR-0003)
-  from: roadmap
+- [x] Save each batch to a write-once file store and check its fingerprint {#ing-artifacts}
+  tech: src/nullshift/artifacts/store.py, tests/ing/test_artifacts.py (16 passed, disk full is an injected ENOSPC, not a real full disk)
 - [ ] Seal a batch only when every page is present {#ing-seal}
   tech: manifest, canonical serialization
   from: roadmap
@@ -167,6 +165,8 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
   from: roadmap
 
 ## decisions
+
+- 2026-12-03 M1b design: canonical form is NDJSON, `candidate_digest` is the manifest digest, ingestion may seal and assessment may hold through row policies, approve needs a clean manifest. Details in `docs/adr/0010-ingestion-seal-and-canonical-form.md`. Migration 0002 is additive.
 
 - 2026-12-03 backfill, second pass. The first PLAN.md used a guessed syntax because the convention section was not in `CONTRIBUTING.md` or `CONTRIBUTING.md`. The section now exists (identical in both files). I rewrote the plan to it. Component ids are unchanged. I added ids to every task.
 - Order studied: code and layout (`find`, `git ls-files`), then `git log` (2 commits, both bootstrap), then `Progress.md` and `docs/plan-detail.md`, then README text last.
