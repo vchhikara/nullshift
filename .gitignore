@@ -27,3 +27,7 @@ config/nullshift.toml
 # Research baseline is evidence. Never ignore it.
 !knowledge/
 !knowledge/**
+
+# Editor swap files
+.*.kate-swp
+*.swp

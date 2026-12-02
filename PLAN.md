@@ -1,176 +1,183 @@
 # PLAN.md
 
-Status of every item below is "not started" unless a verified result is listed. Nothing here is a measured result. Evidence levels follow `knowledge/engineering/03-validation-and-release-gates.md`.
+Component map of NullShift. Detail (requirement-to-test table, acceptance scope, blockers, enforceability assumptions) is in `docs/plan-detail.md`. Gate: no component below the bootstrap starts before the owner writes `START` (`CONTRIBUTING.md`).
 
-## 1. Mandatory, conditional and optional scope
+Convention used here: `{#id}` names a component. `needs:` lists components that must exist first. `links:` lists components that interact without a build order. `files:` lists the paths a component owns. `tech:` cites the evidence for a `[x]` item, or the planned technology for an open item. `from:` says where an open task came from. Status: `[x]` means the artifact exists (checked in the tree on 2026-12-03). `[~]` means work is running now. `[ ]` means not done.
 
-| Class | Items |
-|---|---|
-| Mandatory | All 62 requirement IDs. Safety invariant. Real PostgreSQL. Independent mock HR and mock IGA processes. Formal state model. Real OIDC for integrated acceptance. |
-| Conditional | OCI packaging (needs rootless runtime, absent). Real stock IGA test (needs supported release, license position, isolation). HA claims (need failover tests). 1M-row tier (needs host capacity, measure or record as blocked). |
-| Optional, deferred | Kafka/Flink, Temporal, ClickHouse, Kubernetes, sharding, MLflow, feature store, GPU/deep models, multi-region, Go/Rust. Each needs an ADR with a measured trigger. |
+## Components
 
-## 2. Selected architecture and ADRs (all Proposed, not reviewed by an external reviewer)
+- [x] Record decisions and project controls {#bootstrap}
+  links: control-plane, identity-security
+  files: CONTRIBUTING.md, Progress.md, README.md, PLAN.md, docs/**, config/**, .gitignore, knowledge/**
+  tech: markdown records, git
+  - [x] Write agent contract and handoff files
+    tech: CONTRIBUTING.md, Progress.md, README.md
+  - [x] Write ADRs 0001 to 0009
+    tech: docs/adr/0001-batch-first-modular-application.md through docs/adr/0009-pull-and-push-delivery.md
+  - [x] Record environment probes and the reviewer review
+  - [x] Outline the threat model
+    tech: docs/threat-model/outline.md
+  - [x] Freeze acceptance scope and requirement-to-test map
+    tech: docs/plan-detail.md sections 8 and 9
+  - [ ] Get a named external review of the ADRs (optional, owner decides)
+    tech: reviewer tool
 
-`docs/adr/0001` batch-first modular app. `0002` PostgreSQL 18. `0003` storage planes. `0004` state machine and TLA+. `0005` OIDC and tenant isolation. `0006` detector bank. `0007` mock targets, real IGA conditional. `0008` Python 3.14 and uv, no container runtime.
+- [ ] Build the PostgreSQL control plane and state machine {#control-plane}
+  needs: bootstrap
+  links: ingestion, release-delivery, identity-security
+  files: scripts/pg/**, migrations/**, src/nullshift/control/**, tests/sto/**, tests/gov/**, formal/**
+  tech: PostgreSQL 18.6 rootless, SQLAlchemy Core, psycopg 3, Alembic, TLA+ with TLC
+  - [ ] Script rootless PostgreSQL start, stop and initdb
+    tech: apt-get download plus dpkg -x, pg_ctl on 127.0.0.1:54329
+  - [ ] Create the uv project with a lockfile and import checks on Python 3.14
+    tech: uv, pytest, Ruff, mypy
+  - [ ] Write migration 0001 with tenant keys, roles and forced row-level security
+    tech: Alembic, FORCE ROW LEVEL SECURITY, composite tenant foreign keys
+  - [ ] Test cross-tenant, missing-context and pooled-connection access on real PostgreSQL
+    tech: pytest, psycopg-pool
+  - [ ] Test approve versus reject races with one winner
+    tech: version compare-and-set, domain-then-batch lock order
+  - [ ] Write and check the TLA+ release state model, then drive the real database with its traces
+    tech: TLC, tla2tools 1.7.4
+    from: roadmap
 
-`0009` pull and push delivery.
+- [ ] Ingest, seal and diff source batches {#ingestion}
+  needs: control-plane
+  links: release-delivery, twin
+  files: src/nullshift/ingest/**, src/nullshift/artifacts/**, services/mock_hr/**, tests/ing/**
+  tech: FastAPI, Pydantic, Arrow, Parquet, Polars
+  - [ ] Build the mock HR service as its own process with snapshot, delta and faults
+    tech: FastAPI, generation-pinned cursors
+    from: roadmap
+  - [ ] Build the write-once artifact store with fsync, rename and digest checks
+    tech: local files behind a replaceable interface
+    from: roadmap
+  - [ ] Seal batches with a completeness proof and canonical digests
+    tech: deterministic canonical serialization
+    from: roadmap
+  - [ ] Compute the canonical diff against the pinned base
+    tech: Polars, Arrow
+    from: roadmap
+  - [ ] Test crashes around artifact finalize and database commit
+    tech: fault injection, orphan inventory
+    from: roadmap
 
-Open ADRs to write in M1: urgent revocation path; artifact-store layout; canonical serialization and digest algorithm; migration and role layout.
+- [ ] Release, deliver and reconcile approved batches {#release-delivery}
+  needs: control-plane, ingestion
+  links: identity-security, review-adapt
+  files: src/nullshift/release/**, src/nullshift/delivery/**, services/mock_iga/**, tests/gov/**, tests/safety/**
+  tech: PostgreSQL outbox, pull gateway, push publisher, independent mock IGA with its own ledger
+  - [ ] Build the release authority with exact-payload approval and the outbox
+    tech: one transaction for decision, plan and outbox row (ADR-0004)
+    from: roadmap
+  - [ ] Build the pull gateway with pinned generations and an activation fence
+    tech: signed cursors (ADR-0009)
+    from: roadmap
+  - [ ] Build the push publisher with operation IDs and the uncertain state
+    tech: leases, fencing tokens (ADR-0009)
+    from: roadmap
+  - [ ] Build the mock IGA with versioned role rules, async effects and an independent ledger
+    tech: separate process and storage
+    from: roadmap
+  - [ ] Pass the mandatory safety matrix with zero unapproved effects and a positive control
+    tech: pytest, independent effect oracle, mutation checks
+    from: roadmap
 
-## 3. Milestones (dependency order)
+- [ ] Secure identities, tenants and the supply chain {#identity-security}
+  needs: control-plane
+  links: release-delivery, assurance-scale
+  files: src/nullshift/auth/**, deploy/oidc/**, tests/sec/**, docs/threat-model/**
+  tech: OIDC (Keycloak candidate), RBAC, RLS, detect-secrets, SBOM
+  - [ ] Run an OIDC provider on this host and validate tokens in the API
+    tech: Keycloak 26.8.2 on Java 25 is unverified
+    from: roadmap
+  - [ ] Derive the tenant from the token and test forged-tenant requests
+    tech: server-side policy
+    from: roadmap
+  - [ ] Complete the threat model and get an independent review
+    tech: docs/threat-model/outline.md is the starting point
+    from: roadmap
+  - [ ] Lock dependencies, record licenses, scan advisories, build an SBOM
+    tech: uv lock, pip-audit or equivalent
+    from: roadmap
 
-| ID | Milestone | Depends on | Done when |
-|---|---|---|---|
-| M0 | Bootstrap | none | Control files, ADRs, probes, one external review applied, readiness report. DONE. |
-| M1a | First executable slice: rootless PostgreSQL + control schema | START | See section 4. |
-| M1b | Artifact store, canonical diff, digests, mock HR, ingestion and seal | M1a | ING-01..06, STO-02 tests pass on real services. |
-| M1c | Release authority, outbox, publisher, mock IGA, effect ledger, auth | M1b | GOV-01..09, SEC-02 pass. Mandatory safety matrix passes with zero unapproved effects. Positive control publishes. Mutation tests fail broken checks. |
-| M2 | Synthetic digital twin | M1c | SIM-01..03 pass. Generator validated. Truth separate from detector input. |
-| M3 | Detection, evidence, impact | M2 | ML-01..09, SIM-04..05 on fresh held-out data. |
-| M4 | Review UI, eligibility, safe adaptation | M3 | OPSML-01..04, SRE-04. |
-| M5 | Hardening, scale, ops | M4 | PERF-01..04, SEC-01/03/05, SRE-01..03/05, QA-03. Real IGA test or recorded blocker. |
+- [ ] Build the synthetic organization twin and evaluation harness {#twin}
+  needs: ingestion
+  links: detection
+  files: src/nullshift/twin/**, src/nullshift/eval/**, tests/sim/**
+  tech: NumPy, Polars, Parquet, seeded generators
+  - [ ] Generate a stateful organization with real manager links and calendars
+    tech: seeded generator, graph checks
+    from: roadmap
+  - [ ] Inject persistent and matched legitimate-versus-corrupt scenarios
+    tech: truth kept apart from detector input
+    from: roadmap
+  - [ ] Freeze splits and commit hidden-seed hashes before any test run
+    tech: docs/plan-detail.md section 9
+    from: roadmap
 
-Automatic release stays disabled until the M1c safety matrix passes.
+- [ ] Detect anomalies and explain impact {#detection}
+  needs: twin
+  links: release-delivery, review-adapt
+  files: src/nullshift/detect/**, src/nullshift/impact/**, tests/ml/**
+  tech: SciPy, statsmodels, scikit-learn
+  - [ ] Build exposure-normalized count and robust baselines plus fixed-threshold comparators
+    tech: robust residuals, sparse-cohort pooling
+    from: roadmap
+  - [ ] Build categorical transition, graph and cumulative detectors
+    tech: CUSUM or EWMA, smoothed transitions
+    from: roadmap
+  - [ ] Build the Isolation Forest challenger
+    tech: scikit-learn
+    from: roadmap
+  - [ ] Calibrate the combined policy and report abstention
+    tech: conservative ranks, support counts
+    from: roadmap
+  - [ ] Build the read-only impact estimator and compare it with mock IGA effects
+    tech: versioned role policy
+    from: roadmap
 
-## 4. First executable milestone: M1a (starts only after START)
+- [ ] Review, verify and adapt safely {#review-adapt}
+  needs: detection, release-delivery
+  links: identity-security
+  files: src/nullshift/review/**, src/nullshift/training/**, tests/ops/**
+  tech: server-rendered UI (HTMX candidate), isolated training role
+  - [ ] Build the reviewer workspace with exact-payload decisions and redaction
+    tech: authenticated API plus accessible HTML
+    from: roadmap
+  - [ ] Gate training on independent verification and a protected anchor
+    tech: eligibility table in PostgreSQL
+    from: roadmap
+  - [ ] Add shadow challenger, promotion and rollback
+    tech: versioned model pointer
+    from: roadmap
 
-Goal: a real, rootless PostgreSQL control plane with roles, RLS and a CAS state machine, proven by tests.
+- [ ] Prove scale, recovery and operations {#assurance-scale}
+  needs: release-delivery, review-adapt
+  links: identity-security
+  files: benchmarks/**, deploy/**, runbooks/**, tests/perf/**
+  tech: Prometheus metrics, OpenTelemetry, structured JSON logs
+  - [ ] Run 1k, 10k and 100k tiers and attempt 1M with a stage profile
+    tech: docs/plan-detail.md section 9 scope
+    from: roadmap
+  - [ ] Test backup, restore and post-restore target reconciliation
+    tech: pg_basebackup, backup manifest
+    from: roadmap
+  - [ ] Add logs, metrics, alerts and runbooks
+    tech: bounded labels
+    from: roadmap
+  - [ ] Validate a real stock IGA connector (blocked: midPoint release and EUPL-1.2 position unconfirmed)
+    tech: midPoint candidate, REA and Reverse API Engineer studies
+    from: roadmap
 
-Tasks:
-0. Write the open ADRs from section 2 that M1a needs (role layout, migrations).
-1. `scripts/` to fetch and unpack PostgreSQL 18.x without root, initialize, start and stop. Refuse to run as root. Pin the package version and record its SHA-256.
-2. `uv` project with a lockfile. Install and import-check the stack on Python 3.14. Record versions and licenses. Run a vulnerability scan.
-3. Alembic migration 0001: tenant, source, identity-domain, batch (state, version), manifest, decision, release plan, outbox, lease, effect receipt, audit (append-only by privilege). Composite tenant keys. `FORCE ROW LEVEL SECURITY`.
-4. Roles: migration owner, ingestion, assessment, release, publisher, reconciler, backup. No runtime role owns tables or has BYPASSRLS.
-5. Tests (pytest, real PostgreSQL): cross-tenant read through direct SQL, missing tenant context, pooled-connection reuse, cross-tenant FK denial, audit update/delete denied, concurrent approve versus reject (one winner), stale version rejected.
-6. TLA+ spec of the release state machine, checked with TLC (jar already verified present). Record bounds and assumptions.
-7. Update `Progress.md`. Commit locally.
+## decisions
 
-Acceptance: all M1a tests pass on a clean checkout with the documented commands. Mutation check: remove `FORCE ROW LEVEL SECURITY` and the CAS predicate, and show the matching tests fail.
-
-## 5. Architecture studies (tool use)
-
-| Target | Why | Tool | Scope |
-|---|---|---|---|
-| PostgreSQL behavior | RLS, locks, SSI | Official docs (official documentation) and local tests | Done in part (bootstrap probes) |
-| Mock HR and mock IGA contracts | Check our own HTTP contracts match the spec | Reverse API Engineer in a disposable venv, local sandbox only | M1b/M1c |
-| midPoint REST and connector behavior | Real IGA path | REA on the open-source artifacts, rae against a local instance, after license and release check | M5, conditional |
-| Keycloak token and realm behavior | OIDC integration | rae against a local instance, REA for the distribution if needed | M1c |
-
-If a tool does not apply, write the reason in `docs/evidence/`.
-
-## 6. Experiments and benchmarks (planned, none run)
-
-- Workload tiers: 1k, 10k, 100k, attempt 1M full snapshot rows. Sparse deltas separately. Concurrent tenants. Record hardware, versions, cache state, p50/p95/p99, RSS, CPU, I/O, WAL, locks, queue depth, failures.
-- Host limit: 12 CPUs, 15 GiB RAM. The proposed 1M target assumes 8 cores and 32 GiB. Record measured or blocked.
-- Statistical evaluation: freeze chronological splits and criteria first. Matched hold budgets. Fresh held-out seeds. Report counts, PR-AUC/AP, severe recall, false holds, abstention, delay, calibration and intervals.
-- Database comparison with MySQL: only if a requirement-level reason appears. Same durability and hardware.
-
-## 7. Blockers and risks
-
-| ID | Item | State |
-|---|---|---|
-| B3 | `reverse-api-engineer` install crashes | Workaround: disposable venv with `rich<15`. Owner may repair with `uv tool install --reinstall reverse-api-engineer --with "rich<15"`. |
-| B4 | No container runtime, no root | OCI deployment conditional. |
-| B5 | midPoint license (EUPL-1.2) and release | Real IGA test blocked until confirmed. |
-| B6 | Keycloak on Java 25 | Unverified. |
-| R1 | Host RAM for 1M tier | Unknown until measured. |
-
-## 8. Requirement-to-test map
-
-Planned test locations use the pattern `tests/<domain>/`. Every row starts as "not started".
-
-| ID | Milestone | Planned test location | Status |
-|---|---|---|---|
-| API-01 | M1 | tests/api/ | not started |
-| API-02 | M1 | tests/api/ | not started |
-| API-03 | M1 | tests/api/ | not started |
-| API-04 | M1 | tests/api/ | not started |
-| GOV-01 | M1 | tests/gov/ | not started |
-| GOV-02 | M1 | tests/gov/ | not started |
-| GOV-03 | M1 | tests/gov/ | not started |
-| GOV-04 | M1 | tests/gov/ | not started |
-| GOV-05 | M1 | tests/gov/ | not started |
-| GOV-06 | M1 | tests/gov/ | not started |
-| GOV-07 | M1 | tests/gov/ | not started |
-| GOV-08 | M1 | tests/gov/ | not started |
-| GOV-09 | M1 | tests/gov/ | not started |
-| ING-01 | M1 | tests/ing/ | not started |
-| ING-02 | M1 | tests/ing/ | not started |
-| ING-03 | M1 | tests/ing/ | not started |
-| ING-04 | M1 | tests/ing/ | not started |
-| ING-05 | M1 | tests/ing/ | not started |
-| ING-06 | M1 | tests/ing/ | not started |
-| ML-01 | M3 | tests/ml/ | not started |
-| ML-02 | M3 | tests/ml/ | not started |
-| ML-03 | M3 | tests/ml/ | not started |
-| ML-04 | M3 | tests/ml/ | not started |
-| ML-05 | M3 | tests/ml/ | not started |
-| ML-06 | M3 | tests/ml/ | not started |
-| ML-07 | M3 | tests/ml/ | not started |
-| ML-08 | M3 | tests/ml/ | not started |
-| ML-09 | M3 | tests/ml/ | not started |
-| OPSML-01 | M4 | tests/opsml/ | not started |
-| OPSML-02 | M4 | tests/opsml/ | not started |
-| OPSML-03 | M4 | tests/opsml/ | not started |
-| OPSML-04 | M4 | tests/opsml/ | not started |
-| PERF-01 | M5 | tests/perf/ | not started |
-| PERF-02 | M5 | tests/perf/ | not started |
-| PERF-03 | M5 | tests/perf/ | not started |
-| PERF-04 | M5 | tests/perf/ | not started |
-| QA-01 | M1 | tests/qa/ | not started |
-| QA-02 | M1 | tests/qa/ | not started |
-| QA-03 | M5 | tests/qa/ | not started |
-| QA-04 | M1 | tests/qa/ | not started |
-| SEC-01 | M5 | tests/sec/ | not started |
-| SEC-02 | M1 | tests/sec/ | not started |
-| SEC-03 | M5 | tests/sec/ | not started |
-| SEC-04 | M1 | tests/sec/ | not started |
-| SEC-05 | M5 | tests/sec/ | not started |
-| SEC-06 | M1 | tests/sec/ | not started |
-| SIM-01 | M2 | tests/sim/ | not started |
-| SIM-02 | M2 | tests/sim/ | not started |
-| SIM-03 | M2 | tests/sim/ | not started |
-| SIM-04 | M3 | tests/sim/ | not started |
-| SIM-05 | M3 | tests/sim/ | not started |
-| SRE-01 | M1 | tests/sre/ | not started |
-| SRE-02 | M5 | tests/sre/ | not started |
-| SRE-03 | M5 | tests/sre/ | not started |
-| SRE-04 | M4 | tests/sre/ | not started |
-| SRE-05 | M5 | tests/sre/ | not started |
-| STO-01 | M1 | tests/sto/ | not started |
-| STO-02 | M1 | tests/sto/ | not started |
-| STO-03 | M1 | tests/sto/ | not started |
-| STO-04 | M1 | tests/sto/ | not started |
-| STO-05 | M1 | tests/sto/ | not started |
-| STO-06 | M1 | tests/sto/ | not started |
-
-Total IDs: 62
-
-## 9. Exact acceptance scope (frozen before any new test outcome; proposed targets, not results)
-
-Reference hardware: this host (12 logical CPUs, 15 GiB RAM, NVMe, Linux 7.0). The source objectives assume 8 cores and 32 GiB. They are rescaled as below. Any change after test outcomes needs a dated entry here with the evidence.
-
-| Item | Scope |
-|---|---|
-| Workload tiers | 1k, 10k, 100k full-snapshot rows. 1M full snapshot attempted with a bounded-memory path. If peak RSS would exceed 10 GiB or the run is not finished in 60 min, record "blocked" or "timed out" with the stage profile. Sparse deltas run separately. Three concurrent tenants for the throughput test. |
-| Latency objectives | p95 seal-to-decision at most 60 s for a 100k snapshot. The 1M objective (5 min on 8 cores/32 GiB) is not comparable on this host. Report the measured value only. |
-| Chronology per tenant | 730 days. Train 0–364. Calibration (clean) 365–514. Development (threshold tuning) 515–574. Test 575–729 (155 days). Two annual cycles in history for seasonality. |
-| Seeds | Development seeds 1001–1005. Hidden test seeds are generated by a script, then their SHA-256 is committed before any test run. At least 3 hidden seeds and 2 generator variants. One tenant size (10k) is held out of tuning. |
-| Normal batches | At least 500 ordinary normal test batch-days. After the dependence correction (blocked bootstrap) the effective count must be at least 300, else add seeds. With zero false holds, 300 independent batches bound the true rate near 1% (one-sided 95%). |
-| Severe families | 8 families, each with at least 25 instances or episodes across hidden seeds: (1) bulk valid-but-wrong designation, (2) correlated department and manager corruption, (3) privileged-role exposure change, (4) mass status or termination, (5) graph corruption (orphan, cycle), (6) gradual persistent corruption (episodes), (7) partial, duplicate or replayed pages (deterministic integrity), (8) mapping or schema change. At least 200 severe cases. Report Clopper-Pearson intervals. |
-| Targets | Severe recall point target 95% for the complete policy. ML-only reported separately. Ordinary normal hold rate at most 1%. Persistent corruption: report episode recall and delay. |
-| Matched budgets | Compare at hold budgets of 0.5%, 1%, 2% and 5% of ordinary normal batches, and at recall of 80%, 90% and 95%. Baselines: tuned fixed count, tuned fixed percentage, seasonal robust, designation rate. |
-| Legitimate exceptional changes | Reported as a separate class (reorg, relocation, acquisition, title revision), with and without independent authorization evidence. |
-| Review burden | Scripted reviewer checks only. No human timing claim unless real reviewers take part. |
-| Durability | RPO 0 for committed decisions on process crash. Disaster RPO at most 15 min and RTO at most 1 h only for the tested backup configuration. |
-
-## 10. Enforceability assumptions (state in every release report)
-
-1. The IGA has no HR input path other than NullShift (tested in the mock by direct-path attempts, assumed for a real IGA).
-2. Only the publisher credential can write the IGA's source resource.
-3. PostgreSQL administrators, the host OS and the key store are in the trusted base.
-4. The source guarantees generation pinning, stable IDs and explicit tombstones. Each is verified by contract tests against the mock, and assumed for a real source until a contract exists.
-5. Fencing tokens protect NullShift state only. Target safety needs operation IDs, one publisher per domain and the `uncertain` state.
-6. Zero observed leaks in a finite suite is not a universal proof.
+- 2026-12-03 backfill. The repo has no application code. Only `CONTRIBUTING.md`, `CONTRIBUTING.md`, `Progress.md`, `README.md`, `PLAN.md`, `docs/**`, `config/nullshift.example.toml`, `.gitignore`, `the original project brief` and `knowledge/**` exist. I checked this with `find` and `git ls-files`.
+- Only the `{#bootstrap}` items are `[x]`. Each cites the file that exists. All other components are `[ ]` because no source file, migration, test or script for them exists.
+- No item is `[~]`. Work waits for the owner's `START`.
+- `from: author` marks the M1a tasks that `Progress.md` names as the next unblocked work. `from: roadmap` marks tasks that only planning documents name (`docs/plan-detail.md`, `knowledge/engineering/**`).
+- Git history has one commit (`491cdbe`), so it adds no evidence of recent work beyond the bootstrap.
+- `knowledge/**` is research evidence. I did not treat its descriptions of prototypes as implementation status.
+- The "plan plan convention" section named in the request does not exist in `CONTRIBUTING.md` or `CONTRIBUTING.md`, and a search of `the local tools folder` and `the local tools folder` found no file with that name. I followed the field list in the request (`{#id}`, `needs:`, `links:`, `files:`, `tech:`, `from:`, `## decisions`). The exact syntax may differ from the real convention.
+- The old plan moved to `docs/plan-detail.md` with its content unchanged. Detail such as the requirement-to-test map is not component-sized.
+- Components are 9. Formal modeling folds into `{#control-plane}`. Observability, performance and recovery fold into `{#assurance-scale}`.

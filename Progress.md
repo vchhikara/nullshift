@@ -12,7 +12,7 @@ Updated: 2026-12-03. Phase: bootstrap (M0). State: READY, waiting for START.
 
 ## Files created
 
-`CONTRIBUTING.md`, `CONTRIBUTING.md`, `README.md`, `PLAN.md`, `Progress.md`, `.gitignore`, `config/nullshift.example.toml`, `docs/adr/0001..0008`, `docs/threat-model/outline.md`, `docs/review/architecture-redteam.md`, `docs/evidence/bootstrap-probes.md`.
+`CONTRIBUTING.md`, `CONTRIBUTING.md`, `README.md`, `PLAN.md`, `docs/plan-detail.md`, `Progress.md`, `.gitignore`, `config/nullshift.example.toml`, `docs/adr/0001..0008`, `docs/threat-model/outline.md`, `docs/review/architecture-redteam.md`, `docs/evidence/bootstrap-probes.md`.
 
 ## Not done / not verified
 
@@ -21,7 +21,7 @@ Updated: 2026-12-03. Phase: bootstrap (M0). State: READY, waiting for START.
 
 ## Next unblocked work (after START)
 
-M1a in `PLAN.md` section 4.
+M1a in `docs/plan-detail.md` section 4 (component {#control-plane} in `PLAN.md`).
 
 ## Decisions
 

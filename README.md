@@ -9,7 +9,8 @@ Status: bootstrap complete, waiting for the owner to say `START`. No application
 | Need | File |
 |---|---|
 | Rules for contributors and the safety invariant | `CONTRIBUTING.md` |
-| Tasks, ADR list, requirement-to-test map | `PLAN.md` |
+| Component map | `PLAN.md` |
+| ADR list, requirement-to-test map, acceptance scope, blockers | `docs/plan-detail.md` |
 | Current state and next step | `Progress.md` |
 | Decisions | `docs/adr/` |
 | Architecture review and limits | `docs/review/architecture-redteam.md` |

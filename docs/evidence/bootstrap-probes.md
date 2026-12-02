@@ -62,7 +62,7 @@ Not verified: package licenses, advisories, behavior under load. Task for M1 (SE
 
 Reverse API Engineer fault: the installed tool (venv `~/.local/share/uv/tools/reverse-api-engineer`, Python 3.12) fails with `ModuleNotFoundError: No module named 'rich.markdown'`. The venv has `rich 15.0.0`, which has no `markdown` module. A fresh disposable venv (`reverse-api-engineer` 0.17.0 plus `rich<15`) runs. `--version` gives 0.17.0. `agent --dry-run --json` returns `config_invalid` because Chrome remote debugging is off and provider `chrome-remote` is selected. The `--headless` option avoids this check. The user installation was not changed. Suggested repair for the owner: `uv tool install --reinstall reverse-api-engineer --with "rich<15"`.
 
-Applicability in the bootstrap phase: no studied target had a running HTTP surface that needs capture, and no permitted binary needed decompilation. Planned studies, with the tool for each, are in `PLAN.md` section "Architecture studies".
+Applicability in the bootstrap phase: no studied target had a running HTTP surface that needs capture, and no permitted binary needed decompilation. Planned studies, with the tool for each, are in `docs/plan-detail.md` section "Architecture studies".
 
 ## Reviewer and helper
 
