@@ -1,0 +1,35 @@
+{
+  "n": 1000,
+  "seed": 103,
+  "wall_seconds": 0.17973706800000855,
+  "batch_models": {
+    "designation_rate_only": {
+      "tp": 9,
+      "fp": 9,
+      "fn": 17,
+      "tn": 65,
+      "average_precision": 0.4651091649862762
+    },
+    "robust": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 26,
+      "tn": 74,
+      "average_precision": 0.6106176863633662
+    },
+    "isolation_forest": {
+      "tp": 17,
+      "fp": 4,
+      "fn": 9,
+      "tn": 70,
+      "average_precision": 0.7776433298935026
+    },
+    "ensemble": {
+      "tp": 17,
+      "fp": 4,
+      "fn": 9,
+      "tn": 70,
+      "average_precision": 0.7603029662645049
+    }
+  }
+}

@@ -1,0 +1,8 @@
+## 14. Synthetic Organisational Digital Twin
+
+### 14.1 Consolidate the existing generators without hiding their limitations
+
+Retain suite A's explicit separation of intended/observed event rows, source metadata, completeness/replay/late/missing cases, deterministic fixture validation and large mass-title scenario. Retain suite B's seeded NumPy generation, scalable sparse event representation, contextual department distributions, configurable normal rate, severity and drift, valid-category lookalikes, distinct event/batch labels and multiple populations. Replace both generators' simplified daily-reset fault overlays with explicit persistent source and intended state. Replace fixed enrolled populations with dynamic lifecycle transitions and real identity-referenced organization graph. Do not combine them mechanically or replace their regression fixtures; preserve both independently to detect regressions and ensure the new generator is not simply optimized to make the proposed detector succeed.
+
+Build a simulator of the organizational process, the source's imperfect reporting process and the downstream identity lifecycle separately. This is preferable to drawing random anomaly points around a numeric feature vector. Use typed configuration and deterministic seeds, versioned scenario templates, and independent RNG streams for population, ordinary business behavior, source faults, target faults and adjudication. Changing a fault severity should not unnecessarily regenerate the entire baseline workforce; matched scenarios share a frozen pre-state and ordinary changes. Use counter-based or independently seeded substreams to isolate the effects of parameter changes and allow reproducible parallel generation.
+

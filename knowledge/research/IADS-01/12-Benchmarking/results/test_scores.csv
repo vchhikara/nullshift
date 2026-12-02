@@ -1,0 +1,361 @@
+model,batch_id,date,scenario,fault,raw_score,empirical_p,hold,top_feature
+volume_mad,B0300,2024-10-27,normal,0,0.134049818761,0.859504132231,0,unique_rate
+volume_mad,B0301,2024-10-28,mass_title,1,140.956092886,0.00826446280992,1,unique_rate
+volume_mad,B0302,2024-10-29,normal,0,0.208700885084,0.818181818182,0,unique_rate
+volume_mad,B0303,2024-10-30,normal,0,0.058941333373,0.95041322314,0,unique_rate
+volume_mad,B0304,2024-10-31,normal,0,2.0376070097,0.0330578512397,1,unique_rate
+volume_mad,B0305,2024-11-01,normal,0,0.34127413185,0.702479338843,0,unique_rate
+volume_mad,B0306,2024-11-02,normal,0,0.872955360172,0.305785123967,0,unique_rate
+volume_mad,B0307,2024-11-03,normal,0,0.477027765039,0.570247933884,0,unique_rate
+volume_mad,B0308,2024-11-04,normal,0,0.619892025084,0.454545454545,0,unique_rate
+volume_mad,B0309,2024-11-05,normal,0,0.186418869655,0.842975206612,0,unique_rate
+volume_mad,B0310,2024-11-06,normal,0,2.06426219156,0.0330578512397,1,unique_rate
+volume_mad,B0311,2024-11-07,normal,0,0.370650008342,0.669421487603,0,unique_rate
+volume_mad,B0312,2024-11-08,correlated_corruption,1,9.75494905057,0.00826446280992,1,unique_rate
+volume_mad,B0313,2024-11-09,normal,0,0.188434504918,0.842975206612,0,unique_rate
+volume_mad,B0314,2024-11-10,normal,0,0.819968856427,0.322314049587,0,unique_rate
+volume_mad,B0315,2024-11-11,normal,0,0.243747897128,0.776859504132,0,unique_rate
+volume_mad,B0316,2024-11-12,normal,0,0.167716650062,0.851239669421,0,unique_rate
+volume_mad,B0317,2024-11-13,normal,0,0.960992992538,0.256198347107,0,unique_rate
+volume_mad,B0318,2024-11-14,normal,0,0.959679461668,0.256198347107,0,unique_rate
+volume_mad,B0319,2024-11-15,normal,0,0.993548852453,0.239669421488,0,unique_rate
+volume_mad,B0320,2024-11-16,normal,0,0.828501327532,0.322314049587,0,unique_rate
+volume_mad,B0321,2024-11-17,normal,0,0.506611859332,0.537190082645,0,unique_rate
+volume_mad,B0322,2024-11-18,missing_attributes,1,7.68310524283,0.00826446280992,1,unique_rate
+volume_mad,B0323,2024-11-19,normal,0,0.41283922467,0.652892561983,0,unique_rate
+volume_mad,B0324,2024-11-20,normal,0,0.00450153667168,0.99173553719,0,unique_rate
+volume_mad,B0325,2024-11-21,normal,0,0.975383978898,0.239669421488,0,unique_rate
+volume_mad,B0326,2024-11-22,normal,0,0.697744469082,0.371900826446,0,unique_rate
+volume_mad,B0327,2024-11-23,normal,0,0.829838670218,0.322314049587,0,unique_rate
+volume_mad,B0328,2024-11-24,normal,0,0.496171669885,0.545454545455,0,unique_rate
+volume_mad,B0329,2024-11-25,normal,0,0.418801924356,0.636363636364,0,unique_rate
+volume_mad,B0330,2024-11-26,normal,0,0.423334466098,0.636363636364,0,unique_rate
+volume_mad,B0331,2024-11-27,duplicate_replay,1,4.33244180741,0.00826446280992,1,unique_rate
+volume_mad,B0332,2024-11-28,normal,0,0.417312741602,0.644628099174,0,unique_rate
+volume_mad,B0333,2024-11-29,normal,0,1.25320882884,0.140495867769,0,unique_rate
+volume_mad,B0334,2024-11-30,normal,0,0.164506671553,0.851239669421,0,unique_rate
+volume_mad,B0335,2024-12-01,normal,0,0.503049180398,0.537190082645,0,unique_rate
+volume_mad,B0336,2024-12-02,normal,0,0.558273196719,0.512396694215,0,unique_rate
+volume_mad,B0337,2024-12-03,normal,0,0.838564413302,0.322314049587,0,unique_rate
+volume_mad,B0338,2024-12-04,normal,0,0.135109439804,0.851239669421,0,unique_rate
+volume_mad,B0339,2024-12-05,normal,0,1.1086066999,0.223140495868,0,unique_rate
+volume_mad,B0340,2024-12-06,delayed_sync,1,10.9046996599,0.00826446280992,1,unique_rate
+volume_mad,B0341,2024-12-07,normal,0,0.161167773389,0.851239669421,0,unique_rate
+volume_mad,B0342,2024-12-08,normal,0,0.505720297739,0.537190082645,0,unique_rate
+volume_mad,B0343,2024-12-09,normal,0,1.67190196089,0.0661157024793,0,unique_rate
+volume_mad,B0344,2024-12-10,normal,0,0.276258187382,0.743801652893,0,unique_rate
+volume_mad,B0345,2024-12-11,normal,0,1.25320882884,0.140495867769,0,unique_rate
+volume_mad,B0346,2024-12-12,normal,0,1.53233758354,0.0909090909091,0,unique_rate
+volume_mad,B0347,2024-12-13,normal,0,1.95200864417,0.0330578512397,1,unique_rate
+volume_mad,B0348,2024-12-14,normal,0,0.170383255065,0.851239669421,0,unique_rate
+volume_mad,B0349,2024-12-15,bulk_corruption,1,116.247768178,0.00826446280992,1,unique_rate
+volume_mad,B0350,2024-12-16,normal,0,1.11490178822,0.223140495868,0,unique_rate
+volume_mad,B0351,2024-12-17,normal,0,0.276833718193,0.743801652893,0,unique_rate
+volume_mad,B0352,2024-12-18,normal,0,0.693553345706,0.371900826446,0,unique_rate
+volume_mad,B0353,2024-12-19,normal,0,1.24957166832,0.140495867769,0,unique_rate
+volume_mad,B0354,2024-12-20,normal,0,0.41625848463,0.652892561983,0,unique_rate
+volume_mad,B0355,2024-12-21,normal,0,0.83849633145,0.322314049587,0,unique_rate
+volume_mad,B0356,2024-12-22,normal,0,0.171162330783,0.851239669421,0,unique_rate
+volume_mad,B0357,2024-12-23,normal,0,1.11490178822,0.223140495868,0,unique_rate
+volume_mad,B0358,2024-12-24,legitimate_title_revision,0,136.263044991,0.00826446280992,1,unique_rate
+volume_mad,B0359,2024-12-25,normal,0,0.559714880428,0.504132231405,0,unique_rate
+volume_mad,B0360,2024-12-26,normal,0,0.69634836025,0.371900826446,0,unique_rate
+volume_mad,B0361,2024-12-27,normal,0,0.281999322023,0.735537190083,0,unique_rate
+volume_mad,B0362,2024-12-28,normal,0,0.497840004886,0.545454545455,0,unique_rate
+volume_mad,B0363,2024-12-29,normal,0,0.16882666178,0.851239669421,0,unique_rate
+volume_mad,B0364,2024-12-30,normal,0,1.95493851816,0.0330578512397,1,unique_rate
+volume_mad,B0365,2024-12-31,normal,0,1.81351464799,0.0495867768595,1,unique_rate
+volume_mad,B0366,2025-01-01,normal,0,0.282399019986,0.735537190083,0,unique_rate
+volume_mad,B0367,2025-01-02,legitimate_reorg,0,33.9040683521,0.00826446280992,1,unique_rate
+volume_mad,B0368,2025-01-03,normal,0,0.975383978898,0.239669421488,0,unique_rate
+volume_mad,B0369,2025-01-04,normal,0,0.83849633145,0.322314049587,0,unique_rate
+volume_mad,B0370,2025-01-05,normal,0,0.170383255065,0.851239669421,0,unique_rate
+volume_mad,B0371,2025-01-06,normal,0,0.000388107267588,1,0,unique_rate
+volume_mad,B0372,2025-01-07,normal,0,0.277794932278,0.743801652893,0,unique_rate
+volume_mad,B0373,2025-01-08,normal,0,2.65182997574,0.0165289256198,1,unique_rate
+volume_mad,B0374,2025-01-09,normal,0,1.67618193513,0.0661157024793,0,unique_rate
+volume_mad,B0375,2025-01-10,normal,0,2.37307339271,0.0165289256198,1,unique_rate
+volume_mad,B0376,2025-01-11,legitimate_relocation,0,72.1688266618,0.00826446280992,1,unique_rate
+volume_mad,B0377,2025-01-12,normal,0,0.164506671553,0.851239669421,0,unique_rate
+volume_mad,B0378,2025-01-13,normal,0,1.11866876907,0.214876033058,0,unique_rate
+volume_mad,B0379,2025-01-14,normal,0,1.11238627513,0.223140495868,0,unique_rate
+volume_mad,B0380,2025-01-15,normal,0,1.38927593646,0.115702479339,0,unique_rate
+volume_mad,B0381,2025-01-16,normal,0,2.22927408694,0.0247933884298,1,unique_rate
+volume_mad,B0382,2025-01-17,normal,0,0.273181617941,0.743801652893,0,unique_rate
+volume_mad,B0383,2025-01-18,normal,0,0.171162330783,0.851239669421,0,unique_rate
+volume_mad,B0384,2025-01-19,normal,0,0.829393186907,0.322314049587,0,unique_rate
+volume_mad,B0385,2025-01-20,legitimate_acquisition,0,0.835866169574,0.322314049587,0,unique_rate
+volume_mad,B0386,2025-01-21,normal,0,1.53680364362,0.0909090909091,0,unique_rate
+volume_mad,B0387,2025-01-22,normal,0,1.25199725161,0.140495867769,0,unique_rate
+volume_mad,B0388,2025-01-23,normal,0,0.974080074138,0.239669421488,0,unique_rate
+volume_mad,B0389,2025-01-24,normal,0,0.00364243695606,0.99173553719,0,unique_rate
+volume_mad,B0390,2025-01-25,gradual_corruption,1,0.172722042971,0.851239669421,0,unique_rate
+volume_mad,B0391,2025-01-26,gradual_corruption,1,1.50828130841,0.099173553719,0,unique_rate
+volume_mad,B0392,2025-01-27,gradual_corruption,1,1.26305205607,0.140495867769,0,unique_rate
+volume_mad,B0393,2025-01-28,gradual_corruption,1,0.694951319436,0.371900826446,0,unique_rate
+volume_mad,B0394,2025-01-29,gradual_corruption,1,1.40061130143,0.115702479339,0,unique_rate
+volume_mad,B0395,2025-01-30,gradual_corruption,1,1.5402222779,0.0909090909091,0,unique_rate
+volume_mad,B0396,2025-01-31,gradual_corruption,1,1.53165661612,0.0909090909091,0,unique_rate
+volume_mad,B0397,2025-02-01,normal,0,0.161167773389,0.851239669421,0,unique_rate
+volume_mad,B0398,2025-02-02,normal,0,1.16317155807,0.181818181818,0,unique_rate
+volume_mad,B0399,2025-02-03,normal,0,1.53345521619,0.0909090909091,0,unique_rate
+volume_mad,B0400,2025-02-04,incomplete_feed,1,4.88188263997,0.00826446280992,1,unique_rate
+volume_mad,B0401,2025-02-05,normal,0,1.9539625448,0.0330578512397,1,unique_rate
+volume_mad,B0402,2025-02-06,normal,0,0.977989179739,0.239669421488,0,unique_rate
+volume_mad,B0403,2025-02-07,normal,0,1.67511301192,0.0661157024793,0,unique_rate
+volume_mad,B0404,2025-02-08,normal,0,0.497284264084,0.545454545455,0,unique_rate
+volume_mad,B0405,2025-02-09,normal,0,0.164506671553,0.851239669421,0,unique_rate
+volume_mad,B0406,2025-02-10,normal,0,0.979290477559,0.239669421488,0,unique_rate
+volume_mad,B0407,2025-02-11,normal,0,0.274720416279,0.743801652893,0,unique_rate
+volume_mad,B0408,2025-02-12,normal,0,1.67190196089,0.0661157024793,0,unique_rate
+volume_mad,B0409,2025-02-13,normal,0,1.25562955853,0.140495867769,0,unique_rate
+volume_mad,B0410,2025-02-14,normal,0,0.142434944672,0.851239669421,0,unique_rate
+volume_mad,B0411,2025-02-15,normal,0,0.503938958867,0.537190082645,0,unique_rate
+volume_mad,B0412,2025-02-16,normal,0,0.49672815254,0.545454545455,0,unique_rate
+volume_mad,B0413,2025-02-17,normal,0,1.53568824549,0.0909090909091,0,unique_rate
+volume_mad,B0414,2025-02-18,normal,0,1.53457210326,0.0909090909091,0,unique_rate
+volume_mad,B0415,2025-02-19,normal,0,0.700692454076,0.371900826446,0,unique_rate
+volume_mad,B0416,2025-02-20,normal,0,0.693553345706,0.371900826446,0,unique_rate
+volume_mad,B0417,2025-02-21,normal,0,1.81351464799,0.0495867768595,1,unique_rate
+volume_mad,B0418,2025-02-22,normal,0,0.171941926578,0.851239669421,0,unique_rate
+volume_mad,B0419,2025-02-23,normal,0,0.495614815745,0.545454545455,0,unique_rate
+multifeature_mad,B0300,2024-10-27,normal,0,3.37245379738,0.0661157024793,0,department_concentration
+multifeature_mad,B0301,2024-10-28,mass_title,1,179.583160273,0.00826446280992,1,designation_rate
+multifeature_mad,B0302,2024-10-29,normal,0,1.53610731972,0.495867768595,0,department_concentration
+multifeature_mad,B0303,2024-10-30,normal,0,1.0373960396,0.851239669421,0,manager_rate
+multifeature_mad,B0304,2024-10-31,normal,0,2.0376070097,0.198347107438,0,unique_rate
+multifeature_mad,B0305,2024-11-01,normal,0,0.605872174529,0.98347107438,0,transition_concentration
+multifeature_mad,B0306,2024-11-02,normal,0,1.21408336706,0.743801652893,0,transition_concentration
+multifeature_mad,B0307,2024-11-03,normal,0,0.505868069607,1,0,transition_concentration
+multifeature_mad,B0308,2024-11-04,normal,0,0.619892025084,0.98347107438,0,unique_rate
+multifeature_mad,B0309,2024-11-05,normal,0,0.997793112856,0.867768595041,0,designation_rate
+multifeature_mad,B0310,2024-11-06,normal,0,2.06426219156,0.198347107438,0,unique_rate
+multifeature_mad,B0311,2024-11-07,normal,0,1.49418439078,0.520661157025,0,multi_attribute_rate
+multifeature_mad,B0312,2024-11-08,correlated_corruption,1,25.3188762209,0.00826446280992,1,department_rate
+multifeature_mad,B0313,2024-11-09,normal,0,0.674490759477,0.95867768595,0,multi_attribute_rate
+multifeature_mad,B0314,2024-11-10,normal,0,3.77714825307,0.0495867768595,1,department_concentration
+multifeature_mad,B0315,2024-11-11,normal,0,0.727318222574,0.942148760331,0,location_rate
+multifeature_mad,B0316,2024-11-12,normal,0,0.727994776322,0.942148760331,0,location_rate
+multifeature_mad,B0317,2024-11-13,normal,0,1.40507375765,0.586776859504,0,manager_rate
+multifeature_mad,B0318,2024-11-14,normal,0,1.47822111392,0.537190082645,0,transition_concentration
+multifeature_mad,B0319,2024-11-15,normal,0,1.26304319477,0.694214876033,0,manager_rate
+multifeature_mad,B0320,2024-11-16,normal,0,1.21408336706,0.743801652893,0,transition_concentration
+multifeature_mad,B0321,2024-11-17,normal,0,1.21408336706,0.743801652893,0,transition_concentration
+multifeature_mad,B0322,2024-11-18,missing_attributes,1,612.244897959,0.00826446280992,1,null_rate
+multifeature_mad,B0323,2024-11-19,normal,0,1.50750607267,0.520661157025,0,employment_status_rate
+multifeature_mad,B0324,2024-11-20,normal,0,1.15412863288,0.776859504132,0,multi_attribute_rate
+multifeature_mad,B0325,2024-11-21,normal,0,2.51845842998,0.123966942149,0,transition_concentration
+multifeature_mad,B0326,2024-11-22,normal,0,1.42407150635,0.561983471074,0,department_rate
+multifeature_mad,B0327,2024-11-23,normal,0,1.21408336706,0.743801652893,0,transition_concentration
+multifeature_mad,B0328,2024-11-24,normal,0,2.36071765817,0.148760330579,0,department_concentration
+multifeature_mad,B0329,2024-11-25,normal,0,0.905909444962,0.892561983471,0,department_concentration
+multifeature_mad,B0330,2024-11-26,normal,0,2.0065826237,0.206611570248,0,employment_status_rate
+multifeature_mad,B0331,2024-11-27,duplicate_replay,1,589.743589744,0.00826446280992,1,replay_rate
+multifeature_mad,B0332,2024-11-28,normal,0,1.68743979733,0.388429752066,0,employment_status_rate
+multifeature_mad,B0333,2024-11-29,normal,0,1.25320882884,0.694214876033,0,unique_rate
+multifeature_mad,B0334,2024-11-30,normal,0,0.674490759477,0.95867768595,0,department_concentration
+multifeature_mad,B0335,2024-12-01,normal,0,0.910562525293,0.892561983471,0,transition_concentration
+multifeature_mad,B0336,2024-12-02,normal,0,1.04947350032,0.851239669421,0,employment_status_rate
+multifeature_mad,B0337,2024-12-03,normal,0,1.18756483789,0.760330578512,0,designation_rate
+multifeature_mad,B0338,2024-12-04,normal,0,1.04851479335,0.851239669421,0,employment_status_rate
+multifeature_mad,B0339,2024-12-05,normal,0,1.80141770741,0.363636363636,0,multi_attribute_rate
+multifeature_mad,B0340,2024-12-06,delayed_sync,1,645.161290323,0.00826446280992,1,late_rate
+multifeature_mad,B0341,2024-12-07,normal,0,0.674490759477,0.95867768595,0,department_concentration
+multifeature_mad,B0342,2024-12-08,normal,0,1.21408336706,0.743801652893,0,transition_concentration
+multifeature_mad,B0343,2024-12-09,normal,0,1.67190196089,0.429752066116,0,unique_rate
+multifeature_mad,B0344,2024-12-10,normal,0,1.3910875381,0.586776859504,0,transition_concentration
+multifeature_mad,B0345,2024-12-11,normal,0,1.36430613973,0.603305785124,0,designation_rate
+multifeature_mad,B0346,2024-12-12,normal,0,1.53233758354,0.495867768595,0,unique_rate
+multifeature_mad,B0347,2024-12-13,normal,0,1.95200864417,0.256198347107,0,unique_rate
+multifeature_mad,B0348,2024-12-14,normal,0,1.68622689869,0.421487603306,0,transition_concentration
+multifeature_mad,B0349,2024-12-15,bulk_corruption,1,116.719885846,0.00826446280992,1,employment_status_rate
+multifeature_mad,B0350,2024-12-16,normal,0,2.22887275662,0.181818181818,0,multi_attribute_rate
+multifeature_mad,B0351,2024-12-17,normal,0,0.714744406696,0.95041322314,0,manager_rate
+multifeature_mad,B0352,2024-12-18,normal,0,1.67799091125,0.421487603306,0,manager_rate
+multifeature_mad,B0353,2024-12-19,normal,0,1.66120162316,0.429752066116,0,transition_concentration
+multifeature_mad,B0354,2024-12-20,normal,0,1.26545307993,0.694214876033,0,transition_concentration
+multifeature_mad,B0355,2024-12-21,normal,0,0.83849633145,0.917355371901,0,unique_rate
+multifeature_mad,B0356,2024-12-22,normal,0,0.73723408594,0.942148760331,0,multi_attribute_rate
+multifeature_mad,B0357,2024-12-23,normal,0,1.80141770741,0.363636363636,0,multi_attribute_rate
+multifeature_mad,B0358,2024-12-24,legitimate_title_revision,0,175.614231751,0.00826446280992,1,designation_rate
+multifeature_mad,B0359,2024-12-25,normal,0,0.730862649534,0.942148760331,0,employment_status_rate
+multifeature_mad,B0360,2024-12-26,normal,0,1.82950347617,0.330578512397,0,transition_concentration
+multifeature_mad,B0361,2024-12-27,normal,0,1.54493512568,0.487603305785,0,transition_concentration
+multifeature_mad,B0362,2024-12-28,normal,0,1.86661396227,0.305785123967,0,multi_attribute_rate
+multifeature_mad,B0363,2024-12-29,normal,0,1.57381177211,0.487603305785,0,department_concentration
+multifeature_mad,B0364,2024-12-30,normal,0,1.95493851816,0.256198347107,0,unique_rate
+multifeature_mad,B0365,2024-12-31,normal,0,1.81351464799,0.363636363636,0,unique_rate
+multifeature_mad,B0366,2025-01-01,normal,0,1.43283244215,0.561983471074,0,transition_concentration
+multifeature_mad,B0367,2025-01-02,legitimate_reorg,0,77.7679967941,0.00826446280992,1,department_rate
+multifeature_mad,B0368,2025-01-03,normal,0,1.42375579089,0.561983471074,0,department_rate
+multifeature_mad,B0369,2025-01-04,normal,0,0.858442784788,0.917355371901,0,department_concentration
+multifeature_mad,B0370,2025-01-05,normal,0,0.73723408594,0.942148760331,0,multi_attribute_rate
+multifeature_mad,B0371,2025-01-06,normal,0,0.86171874033,0.909090909091,0,department_concentration
+multifeature_mad,B0372,2025-01-07,normal,0,1.14660871272,0.785123966942,0,manager_rate
+multifeature_mad,B0373,2025-01-08,normal,0,2.65182997574,0.123966942149,0,unique_rate
+multifeature_mad,B0374,2025-01-09,normal,0,2.04302273523,0.198347107438,0,multi_attribute_rate
+multifeature_mad,B0375,2025-01-10,normal,0,2.37307339271,0.132231404959,0,unique_rate
+multifeature_mad,B0376,2025-01-11,legitimate_relocation,0,72.982579212,0.00826446280992,1,location_rate
+multifeature_mad,B0377,2025-01-12,normal,0,1.20780903441,0.752066115702,0,multi_attribute_rate
+multifeature_mad,B0378,2025-01-13,normal,0,1.89820582164,0.264462809917,0,designation_rate
+multifeature_mad,B0379,2025-01-14,normal,0,1.76652341768,0.380165289256,0,department_concentration
+multifeature_mad,B0380,2025-01-15,normal,0,1.71938848389,0.380165289256,0,designation_rate
+multifeature_mad,B0381,2025-01-16,normal,0,2.22927408694,0.181818181818,0,unique_rate
+multifeature_mad,B0382,2025-01-17,normal,0,1.47894983805,0.537190082645,0,department_concentration
+multifeature_mad,B0383,2025-01-18,normal,0,4.13125590179,0.0165289256198,1,department_concentration
+multifeature_mad,B0384,2025-01-19,normal,0,6.61000944287,0.00826446280992,1,department_concentration
+multifeature_mad,B0385,2025-01-20,legitimate_acquisition,0,1.80664766897,0.363636363636,0,transition_concentration
+multifeature_mad,B0386,2025-01-21,normal,0,1.53680364362,0.495867768595,0,unique_rate
+multifeature_mad,B0387,2025-01-22,normal,0,1.68722668025,0.388429752066,0,employment_status_rate
+multifeature_mad,B0388,2025-01-23,normal,0,1.36430613973,0.603305785124,0,designation_rate
+multifeature_mad,B0389,2025-01-24,normal,0,1.51146667916,0.504132231405,0,manager_rate
+multifeature_mad,B0390,2025-01-25,gradual_corruption,1,0.952860045615,0.884297520661,0,designation_rate
+multifeature_mad,B0391,2025-01-26,gradual_corruption,1,1.8678205647,0.305785123967,0,transition_concentration
+multifeature_mad,B0392,2025-01-27,gradual_corruption,1,1.26305205607,0.694214876033,0,unique_rate
+multifeature_mad,B0393,2025-01-28,gradual_corruption,1,2.3553645569,0.157024793388,0,department_concentration
+multifeature_mad,B0394,2025-01-29,gradual_corruption,1,2.015480367,0.198347107438,0,designation_rate
+multifeature_mad,B0395,2025-01-30,gradual_corruption,1,2.54908399823,0.123966942149,0,designation_rate
+multifeature_mad,B0396,2025-01-31,gradual_corruption,1,2.18741733787,0.190082644628,0,designation_rate
+multifeature_mad,B0397,2025-02-01,normal,0,2.36071765817,0.148760330579,0,department_concentration
+multifeature_mad,B0398,2025-02-02,normal,0,2.36071765817,0.148760330579,0,department_concentration
+multifeature_mad,B0399,2025-02-03,normal,0,1.76652341768,0.380165289256,0,department_concentration
+multifeature_mad,B0400,2025-02-04,incomplete_feed,1,50,0.00826446280992,1,incomplete
+multifeature_mad,B0401,2025-02-05,normal,0,3.02271784802,0.107438016529,0,multi_attribute_rate
+multifeature_mad,B0402,2025-02-06,normal,0,1.64875518983,0.438016528926,0,multi_attribute_rate
+multifeature_mad,B0403,2025-02-07,normal,0,1.67511301192,0.429752066116,0,unique_rate
+multifeature_mad,B0404,2025-02-08,normal,0,1.86661396227,0.305785123967,0,multi_attribute_rate
+multifeature_mad,B0405,2025-02-09,normal,0,2.27640631323,0.181818181818,0,transition_concentration
+multifeature_mad,B0406,2025-02-10,normal,0,1.57024303793,0.487603305785,0,department_concentration
+multifeature_mad,B0407,2025-02-11,normal,0,1.10740804928,0.801652892562,0,department_rate
+multifeature_mad,B0408,2025-02-12,normal,0,1.67190196089,0.429752066116,0,unique_rate
+multifeature_mad,B0409,2025-02-13,normal,0,2.64978512652,0.123966942149,0,department_concentration
+multifeature_mad,B0410,2025-02-14,normal,0,1.54493512568,0.487603305785,0,transition_concentration
+multifeature_mad,B0411,2025-02-15,normal,0,0.850956365154,0.917355371901,0,multi_attribute_rate
+multifeature_mad,B0412,2025-02-16,normal,0,0.505868069607,1,0,transition_concentration
+multifeature_mad,B0413,2025-02-17,normal,0,3.87495459361,0.0495867768595,1,department_concentration
+multifeature_mad,B0414,2025-02-18,normal,0,2.05144654956,0.198347107438,0,department_concentration
+multifeature_mad,B0415,2025-02-19,normal,0,1.95445144083,0.256198347107,0,department_concentration
+multifeature_mad,B0416,2025-02-20,normal,0,1.54187717456,0.487603305785,0,designation_rate
+multifeature_mad,B0417,2025-02-21,normal,0,1.81351464799,0.363636363636,0,unique_rate
+multifeature_mad,B0418,2025-02-22,normal,0,0.674490759477,0.95867768595,0,multi_attribute_rate
+multifeature_mad,B0419,2025-02-23,normal,0,1.86661396227,0.305785123967,0,multi_attribute_rate
+isolation_forest,B0300,2024-10-27,normal,0,0.529906623924,0.140495867769,0,not attributed
+isolation_forest,B0301,2024-10-28,mass_title,1,0.653436420546,0.00826446280992,1,not attributed
+isolation_forest,B0302,2024-10-29,normal,0,0.468482306459,0.595041322314,0,not attributed
+isolation_forest,B0303,2024-10-30,normal,0,0.424701993401,0.892561983471,0,not attributed
+isolation_forest,B0304,2024-10-31,normal,0,0.486197259008,0.479338842975,0,not attributed
+isolation_forest,B0305,2024-11-01,normal,0,0.408949661665,0.97520661157,0,not attributed
+isolation_forest,B0306,2024-11-02,normal,0,0.504322429838,0.264462809917,0,not attributed
+isolation_forest,B0307,2024-11-03,normal,0,0.497368373322,0.380165289256,0,not attributed
+isolation_forest,B0308,2024-11-04,normal,0,0.403526663539,0.99173553719,0,not attributed
+isolation_forest,B0309,2024-11-05,normal,0,0.439958065984,0.834710743802,0,not attributed
+isolation_forest,B0310,2024-11-06,normal,0,0.48021914094,0.504132231405,0,not attributed
+isolation_forest,B0311,2024-11-07,normal,0,0.453440551969,0.694214876033,0,not attributed
+isolation_forest,B0312,2024-11-08,correlated_corruption,1,0.671395670402,0.00826446280992,1,not attributed
+isolation_forest,B0313,2024-11-09,normal,0,0.495789952289,0.396694214876,0,not attributed
+isolation_forest,B0314,2024-11-10,normal,0,0.579332770481,0.0330578512397,1,not attributed
+isolation_forest,B0315,2024-11-11,normal,0,0.41121687201,0.96694214876,0,not attributed
+isolation_forest,B0316,2024-11-12,normal,0,0.421245229747,0.900826446281,0,not attributed
+isolation_forest,B0317,2024-11-13,normal,0,0.483905493013,0.479338842975,0,not attributed
+isolation_forest,B0318,2024-11-14,normal,0,0.463175649419,0.619834710744,0,not attributed
+isolation_forest,B0319,2024-11-15,normal,0,0.440493050086,0.826446280992,0,not attributed
+isolation_forest,B0320,2024-11-16,normal,0,0.529230368864,0.140495867769,0,not attributed
+isolation_forest,B0321,2024-11-17,normal,0,0.482560890912,0.479338842975,0,not attributed
+isolation_forest,B0322,2024-11-18,missing_attributes,1,0.543030779931,0.0826446280992,0,not attributed
+isolation_forest,B0323,2024-11-19,normal,0,0.464133975559,0.611570247934,0,not attributed
+isolation_forest,B0324,2024-11-20,normal,0,0.463273016218,0.619834710744,0,not attributed
+isolation_forest,B0325,2024-11-21,normal,0,0.530554962439,0.132231404959,0,not attributed
+isolation_forest,B0326,2024-11-22,normal,0,0.46669372787,0.603305785124,0,not attributed
+isolation_forest,B0327,2024-11-23,normal,0,0.540092551739,0.099173553719,0,not attributed
+isolation_forest,B0328,2024-11-24,normal,0,0.518485393485,0.198347107438,0,not attributed
+isolation_forest,B0329,2024-11-25,normal,0,0.431331897487,0.867768595041,0,not attributed
+isolation_forest,B0330,2024-11-26,normal,0,0.470035099194,0.561983471074,0,not attributed
+isolation_forest,B0331,2024-11-27,duplicate_replay,1,0.625611450268,0.00826446280992,1,not attributed
+isolation_forest,B0332,2024-11-28,normal,0,0.470298554906,0.561983471074,0,not attributed
+isolation_forest,B0333,2024-11-29,normal,0,0.450178069251,0.719008264463,0,not attributed
+isolation_forest,B0334,2024-11-30,normal,0,0.483969607298,0.479338842975,0,not attributed
+isolation_forest,B0335,2024-12-01,normal,0,0.469749428276,0.570247933884,0,not attributed
+isolation_forest,B0336,2024-12-02,normal,0,0.447455189361,0.735537190083,0,not attributed
+isolation_forest,B0337,2024-12-03,normal,0,0.462933033196,0.619834710744,0,not attributed
+isolation_forest,B0338,2024-12-04,normal,0,0.462258648733,0.628099173554,0,not attributed
+isolation_forest,B0339,2024-12-05,normal,0,0.479440240339,0.528925619835,0,not attributed
+isolation_forest,B0340,2024-12-06,delayed_sync,1,0.527492501559,0.140495867769,0,not attributed
+isolation_forest,B0341,2024-12-07,normal,0,0.467001258971,0.603305785124,0,not attributed
+isolation_forest,B0342,2024-12-08,normal,0,0.499190615047,0.347107438017,0,not attributed
+isolation_forest,B0343,2024-12-09,normal,0,0.511410107835,0.239669421488,0,not attributed
+isolation_forest,B0344,2024-12-10,normal,0,0.431748594524,0.867768595041,0,not attributed
+isolation_forest,B0345,2024-12-11,normal,0,0.453761262243,0.685950413223,0,not attributed
+isolation_forest,B0346,2024-12-12,normal,0,0.47643132355,0.528925619835,0,not attributed
+isolation_forest,B0347,2024-12-13,normal,0,0.48194970735,0.487603305785,0,not attributed
+isolation_forest,B0348,2024-12-14,normal,0,0.497913112534,0.371900826446,0,not attributed
+isolation_forest,B0349,2024-12-15,bulk_corruption,1,0.66248740991,0.00826446280992,1,not attributed
+isolation_forest,B0350,2024-12-16,normal,0,0.498583528315,0.347107438017,0,not attributed
+isolation_forest,B0351,2024-12-17,normal,0,0.402366712784,1,0,not attributed
+isolation_forest,B0352,2024-12-18,normal,0,0.467678075041,0.595041322314,0,not attributed
+isolation_forest,B0353,2024-12-19,normal,0,0.453725769747,0.694214876033,0,not attributed
+isolation_forest,B0354,2024-12-20,normal,0,0.431423165356,0.867768595041,0,not attributed
+isolation_forest,B0355,2024-12-21,normal,0,0.48511583144,0.479338842975,0,not attributed
+isolation_forest,B0356,2024-12-22,normal,0,0.476606423486,0.528925619835,0,not attributed
+isolation_forest,B0357,2024-12-23,normal,0,0.470926899462,0.561983471074,0,not attributed
+isolation_forest,B0358,2024-12-24,legitimate_title_revision,0,0.639291873953,0.00826446280992,1,not attributed
+isolation_forest,B0359,2024-12-25,normal,0,0.411955821847,0.95867768595,0,not attributed
+isolation_forest,B0360,2024-12-26,normal,0,0.483047586359,0.479338842975,0,not attributed
+isolation_forest,B0361,2024-12-27,normal,0,0.43193006768,0.867768595041,0,not attributed
+isolation_forest,B0362,2024-12-28,normal,0,0.540873519114,0.099173553719,0,not attributed
+isolation_forest,B0363,2024-12-29,normal,0,0.503592202035,0.264462809917,0,not attributed
+isolation_forest,B0364,2024-12-30,normal,0,0.474532024605,0.537190082645,0,not attributed
+isolation_forest,B0365,2024-12-31,normal,0,0.465767367675,0.611570247934,0,not attributed
+isolation_forest,B0366,2025-01-01,normal,0,0.48050936646,0.504132231405,0,not attributed
+isolation_forest,B0367,2025-01-02,legitimate_reorg,0,0.673210637728,0.00826446280992,1,not attributed
+isolation_forest,B0368,2025-01-03,normal,0,0.471667848834,0.553719008264,0,not attributed
+isolation_forest,B0369,2025-01-04,normal,0,0.51737332425,0.206611570248,0,not attributed
+isolation_forest,B0370,2025-01-05,normal,0,0.510247782123,0.247933884298,0,not attributed
+isolation_forest,B0371,2025-01-06,normal,0,0.436925712904,0.842975206612,0,not attributed
+isolation_forest,B0372,2025-01-07,normal,0,0.450303373855,0.719008264463,0,not attributed
+isolation_forest,B0373,2025-01-08,normal,0,0.555464679152,0.0661157024793,0,not attributed
+isolation_forest,B0374,2025-01-09,normal,0,0.550583002554,0.0661157024793,0,not attributed
+isolation_forest,B0375,2025-01-10,normal,0,0.534820021274,0.123966942149,0,not attributed
+isolation_forest,B0376,2025-01-11,legitimate_relocation,0,0.640012364491,0.00826446280992,1,not attributed
+isolation_forest,B0377,2025-01-12,normal,0,0.518375122892,0.206611570248,0,not attributed
+isolation_forest,B0378,2025-01-13,normal,0,0.469173469843,0.586776859504,0,not attributed
+isolation_forest,B0379,2025-01-14,normal,0,0.450177847137,0.719008264463,0,not attributed
+isolation_forest,B0380,2025-01-15,normal,0,0.50743884411,0.264462809917,0,not attributed
+isolation_forest,B0381,2025-01-16,normal,0,0.537155581882,0.099173553719,0,not attributed
+isolation_forest,B0382,2025-01-17,normal,0,0.44481790498,0.785123966942,0,not attributed
+isolation_forest,B0383,2025-01-18,normal,0,0.530089925583,0.140495867769,0,not attributed
+isolation_forest,B0384,2025-01-19,normal,0,0.591441962194,0.0247933884298,1,not attributed
+isolation_forest,B0385,2025-01-20,legitimate_acquisition,0,0.48867013366,0.462809917355,0,not attributed
+isolation_forest,B0386,2025-01-21,normal,0,0.465884238409,0.611570247934,0,not attributed
+isolation_forest,B0387,2025-01-22,normal,0,0.443424046935,0.801652892562,0,not attributed
+isolation_forest,B0388,2025-01-23,normal,0,0.474418201623,0.545454545455,0,not attributed
+isolation_forest,B0389,2025-01-24,normal,0,0.445069465588,0.776859504132,0,not attributed
+isolation_forest,B0390,2025-01-25,gradual_corruption,1,0.524501654851,0.165289256198,0,not attributed
+isolation_forest,B0391,2025-01-26,gradual_corruption,1,0.523790478881,0.173553719008,0,not attributed
+isolation_forest,B0392,2025-01-27,gradual_corruption,1,0.466987398459,0.603305785124,0,not attributed
+isolation_forest,B0393,2025-01-28,gradual_corruption,1,0.554340046462,0.0661157024793,0,not attributed
+isolation_forest,B0394,2025-01-29,gradual_corruption,1,0.545343851654,0.0826446280992,0,not attributed
+isolation_forest,B0395,2025-01-30,gradual_corruption,1,0.537849468338,0.099173553719,0,not attributed
+isolation_forest,B0396,2025-01-31,gradual_corruption,1,0.518111309819,0.206611570248,0,not attributed
+isolation_forest,B0397,2025-02-01,normal,0,0.512540746483,0.223140495868,0,not attributed
+isolation_forest,B0398,2025-02-02,normal,0,0.576246782125,0.0330578512397,1,not attributed
+isolation_forest,B0399,2025-02-03,normal,0,0.49216047403,0.404958677686,0,not attributed
+isolation_forest,B0400,2025-02-04,incomplete_feed,1,0.611076303152,0.00826446280992,1,not attributed
+isolation_forest,B0401,2025-02-05,normal,0,0.554891478866,0.0661157024793,0,not attributed
+isolation_forest,B0402,2025-02-06,normal,0,0.501024260721,0.314049586777,0,not attributed
+isolation_forest,B0403,2025-02-07,normal,0,0.468524696199,0.586776859504,0,not attributed
+isolation_forest,B0404,2025-02-08,normal,0,0.52260199612,0.190082644628,0,not attributed
+isolation_forest,B0405,2025-02-09,normal,0,0.559244032971,0.0578512396694,0,not attributed
+isolation_forest,B0406,2025-02-10,normal,0,0.467686570552,0.595041322314,0,not attributed
+isolation_forest,B0407,2025-02-11,normal,0,0.43181513211,0.867768595041,0,not attributed
+isolation_forest,B0408,2025-02-12,normal,0,0.472934717458,0.553719008264,0,not attributed
+isolation_forest,B0409,2025-02-13,normal,0,0.493677038561,0.396694214876,0,not attributed
+isolation_forest,B0410,2025-02-14,normal,0,0.439363758395,0.842975206612,0,not attributed
+isolation_forest,B0411,2025-02-15,normal,0,0.485584106508,0.479338842975,0,not attributed
+isolation_forest,B0412,2025-02-16,normal,0,0.515877795017,0.206611570248,0,not attributed
+isolation_forest,B0413,2025-02-17,normal,0,0.502933490653,0.280991735537,0,not attributed
+isolation_forest,B0414,2025-02-18,normal,0,0.468351928865,0.595041322314,0,not attributed
+isolation_forest,B0415,2025-02-19,normal,0,0.469273655154,0.586776859504,0,not attributed
+isolation_forest,B0416,2025-02-20,normal,0,0.487090660427,0.471074380165,0,not attributed
+isolation_forest,B0417,2025-02-21,normal,0,0.483479169062,0.479338842975,0,not attributed
+isolation_forest,B0418,2025-02-22,normal,0,0.463544946465,0.619834710744,0,not attributed
+isolation_forest,B0419,2025-02-23,normal,0,0.549427482698,0.0661157024793,0,not attributed

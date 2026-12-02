@@ -1,0 +1,20 @@
+[
+  {
+    "source_id": "D04",
+    "path": "06-Open-Source-Libraries/acquired/NAB/null_detector.py",
+    "url": "https://github.com/numenta/NAB/blob/master/nab/detectors/null/null_detector.py",
+    "git_blob_sha": "0531d03d9d0598f5119379ae4a62f78b396254cb",
+    "licence": "MIT",
+    "sha256": "951ea598760091887387aeff9c293f42862da5283cf326238401c34f57f6f52a",
+    "status": "acquired; exact blob verified"
+  },
+  {
+    "source_id": "D04",
+    "path": "06-Open-Source-Libraries/acquired/NAB/LICENSE.txt",
+    "url": "https://github.com/numenta/NAB/blob/master/LICENSE.txt",
+    "git_blob_sha": "f642fb258143607f962ea2b304ae6abc77284bcc",
+    "licence": "MIT",
+    "sha256": "0a0b4d0b10cb1f7ed9ab2993ef93defc03447e6eba9daca1315dd32dae4877e3",
+    "status": "acquired; exact blob verified"
+  }
+]

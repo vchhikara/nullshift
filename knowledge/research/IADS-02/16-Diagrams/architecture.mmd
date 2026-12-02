@@ -1,0 +1,26 @@
+flowchart LR
+  HR[HR source REST API] --> COL[Collector and manifest]
+  COL --> RAW[(Immutable raw artifacts)]
+  COL --> STG[Canonical staging and validation]
+  STATE[(Reconciled identity state)] --> STG
+  STG --> FEAT[Feature worker]
+  FEAT --> ML[Versioned detector bank]
+  REG[(Model and calibration registry)] --> ML
+  STG --> IMP[IGA policy impact simulation]
+  ML --> ASSESS[Signed assessment]
+  IMP --> ASSESS
+  STG --> ASSESS
+  ASSESS --> GATE[Independent release authority]
+  PLAN[Verified HR change evidence] --> REVIEW[Authorized reviewers]
+  GATE -->|Hold / review| REVIEW
+  REVIEW -->|Bound approvals| GATE
+  GATE -->|One DB transaction| DB[(Authorization audit and outbox)]
+  DB --> DIS[Scoped dispatcher]
+  DIS --> IGA[IGA target]
+  IGA --> REC[Receipt and readback reconciliation]
+  REC --> STATE
+  REC --> DB
+  REC --> LABEL[Independent verified outcomes]
+  LABEL --> HIST[(Eligible historical features)]
+  HIST --> TRAIN[Offline training and shadow validation]
+  TRAIN --> REG

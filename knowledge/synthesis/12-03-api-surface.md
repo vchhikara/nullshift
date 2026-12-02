@@ -1,0 +1,22 @@
+### 12.3 API surface
+
+Use OpenAPI with versioned contracts, JSON/problem details, short-lived authenticated OIDC/OAuth tokens for users and scoped mTLS/client credentials for services. Authorize action, tenant, resource, domain and principal server-side. Human users and service principals differ; no caller-supplied role authority. Use conditional `If-Match`/row version for transitions and idempotency for retries. Request IDs and audit correlation do not replace operation idempotency.
+
+| Endpoint | Authority and behavior |
+|---|---|
+| `POST /v1/batches` | Source connector creates receiving batch with source generation/seq, contract, kind/base; same idempotency key/body returns same batch, conflicting payload/seq 409. |
+| `PUT /v1/batches/{id}/parts/{part}` | Scoped connector writes immutable part bytes/hash/coverage. Identical retry returns prior receipt; different content conflict. No approval. |
+| `POST /v1/batches/{id}/seal` | Source/ingest role submits manifest and end marker; verifies parts, coverage and contract, transitions to sealed only when complete; 202 for processing, 409 stale/conflict, 422 invalid; nonrelease on incomplete. |
+| `GET /v1/batches/{id}` / `GET .../assessment` | Scoped reviewer/operator reads state/revision and immutable evidence with PII redaction, support and versions. Return 404 scoped not found; assessment unavailable explicit 409/status. |
+| `POST /v1/batches/{id}/assessments` | Internal worker creates new immutable assessment for sealed valid pinned base. Worker cannot publish; stale version fails. |
+| `POST /v1/batches/{id}/reviews` | Authenticated human decision `APPROVE`, `REJECT`, `REQUEST_EVIDENCE`, exact plan/assessment digest, expected version, evidence ref and reason; server enforces scope and distinct principal/quorum; rejection is state-CAS, not direct delivery. |
+| `POST /v1/batches/{id}/release` | Internal authority only, expected row/version and plan digest; validate policy, base, evidence, target precondition/quorum and expiry. 202 authorized intent, never promise applied. |
+| `POST /v1/batches/{id}/corrections` / `.../reassessments` | Authorized operator/source creates new lineage/version, never edits sealed payload or old assessment. A correction is not automatically accepted. |
+| `GET /v1/approved/{source}/snapshots/{generation}` | Scoped target identity only, generation-bound cursor and manifest, approved/active authorization check; raw/quarantined endpoints inaccessible. Pin generation and return explicit stale/expired cursor errors. |
+| `GET /v1/releases/{id}/operations` | Dispatcher reads authorized operations only; scoped operators read masked status. Durable lease claim internal transaction. |
+| `POST /v1/releases/{id}/receipts` / `.../reconcile` | Authenticated adapter/reconciler posts operation receipt/readback digest and version; idempotent attempt identity; mismatch and unknown states persisted, no new authorization. |
+| `POST /v1/models/{id}/candidates` / `.../promotions` / `.../rollback` | Separate trainer and model authority scopes, immutable dataset/feature/calibration hashes and validation evidence; CAS active pointer, compatibility checks, audit; no direct effect permission. |
+| `POST /v1/verification-labels` | Independent verifier creates scoped evidence-backed label/eligibility/retraction; separate from provisioning approval. |
+
+Use idempotency key scoped to `(tenant, principal/source, method, resource, key)` and canonical body digest; same body returns original committed response even if retry occurs after transition; different body 409. Protect against replay via auth expiry, source sequence, persistent unique keys and immutable bindings. Define retention horizon consistent with upstream retry/replay and target reconciliation; beyond horizon require explicit new generation, not blind reuse. Standard errors: 401 invalid identity; 403 unauthorized action (or 404 where object existence must not leak); 409 stale base/sequence/quorum or conflicting digest; 412 failed HTTP precondition where appropriate; 413 size limit; 422 semantic invalidity; 429 rate limiting with retry guidance; 503 transient dependency hold. A 202 is async job/intent receipt, not success of target effect. Do not include raw PII or internal secrets in logs/error responses. Schema migration and feature versions must be backwards-compatible for pinned replay; use expand/contract migrations with old-version readers until retention/reconciliation closes.
+

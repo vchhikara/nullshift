@@ -1,0 +1,30 @@
+## 1. Executive summary
+
+### 1.1 Determination
+
+**No exact end-to-end commercial or open-source solution was verified in the public evidence reviewed.** This is not a claim that no such product exists. Several products directly solve portions of the specific failure scenario, and adjacent platforms substantially reduce the amount of original engineering needed. The strongest direct evidence is not generic identity AI; it is the combination of staged import safety checks, predictive lifecycle safety limits and explicit intervention before downstream effects.
+
+| Finding | Strongest documented precedent | Evidence and limitation |
+|---|---|---|
+| Prevent a large, unintended authoritative-source import | Omada Identity, staged import thresholds | **VERIFIED:** Compatible identity-data collectors support suspension and subsequent acceptance/rejection of staged changes. Fixed percentage thresholds and scope/version limitations; not learned change distributions. [D01] [D02] [D03] |
+| Predict and stop excessive downstream lifecycle actions | Veza Lifecycle Management (ServiceNow), Predictive Safety Limits | **VENDOR CLAIM:** February 2026 release note describes a prospective policy/workflow limit stopping execution before changes begin, expressly relevant to unintended upstream attribute changes. The configured count is not proof of adaptive ML or upstream batch quarantine. [D04] [D05] |
+| Stop excessive lifecycle processing | SailPoint IdentityIQ Rapid Setup identity process thresholds | **VERIFIED:** Configured counts/percentages on applicable refresh/lifecycle processing; documentation says the affected refresh updates no identities on threshold breach. Not a universal guard on source ingestion. [D06] [D07] |
+| Open-source IGA with preview and interruption | Evolveum midPoint | **VERIFIED:** Simulation, policy/task controls, synchronization. Task threshold stopping can occur after earlier objects were processed; simulation is not a universal pre-commit gate. Version-specific connector restrictions matter. [D14] [D15] [D16] [D17] [D18] |
+| Identity data observability and correction | Radiant Logic Identity Observability | **VERIFIED:** Identity-source mapping, graph, rule controls, historical/audit and bulk remediation facilities. An atomic pre-provisioning learned HR gate was not verified. [D27] [D28] [D29] [D30] |
+| Learn changing data distributions and explain issues | Monte Carlo, Anomalo, Bigeye | **VERIFIED** documented metric monitoring for Monte Carlo/Bigeye; **VENDOR CLAIM** detailed Anomalo unsupervised data-quality capabilities. These are data observability, not IGA. Monte Carlo has explicit pipeline circuit breakers. [A01] [A02] [A03] [A04] [A05] |
+| Supply a self-hosted decision and workflow substrate | PostgreSQL, River, PyOD, GX Core, Temporal; optional Kafka/Flink | **INFERRED** composition: individually documented building blocks, not a tested or pre-integrated product. [O01] [O02] [O03] [O05] [O07] [O09] |
+
+### 1.2 Recommendations at a glance
+
+- **Best direct commercial reference for staged HR import:** Omada's documented staged import mechanism in compatible versions/collector types. **Best direct comparator for prospective lifecycle impact:** Veza's Predictive Safety Limits. Compare both against SailPoint IdentityIQ, not merely against authentication monitoring. No product receives an exact-match designation.
+- **Best hybrid if a customer already owns an IGA platform:** Put a vendor-neutral, fail-closed NullShift gateway in front of the existing authoritative source connector. Reuse the IGA's provisioning, roles, policies and native safety checks. External data observability can add evidence; it must not be the sole release authority. This does not authorize new purchases or use of paid features.
+- **Best private open-source composition:** PostgreSQL + local deterministic validation (JSON Schema/GX Core) + statistical/ML libraries (scikit-learn, SciPy/statsmodels, PyOD, optional River) + a durable release workflow. Start with the PostgreSQL-backed worker; use self-hosted Temporal if workflow requirements justify it. Use a mock IGA for deterministic tests and a stock, compatible midPoint connector for a real integration experiment. Kafka/Flink are optional scaling layers, not prerequisites.
+- **Important current product changes:** Veza became part of ServiceNow on 2 March 2026. midPoint 4.10 onward changed its core license to EUPL; 4.11 introduced a 90-day validation requirement for private custom connectors absent a subscription/publication. Soda Core switched to source-available ELv2 in January 2026. [O02] Azure Anomaly Detector and AWS Lookout for Metrics are retired as of this report. Camunda 8 self-managed production use is not generally free under its current licensing. [D05] [D18] [D19] [A11] [A12] [O11]
+- **Original engineering is justified at the boundary:** Establishing a complete, ordered and immutable HR batch; learning from verified historical identity changes; evaluating policy impact; enforcing pre-mutation quarantine; recording authorized decisions; safely resuming and adapting models without poisoning. Generic anomaly algorithms, message brokers, DBs and workflow runtimes are not novel inventions.
+
+### 1.3 Decision implications
+
+The most meaningful competitive question is not whether a detector recognizes 1,000 designation changes. It is whether **no downstream operation attributable to an unapproved batch can occur**, including through pagination, concurrent jobs, retries, alternate connectors, or crash recovery. In addition, legitimate reorganization and corrupted HR changes can have identical data distributions: independent change authorization or source-owner corroboration may be essential. A statistically unusual batch is not necessarily erroneous; a statistically ordinary batch can still be dangerous.
+
+Proceed with an independently implemented gate and benchmark, rather than cloning a complete IGA or buying a data observability service. Competitive superiority remains unproven until a realistic comparison against existing guardrails and an honest acceptance suite is completed.
+

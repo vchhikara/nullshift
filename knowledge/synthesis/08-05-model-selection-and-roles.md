@@ -1,0 +1,17 @@
+### 8.5 Model selection and roles
+
+| Candidate | Initial role | Rationale / decision trigger |
+|---|---|---|
+| Exposure-conditioned count prediction, robust MAD, transition smoothing and cohort scan | Mandatory interpretable baseline and proposed first detector bank | Directly addresses observed failure mechanisms; compare conditional count models and max residual at equal policy workload. |
+| Isolation Forest | Mandatory trained challenger | Strong 1k suite B evidence, weaker suite A and larger B operating-point recall. Fit on numeric normalized summaries, not raw identity IDs; freeze random seed and hyperparameters; preserve raw score and evidence. Promote only prospective improvement without severe regressions. |
+| LOF | Optional offline challenger | Useful for local contextual regimes when sufficient comparable neighbors exist. Use novelty mode on unseen batches; unstable in tiny/high-dimensional references and corrupted dense clusters. |
+| Robust covariance / Mahalanobis | Optional small-dimensional challenger | Only with supported covariance, regularization and approximately elliptical residual geometry; rare/discrete features cause singularity. |
+| One-Class SVM | Deferred/limited challenger | Kernel and scale sensitivity, potentially costly fitting; only if enough representative histories and meaningful numeric geometry. |
+| Random Cut Forest / Half-Space Trees | Deferred streaming challenger | [RCF](https://proceedings.mlr.press/v48/guha16.html) and streaming trees address update cost; useful if sustained event processing proves necessary. Online updates may poison reference. Score before update and train only verified observations. |
+| Online ADWIN/other drift detector | Optional monitoring signal, not admission classifier | Detect regime changes; trigger evaluation/freeze, never auto-authorize source changes or promote a model. |
+| Graph-based methods | Exact structural checks and descriptive graph features mandatory; learned graph models deferred | Graph invariants provide stronger direct evidence. Graph outlier methods may help after realistic graph histories exist ([survey](https://arxiv.org/abs/1404.4679)); avoid GNN complexity and identity leakage without benefit. |
+| Deep sequence models and autoencoders | Deferred | Short daily reference, rare labels and leakage/overfit risk; reconstruction may also fit faults. Only reconsider with substantially richer verified data and controlled gain over strong baselines. |
+| Ensembles | Candidate composition only | Calibrate the full selection/fusion procedure; max ranks from B did not consistently outperform. Do not treat correlated detector votes as independent likelihoods. |
+
+The preferred detector bank is not an arbitrary average. Preserve per-family scores and reasons; select a joint review statistic or explicitly declared multi-channel policy using independent calibration. A small versioned subset of high-value detectors reduces multiplicity and review complexity. Compare `max` of context-normalized scores, a small prespecified set of calibrated rules, and development-selected fusion under the same test protocol. Consider learned fusion only if independent incident labels and class-prior correction support it; do not train a supervised classifier on synthetic labels and claim field probability. Evaluate whether IF adds conditional recall on failures missed by the transparent bank at fixed false-hold budget, not whether its global AP is attractive.
+

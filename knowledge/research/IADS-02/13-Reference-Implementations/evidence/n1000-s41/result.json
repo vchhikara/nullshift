@@ -1,0 +1,737 @@
+{
+  "config": {
+    "n": 1000,
+    "seed": 41,
+    "days": 420,
+    "base_rate": 0.004,
+    "severity": 1.0,
+    "drift": 0.2,
+    "validation_false_quarantine_budget": 0.1
+  },
+  "split": {
+    "train": [
+      0,
+      159
+    ],
+    "cal1": [
+      160,
+      209
+    ],
+    "cal2": [
+      210,
+      259
+    ],
+    "validation": [
+      260,
+      319
+    ],
+    "test": [
+      320,
+      419
+    ]
+  },
+  "environment": {
+    "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
+    "numpy": "2.3.5",
+    "sklearn": "1.8.0",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "events": 3121,
+  "features": [
+    "rate_designation",
+    "rate_department",
+    "rate_manager",
+    "rate_location",
+    "rate_status",
+    "employee_rate",
+    "max_cohort_rate",
+    "max_target_share",
+    "multi_attr_share",
+    "mean_surprise",
+    "max_surprise",
+    "missing_rate"
+  ],
+  "batch_models": {
+    "designation_rate_only": {
+      "tp": 9,
+      "fp": 8,
+      "tn": 66,
+      "fn": 17,
+      "precision": 0.5294117647058824,
+      "recall": 0.34615384615384615,
+      "false_quarantine_rate": 0.10810810810810811,
+      "false_negative_rate": 0.6538461538461539,
+      "average_precision": 0.43151076110917735,
+      "pr_auc_trapezoid": 0.5130431072823607,
+      "review_batches": 17,
+      "threshold": 0.9607843137254902,
+      "validation": {
+        "tp": 4,
+        "fp": 3,
+        "tn": 43,
+        "fn": 10,
+        "precision": 0.5714285714285714,
+        "recall": 0.2857142857142857,
+        "false_quarantine_rate": 0.06521739130434782,
+        "false_negative_rate": 0.7142857142857143,
+        "average_precision": 0.42387002231722726,
+        "pr_auc_trapezoid": 0.4980270764432254,
+        "review_batches": 7
+      },
+      "families": {
+        "bulk_designation": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 2
+        },
+        "correlated": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "department_mapping": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "gradual": {
+          "batches": 12,
+          "fault_batches": 12,
+          "flagged": 7
+        },
+        "legitimate_promotion": {
+          "batches": 1,
+          "fault_batches": 0,
+          "flagged": 1
+        },
+        "legitimate_restructure": {
+          "batches": 2,
+          "fault_batches": 0,
+          "flagged": 0
+        },
+        "lookalike_restructure": {
+          "batches": 3,
+          "fault_batches": 3,
+          "flagged": 0
+        },
+        "manager_misroute": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "missing": {
+          "batches": 3,
+          "fault_batches": 3,
+          "flagged": 0
+        },
+        "routine": {
+          "batches": 71,
+          "fault_batches": 0,
+          "flagged": 7
+        }
+      },
+      "episodes": [
+        {
+          "start": 322,
+          "end": 325,
+          "delay_days": 2
+        },
+        {
+          "start": 329,
+          "end": 329,
+          "delay_days": null
+        },
+        {
+          "start": 334,
+          "end": 334,
+          "delay_days": null
+        },
+        {
+          "start": 343,
+          "end": 343,
+          "delay_days": 0
+        },
+        {
+          "start": 348,
+          "end": 348,
+          "delay_days": null
+        },
+        {
+          "start": 353,
+          "end": 353,
+          "delay_days": null
+        },
+        {
+          "start": 357,
+          "end": 357,
+          "delay_days": null
+        },
+        {
+          "start": 362,
+          "end": 365,
+          "delay_days": 2
+        },
+        {
+          "start": 369,
+          "end": 369,
+          "delay_days": null
+        },
+        {
+          "start": 374,
+          "end": 374,
+          "delay_days": null
+        },
+        {
+          "start": 383,
+          "end": 383,
+          "delay_days": 0
+        },
+        {
+          "start": 388,
+          "end": 388,
+          "delay_days": null
+        },
+        {
+          "start": 393,
+          "end": 393,
+          "delay_days": null
+        },
+        {
+          "start": 397,
+          "end": 397,
+          "delay_days": null
+        },
+        {
+          "start": 402,
+          "end": 405,
+          "delay_days": 0
+        },
+        {
+          "start": 409,
+          "end": 409,
+          "delay_days": null
+        },
+        {
+          "start": 414,
+          "end": 414,
+          "delay_days": null
+        }
+      ]
+    },
+    "robust": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 74,
+      "fn": 26,
+      "precision": null,
+      "recall": 0.0,
+      "false_quarantine_rate": 0.0,
+      "false_negative_rate": 1.0,
+      "average_precision": 0.49553702460854865,
+      "pr_auc_trapezoid": 0.500450771635927,
+      "review_batches": 0,
+      "threshold": 0.9411764705882354,
+      "validation": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 46,
+        "fn": 14,
+        "precision": null,
+        "recall": 0.0,
+        "false_quarantine_rate": 0.0,
+        "false_negative_rate": 1.0,
+        "average_precision": 0.3860745456650629,
+        "pr_auc_trapezoid": 0.3343075570533163,
+        "review_batches": 0
+      },
+      "families": {
+        "bulk_designation": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "correlated": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "department_mapping": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "gradual": {
+          "batches": 12,
+          "fault_batches": 12,
+          "flagged": 0
+        },
+        "legitimate_promotion": {
+          "batches": 1,
+          "fault_batches": 0,
+          "flagged": 0
+        },
+        "legitimate_restructure": {
+          "batches": 2,
+          "fault_batches": 0,
+          "flagged": 0
+        },
+        "lookalike_restructure": {
+          "batches": 3,
+          "fault_batches": 3,
+          "flagged": 0
+        },
+        "manager_misroute": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "missing": {
+          "batches": 3,
+          "fault_batches": 3,
+          "flagged": 0
+        },
+        "routine": {
+          "batches": 71,
+          "fault_batches": 0,
+          "flagged": 0
+        }
+      },
+      "episodes": [
+        {
+          "start": 322,
+          "end": 325,
+          "delay_days": null
+        },
+        {
+          "start": 329,
+          "end": 329,
+          "delay_days": null
+        },
+        {
+          "start": 334,
+          "end": 334,
+          "delay_days": null
+        },
+        {
+          "start": 343,
+          "end": 343,
+          "delay_days": null
+        },
+        {
+          "start": 348,
+          "end": 348,
+          "delay_days": null
+        },
+        {
+          "start": 353,
+          "end": 353,
+          "delay_days": null
+        },
+        {
+          "start": 357,
+          "end": 357,
+          "delay_days": null
+        },
+        {
+          "start": 362,
+          "end": 365,
+          "delay_days": null
+        },
+        {
+          "start": 369,
+          "end": 369,
+          "delay_days": null
+        },
+        {
+          "start": 374,
+          "end": 374,
+          "delay_days": null
+        },
+        {
+          "start": 383,
+          "end": 383,
+          "delay_days": null
+        },
+        {
+          "start": 388,
+          "end": 388,
+          "delay_days": null
+        },
+        {
+          "start": 393,
+          "end": 393,
+          "delay_days": null
+        },
+        {
+          "start": 397,
+          "end": 397,
+          "delay_days": null
+        },
+        {
+          "start": 402,
+          "end": 405,
+          "delay_days": null
+        },
+        {
+          "start": 409,
+          "end": 409,
+          "delay_days": null
+        },
+        {
+          "start": 414,
+          "end": 414,
+          "delay_days": null
+        }
+      ]
+    },
+    "isolation_forest": {
+      "tp": 14,
+      "fp": 3,
+      "tn": 71,
+      "fn": 12,
+      "precision": 0.8235294117647058,
+      "recall": 0.5384615384615384,
+      "false_quarantine_rate": 0.04054054054054054,
+      "false_negative_rate": 0.46153846153846156,
+      "average_precision": 0.786093456539704,
+      "pr_auc_trapezoid": 0.5655110001560306,
+      "review_batches": 17,
+      "threshold": 0.9411764705882353,
+      "validation": {
+        "tp": 10,
+        "fp": 2,
+        "tn": 44,
+        "fn": 4,
+        "precision": 0.8333333333333334,
+        "recall": 0.7142857142857143,
+        "false_quarantine_rate": 0.043478260869565216,
+        "false_negative_rate": 0.2857142857142857,
+        "average_precision": 0.7445887445887446,
+        "pr_auc_trapezoid": 0.44637904048659194,
+        "review_batches": 12
+      },
+      "families": {
+        "bulk_designation": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 2
+        },
+        "correlated": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 2
+        },
+        "department_mapping": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 2
+        },
+        "gradual": {
+          "batches": 12,
+          "fault_batches": 12,
+          "flagged": 0
+        },
+        "legitimate_promotion": {
+          "batches": 1,
+          "fault_batches": 0,
+          "flagged": 0
+        },
+        "legitimate_restructure": {
+          "batches": 2,
+          "fault_batches": 0,
+          "flagged": 2
+        },
+        "lookalike_restructure": {
+          "batches": 3,
+          "fault_batches": 3,
+          "flagged": 3
+        },
+        "manager_misroute": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 2
+        },
+        "missing": {
+          "batches": 3,
+          "fault_batches": 3,
+          "flagged": 3
+        },
+        "routine": {
+          "batches": 71,
+          "fault_batches": 0,
+          "flagged": 1
+        }
+      },
+      "episodes": [
+        {
+          "start": 322,
+          "end": 325,
+          "delay_days": null
+        },
+        {
+          "start": 329,
+          "end": 329,
+          "delay_days": 0
+        },
+        {
+          "start": 334,
+          "end": 334,
+          "delay_days": 0
+        },
+        {
+          "start": 343,
+          "end": 343,
+          "delay_days": 0
+        },
+        {
+          "start": 348,
+          "end": 348,
+          "delay_days": 0
+        },
+        {
+          "start": 353,
+          "end": 353,
+          "delay_days": 0
+        },
+        {
+          "start": 357,
+          "end": 357,
+          "delay_days": 0
+        },
+        {
+          "start": 362,
+          "end": 365,
+          "delay_days": null
+        },
+        {
+          "start": 369,
+          "end": 369,
+          "delay_days": 0
+        },
+        {
+          "start": 374,
+          "end": 374,
+          "delay_days": 0
+        },
+        {
+          "start": 383,
+          "end": 383,
+          "delay_days": 0
+        },
+        {
+          "start": 388,
+          "end": 388,
+          "delay_days": 0
+        },
+        {
+          "start": 393,
+          "end": 393,
+          "delay_days": 0
+        },
+        {
+          "start": 397,
+          "end": 397,
+          "delay_days": 0
+        },
+        {
+          "start": 402,
+          "end": 405,
+          "delay_days": null
+        },
+        {
+          "start": 409,
+          "end": 409,
+          "delay_days": 0
+        },
+        {
+          "start": 414,
+          "end": 414,
+          "delay_days": 0
+        }
+      ]
+    },
+    "ensemble": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 74,
+      "fn": 26,
+      "precision": null,
+      "recall": 0.0,
+      "false_quarantine_rate": 0.0,
+      "false_negative_rate": 1.0,
+      "average_precision": 0.7231410795540316,
+      "pr_auc_trapezoid": 0.5177557992423426,
+      "review_batches": 0,
+      "threshold": 0.9803921568627452,
+      "validation": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 46,
+        "fn": 14,
+        "precision": null,
+        "recall": 0.0,
+        "false_quarantine_rate": 0.0,
+        "false_negative_rate": 1.0,
+        "average_precision": 0.5686507936507936,
+        "pr_auc_trapezoid": 0.35138888888888886,
+        "review_batches": 0
+      },
+      "families": {
+        "bulk_designation": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "correlated": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "department_mapping": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "gradual": {
+          "batches": 12,
+          "fault_batches": 12,
+          "flagged": 0
+        },
+        "legitimate_promotion": {
+          "batches": 1,
+          "fault_batches": 0,
+          "flagged": 0
+        },
+        "legitimate_restructure": {
+          "batches": 2,
+          "fault_batches": 0,
+          "flagged": 0
+        },
+        "lookalike_restructure": {
+          "batches": 3,
+          "fault_batches": 3,
+          "flagged": 0
+        },
+        "manager_misroute": {
+          "batches": 2,
+          "fault_batches": 2,
+          "flagged": 0
+        },
+        "missing": {
+          "batches": 3,
+          "fault_batches": 3,
+          "flagged": 0
+        },
+        "routine": {
+          "batches": 71,
+          "fault_batches": 0,
+          "flagged": 0
+        }
+      },
+      "episodes": [
+        {
+          "start": 322,
+          "end": 325,
+          "delay_days": null
+        },
+        {
+          "start": 329,
+          "end": 329,
+          "delay_days": null
+        },
+        {
+          "start": 334,
+          "end": 334,
+          "delay_days": null
+        },
+        {
+          "start": 343,
+          "end": 343,
+          "delay_days": null
+        },
+        {
+          "start": 348,
+          "end": 348,
+          "delay_days": null
+        },
+        {
+          "start": 353,
+          "end": 353,
+          "delay_days": null
+        },
+        {
+          "start": 357,
+          "end": 357,
+          "delay_days": null
+        },
+        {
+          "start": 362,
+          "end": 365,
+          "delay_days": null
+        },
+        {
+          "start": 369,
+          "end": 369,
+          "delay_days": null
+        },
+        {
+          "start": 374,
+          "end": 374,
+          "delay_days": null
+        },
+        {
+          "start": 383,
+          "end": 383,
+          "delay_days": null
+        },
+        {
+          "start": 388,
+          "end": 388,
+          "delay_days": null
+        },
+        {
+          "start": 393,
+          "end": 393,
+          "delay_days": null
+        },
+        {
+          "start": 397,
+          "end": 397,
+          "delay_days": null
+        },
+        {
+          "start": 402,
+          "end": 405,
+          "delay_days": null
+        },
+        {
+          "start": 409,
+          "end": 409,
+          "delay_days": null
+        },
+        {
+          "start": 414,
+          "end": 414,
+          "delay_days": null
+        }
+      ]
+    }
+  },
+  "event_transition_baseline": {
+    "tp": 386,
+    "fp": 50,
+    "tn": 510,
+    "fn": 132,
+    "precision": 0.8853211009174312,
+    "recall": 0.7451737451737451,
+    "false_quarantine_rate": 0.08928571428571429,
+    "false_negative_rate": 0.2548262548262548,
+    "average_precision": 0.9201006428728234,
+    "pr_auc_trapezoid": 0.9240622907566872,
+    "review_batches": 436,
+    "threshold": 2.803360380906535
+  },
+  "wall_seconds": 0.17782234200001312,
+  "process_peak_rss_kib": 166036,
+  "caveat": "Synthetic fault-label classification; no production validation; RSS includes Python/dependencies; latency is whole offline run, not ingest-to-gate."
+}

@@ -1,0 +1,1 @@
+{"days":420,"populations":[1000,10000,100000,1000000],"seeds":[41,72,103],"base_rate":0.004,"severity":1.0,"drift":0.2,"validation_false_quarantine_budget":0.1,"train_end_exclusive":160,"calibration_1_end_exclusive":210,"calibration_2_end_exclusive":260,"validation_end_exclusive":320}

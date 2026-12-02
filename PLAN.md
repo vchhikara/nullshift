@@ -1,0 +1,176 @@
+# PLAN.md
+
+Status of every item below is "not started" unless a verified result is listed. Nothing here is a measured result. Evidence levels follow `knowledge/engineering/03-validation-and-release-gates.md`.
+
+## 1. Mandatory, conditional and optional scope
+
+| Class | Items |
+|---|---|
+| Mandatory | All 62 requirement IDs. Safety invariant. Real PostgreSQL. Independent mock HR and mock IGA processes. Formal state model. Real OIDC for integrated acceptance. |
+| Conditional | OCI packaging (needs rootless runtime, absent). Real stock IGA test (needs supported release, license position, isolation). HA claims (need failover tests). 1M-row tier (needs host capacity, measure or record as blocked). |
+| Optional, deferred | Kafka/Flink, Temporal, ClickHouse, Kubernetes, sharding, MLflow, feature store, GPU/deep models, multi-region, Go/Rust. Each needs an ADR with a measured trigger. |
+
+## 2. Selected architecture and ADRs (all Proposed, not reviewed by an external reviewer)
+
+`docs/adr/0001` batch-first modular app. `0002` PostgreSQL 18. `0003` storage planes. `0004` state machine and TLA+. `0005` OIDC and tenant isolation. `0006` detector bank. `0007` mock targets, real IGA conditional. `0008` Python 3.14 and uv, no container runtime.
+
+`0009` pull and push delivery.
+
+Open ADRs to write in M1: urgent revocation path; artifact-store layout; canonical serialization and digest algorithm; migration and role layout.
+
+## 3. Milestones (dependency order)
+
+| ID | Milestone | Depends on | Done when |
+|---|---|---|---|
+| M0 | Bootstrap | none | Control files, ADRs, probes, one external review applied, readiness report. DONE. |
+| M1a | First executable slice: rootless PostgreSQL + control schema | START | See section 4. |
+| M1b | Artifact store, canonical diff, digests, mock HR, ingestion and seal | M1a | ING-01..06, STO-02 tests pass on real services. |
+| M1c | Release authority, outbox, publisher, mock IGA, effect ledger, auth | M1b | GOV-01..09, SEC-02 pass. Mandatory safety matrix passes with zero unapproved effects. Positive control publishes. Mutation tests fail broken checks. |
+| M2 | Synthetic digital twin | M1c | SIM-01..03 pass. Generator validated. Truth separate from detector input. |
+| M3 | Detection, evidence, impact | M2 | ML-01..09, SIM-04..05 on fresh held-out data. |
+| M4 | Review UI, eligibility, safe adaptation | M3 | OPSML-01..04, SRE-04. |
+| M5 | Hardening, scale, ops | M4 | PERF-01..04, SEC-01/03/05, SRE-01..03/05, QA-03. Real IGA test or recorded blocker. |
+
+Automatic release stays disabled until the M1c safety matrix passes.
+
+## 4. First executable milestone: M1a (starts only after START)
+
+Goal: a real, rootless PostgreSQL control plane with roles, RLS and a CAS state machine, proven by tests.
+
+Tasks:
+0. Write the open ADRs from section 2 that M1a needs (role layout, migrations).
+1. `scripts/` to fetch and unpack PostgreSQL 18.x without root, initialize, start and stop. Refuse to run as root. Pin the package version and record its SHA-256.
+2. `uv` project with a lockfile. Install and import-check the stack on Python 3.14. Record versions and licenses. Run a vulnerability scan.
+3. Alembic migration 0001: tenant, source, identity-domain, batch (state, version), manifest, decision, release plan, outbox, lease, effect receipt, audit (append-only by privilege). Composite tenant keys. `FORCE ROW LEVEL SECURITY`.
+4. Roles: migration owner, ingestion, assessment, release, publisher, reconciler, backup. No runtime role owns tables or has BYPASSRLS.
+5. Tests (pytest, real PostgreSQL): cross-tenant read through direct SQL, missing tenant context, pooled-connection reuse, cross-tenant FK denial, audit update/delete denied, concurrent approve versus reject (one winner), stale version rejected.
+6. TLA+ spec of the release state machine, checked with TLC (jar already verified present). Record bounds and assumptions.
+7. Update `Progress.md`. Commit locally.
+
+Acceptance: all M1a tests pass on a clean checkout with the documented commands. Mutation check: remove `FORCE ROW LEVEL SECURITY` and the CAS predicate, and show the matching tests fail.
+
+## 5. Architecture studies (tool use)
+
+| Target | Why | Tool | Scope |
+|---|---|---|---|
+| PostgreSQL behavior | RLS, locks, SSI | Official docs (official documentation) and local tests | Done in part (bootstrap probes) |
+| Mock HR and mock IGA contracts | Check our own HTTP contracts match the spec | Reverse API Engineer in a disposable venv, local sandbox only | M1b/M1c |
+| midPoint REST and connector behavior | Real IGA path | REA on the open-source artifacts, rae against a local instance, after license and release check | M5, conditional |
+| Keycloak token and realm behavior | OIDC integration | rae against a local instance, REA for the distribution if needed | M1c |
+
+If a tool does not apply, write the reason in `docs/evidence/`.
+
+## 6. Experiments and benchmarks (planned, none run)
+
+- Workload tiers: 1k, 10k, 100k, attempt 1M full snapshot rows. Sparse deltas separately. Concurrent tenants. Record hardware, versions, cache state, p50/p95/p99, RSS, CPU, I/O, WAL, locks, queue depth, failures.
+- Host limit: 12 CPUs, 15 GiB RAM. The proposed 1M target assumes 8 cores and 32 GiB. Record measured or blocked.
+- Statistical evaluation: freeze chronological splits and criteria first. Matched hold budgets. Fresh held-out seeds. Report counts, PR-AUC/AP, severe recall, false holds, abstention, delay, calibration and intervals.
+- Database comparison with MySQL: only if a requirement-level reason appears. Same durability and hardware.
+
+## 7. Blockers and risks
+
+| ID | Item | State |
+|---|---|---|
+| B3 | `reverse-api-engineer` install crashes | Workaround: disposable venv with `rich<15`. Owner may repair with `uv tool install --reinstall reverse-api-engineer --with "rich<15"`. |
+| B4 | No container runtime, no root | OCI deployment conditional. |
+| B5 | midPoint license (EUPL-1.2) and release | Real IGA test blocked until confirmed. |
+| B6 | Keycloak on Java 25 | Unverified. |
+| R1 | Host RAM for 1M tier | Unknown until measured. |
+
+## 8. Requirement-to-test map
+
+Planned test locations use the pattern `tests/<domain>/`. Every row starts as "not started".
+
+| ID | Milestone | Planned test location | Status |
+|---|---|---|---|
+| API-01 | M1 | tests/api/ | not started |
+| API-02 | M1 | tests/api/ | not started |
+| API-03 | M1 | tests/api/ | not started |
+| API-04 | M1 | tests/api/ | not started |
+| GOV-01 | M1 | tests/gov/ | not started |
+| GOV-02 | M1 | tests/gov/ | not started |
+| GOV-03 | M1 | tests/gov/ | not started |
+| GOV-04 | M1 | tests/gov/ | not started |
+| GOV-05 | M1 | tests/gov/ | not started |
+| GOV-06 | M1 | tests/gov/ | not started |
+| GOV-07 | M1 | tests/gov/ | not started |
+| GOV-08 | M1 | tests/gov/ | not started |
+| GOV-09 | M1 | tests/gov/ | not started |
+| ING-01 | M1 | tests/ing/ | not started |
+| ING-02 | M1 | tests/ing/ | not started |
+| ING-03 | M1 | tests/ing/ | not started |
+| ING-04 | M1 | tests/ing/ | not started |
+| ING-05 | M1 | tests/ing/ | not started |
+| ING-06 | M1 | tests/ing/ | not started |
+| ML-01 | M3 | tests/ml/ | not started |
+| ML-02 | M3 | tests/ml/ | not started |
+| ML-03 | M3 | tests/ml/ | not started |
+| ML-04 | M3 | tests/ml/ | not started |
+| ML-05 | M3 | tests/ml/ | not started |
+| ML-06 | M3 | tests/ml/ | not started |
+| ML-07 | M3 | tests/ml/ | not started |
+| ML-08 | M3 | tests/ml/ | not started |
+| ML-09 | M3 | tests/ml/ | not started |
+| OPSML-01 | M4 | tests/opsml/ | not started |
+| OPSML-02 | M4 | tests/opsml/ | not started |
+| OPSML-03 | M4 | tests/opsml/ | not started |
+| OPSML-04 | M4 | tests/opsml/ | not started |
+| PERF-01 | M5 | tests/perf/ | not started |
+| PERF-02 | M5 | tests/perf/ | not started |
+| PERF-03 | M5 | tests/perf/ | not started |
+| PERF-04 | M5 | tests/perf/ | not started |
+| QA-01 | M1 | tests/qa/ | not started |
+| QA-02 | M1 | tests/qa/ | not started |
+| QA-03 | M5 | tests/qa/ | not started |
+| QA-04 | M1 | tests/qa/ | not started |
+| SEC-01 | M5 | tests/sec/ | not started |
+| SEC-02 | M1 | tests/sec/ | not started |
+| SEC-03 | M5 | tests/sec/ | not started |
+| SEC-04 | M1 | tests/sec/ | not started |
+| SEC-05 | M5 | tests/sec/ | not started |
+| SEC-06 | M1 | tests/sec/ | not started |
+| SIM-01 | M2 | tests/sim/ | not started |
+| SIM-02 | M2 | tests/sim/ | not started |
+| SIM-03 | M2 | tests/sim/ | not started |
+| SIM-04 | M3 | tests/sim/ | not started |
+| SIM-05 | M3 | tests/sim/ | not started |
+| SRE-01 | M1 | tests/sre/ | not started |
+| SRE-02 | M5 | tests/sre/ | not started |
+| SRE-03 | M5 | tests/sre/ | not started |
+| SRE-04 | M4 | tests/sre/ | not started |
+| SRE-05 | M5 | tests/sre/ | not started |
+| STO-01 | M1 | tests/sto/ | not started |
+| STO-02 | M1 | tests/sto/ | not started |
+| STO-03 | M1 | tests/sto/ | not started |
+| STO-04 | M1 | tests/sto/ | not started |
+| STO-05 | M1 | tests/sto/ | not started |
+| STO-06 | M1 | tests/sto/ | not started |
+
+Total IDs: 62
+
+## 9. Exact acceptance scope (frozen before any new test outcome; proposed targets, not results)
+
+Reference hardware: this host (12 logical CPUs, 15 GiB RAM, NVMe, Linux 7.0). The source objectives assume 8 cores and 32 GiB. They are rescaled as below. Any change after test outcomes needs a dated entry here with the evidence.
+
+| Item | Scope |
+|---|---|
+| Workload tiers | 1k, 10k, 100k full-snapshot rows. 1M full snapshot attempted with a bounded-memory path. If peak RSS would exceed 10 GiB or the run is not finished in 60 min, record "blocked" or "timed out" with the stage profile. Sparse deltas run separately. Three concurrent tenants for the throughput test. |
+| Latency objectives | p95 seal-to-decision at most 60 s for a 100k snapshot. The 1M objective (5 min on 8 cores/32 GiB) is not comparable on this host. Report the measured value only. |
+| Chronology per tenant | 730 days. Train 0–364. Calibration (clean) 365–514. Development (threshold tuning) 515–574. Test 575–729 (155 days). Two annual cycles in history for seasonality. |
+| Seeds | Development seeds 1001–1005. Hidden test seeds are generated by a script, then their SHA-256 is committed before any test run. At least 3 hidden seeds and 2 generator variants. One tenant size (10k) is held out of tuning. |
+| Normal batches | At least 500 ordinary normal test batch-days. After the dependence correction (blocked bootstrap) the effective count must be at least 300, else add seeds. With zero false holds, 300 independent batches bound the true rate near 1% (one-sided 95%). |
+| Severe families | 8 families, each with at least 25 instances or episodes across hidden seeds: (1) bulk valid-but-wrong designation, (2) correlated department and manager corruption, (3) privileged-role exposure change, (4) mass status or termination, (5) graph corruption (orphan, cycle), (6) gradual persistent corruption (episodes), (7) partial, duplicate or replayed pages (deterministic integrity), (8) mapping or schema change. At least 200 severe cases. Report Clopper-Pearson intervals. |
+| Targets | Severe recall point target 95% for the complete policy. ML-only reported separately. Ordinary normal hold rate at most 1%. Persistent corruption: report episode recall and delay. |
+| Matched budgets | Compare at hold budgets of 0.5%, 1%, 2% and 5% of ordinary normal batches, and at recall of 80%, 90% and 95%. Baselines: tuned fixed count, tuned fixed percentage, seasonal robust, designation rate. |
+| Legitimate exceptional changes | Reported as a separate class (reorg, relocation, acquisition, title revision), with and without independent authorization evidence. |
+| Review burden | Scripted reviewer checks only. No human timing claim unless real reviewers take part. |
+| Durability | RPO 0 for committed decisions on process crash. Disaster RPO at most 15 min and RTO at most 1 h only for the tested backup configuration. |
+
+## 10. Enforceability assumptions (state in every release report)
+
+1. The IGA has no HR input path other than NullShift (tested in the mock by direct-path attempts, assumed for a real IGA).
+2. Only the publisher credential can write the IGA's source resource.
+3. PostgreSQL administrators, the host OS and the key store are in the trusted base.
+4. The source guarantees generation pinning, stable IDs and explicit tombstones. Each is verified by contract tests against the mock, and assumed for a real source until a contract exists.
+5. Fencing tokens protect NullShift state only. Target safety needs operation IDs, one publisher per domain and the `uncertain` state.
+6. Zero observed leaks in a finite suite is not a universal proof.

@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+# Secrets and local state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+config/nullshift.toml
+# Runtime data (never commit)
+/var/
+/data/
+/artifacts/
+/*.log
+/logs/
+# Local tool state
+.tools/
+
+# Research baseline is evidence. Never ignore it.
+!knowledge/
+!knowledge/**

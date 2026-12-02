@@ -1,0 +1,8 @@
+## 15. Experimental Design and Evaluation
+
+### 15.1 Separate research questions and endpoints
+
+Evaluate three different systems on the same causal evidence: (i) detector only, statistical/ML flags; (ii) combined decision policy with integrity, anomaly, impact, uncertainty and corroboration; (iii) actual control-plane delivery/reconciliation with mock and authorized IGA. This prevents attributing deterministic completeness success to ML or treating a model review flag as an actual prevented effect. Define positive labels independently for source corruption, mandatory hold, and dangerous effects. A statistically benign but contract-invalid batch can require hold; a legitimate mass event may correctly require review. Report fault-classification metrics and governance metrics separately. In mixed or unknown truth, report uncertainty and abstentions, not silently count as negatives.
+
+Pre-register population distributions, scenario severity, prevalence in synthetic mixtures, time horizons, reference selection, feature versions, operating budget, metric definitions, allowed development choices and failure criteria. Freeze code/config/artifacts and evaluation labels before the final run. Previously inspected suites A/B serve regression only; no tuning or claims of independent confirmation on their seen held-out outcomes. If a defect forces modification after test observation, record the change and use a fresh locked test. Use identical causal input, exposure, integrity/impact information and evaluation grain for fair comparisons. A baseline given less data or a weaker threshold selection procedure is not a meaningful competitor.
+

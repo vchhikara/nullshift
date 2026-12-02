@@ -1,0 +1,13 @@
+{
+  "event_id": "e1",
+  "employee_id": "synthetic-1",
+  "attribute": "designation",
+  "operation": "UPDATE",
+  "old_present": true,
+  "new_present": true,
+  "old_value": "A",
+  "new_value": "B",
+  "effective_at": "2026-01-01T00:00:00Z",
+  "arrived_at": "2026-01-01T00:01:00Z",
+  "source_revision": "g1"
+}

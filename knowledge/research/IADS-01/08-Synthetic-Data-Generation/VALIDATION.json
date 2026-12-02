@@ -1,0 +1,33 @@
+{
+  "population": 3000,
+  "daily_batches": 420,
+  "observed_event_rows": 16383,
+  "intended_event_rows": 14546,
+  "fault_batches": 14,
+  "scenario_counts": {
+    "normal": 402,
+    "mass_title": 1,
+    "correlated_corruption": 1,
+    "missing_attributes": 1,
+    "duplicate_replay": 1,
+    "delayed_sync": 1,
+    "bulk_corruption": 1,
+    "legitimate_title_revision": 1,
+    "legitimate_reorg": 1,
+    "legitimate_relocation": 1,
+    "legitimate_acquisition": 1,
+    "gradual_corruption": 7,
+    "incomplete_feed": 1
+  },
+  "checks": [
+    "unique identity and batch IDs",
+    "known-clean train and calibration partitions",
+    "truth replay before-value and exposure consistency",
+    "batch row-count consistency",
+    "1,000 distinct injected designation changes",
+    "duplicate replay",
+    "incomplete feed",
+    "all fixture files byte-identical on deterministic regeneration"
+  ],
+  "result": "PASS"
+}

@@ -1,0 +1,37 @@
+flowchart TB
+  subgraph HR_ZONE[HR network]
+    HR[HR API]
+  end
+  subgraph APP[Private application network]
+    C[Collector identity]
+    S[Scoring workers no IGA rights]
+    A[Authority API and policy]
+    T[Training worker isolated]
+    D[Dispatcher scoped IGA credential]
+  end
+  subgraph DATA[Protected data plane]
+    O[(Encrypted immutable objects)]
+    P[(PostgreSQL single writer / HA)]
+    M[(Model artifact registry)]
+    L[(Independent audit retention)]
+  end
+  subgraph TARGET[IGA trust boundary]
+    I[IGA staging or provisioning API]
+  end
+  IDP[Organization IdP] --> A
+  HR --> C --> O
+  C --> P
+  O --> S
+  M --> S
+  S --> A
+  A --> P
+  P -->|Committed release plan only| D
+  D --> I
+  D --> P
+  P --> L
+  O -->|Verified eligible data| T
+  T --> M
+  OPS[Observability and incident response] -.-> C
+  OPS -.-> S
+  OPS -.-> A
+  OPS -.-> D

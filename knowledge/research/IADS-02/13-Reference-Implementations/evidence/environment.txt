@@ -1,0 +1,11 @@
+3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]
+Linux-6.18.64-x86_64-with-glibc2.41
+x86_64
+sqlite 3.46.1
+visible CPUs 5
+NumPy/BLAS threads capped via OPENBLAS_NUM_THREADS=1 and OMP_NUM_THREADS=1 for main runs
+numpy==2.3.5
+scipy==1.17.0
+scikit-learn==1.8.0
+joblib==1.5.3
+threadpoolctl==3.6.0

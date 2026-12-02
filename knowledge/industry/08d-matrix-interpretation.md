@@ -1,0 +1,12 @@
+# NullShift | Source section 8.4
+
+### 8.4 Matrix interpretation and eligibility
+
+- `V*` for Omada quarantine and release refers to the documented supported staged import configurations, not Horizon streaming or every collector. Veza's `C*` indicates the documented claim of prospective limits, not an independently demonstrated immutable batch release. SailPoint's `V*` block is scoped to qualifying identity refresh/lifecycle processing. Entra and Okta `V*` blocks are narrow deletion/unassignment controls.
+- `V*` employee detection on IGA platforms denotes per-identity condition/validation, not statistically learned employee-level anomaly scoring. `V*` explanation can mean a reason/limit breach, not model attribution or calibrated risk. Generic ML library score access is not itself sufficient explainability.
+- Generic data-quality tools operate on arbitrary inputs; HR support is custom. `V` adaptive means adaptive models or thresholds for the tool's own supported features; tenant, cohort and temporal definitions specific to HR still need engineering. `I` for tenant baselines can mean separate models keyed by tenant, not verified multi-tenant security.
+- Kafka replay and Temporal workflow replay are different; neither proves correct reapplication to IGA. The matrix marks partial replay for these cases. Camunda source-available/edition-specific components and Elastic's mixed licensing do not establish a fully open-source evaluated feature; `X*` reflects that scope. Soda Core is source-available under ELv2, not OSI open source in the current line [O02] [O15]. Monte Carlo's scoped block applies to explicitly compatible monitors, not every adaptive metric monitor, and the integration requires fail-closed configuration [A03].
+- Horizontal scale is `?` unless the cited evidence documents the relevant mechanism or distributed runtime; enterprise branding or SaaS deployment alone is not sufficient. No direct product receives a verified mark for the entire preventive learning and release chain.
+
+**Eligibility result:** none of the candidates meets all mandatory requirements with affirmative public technical evidence. Omada, Veza and IIQ are the highest-priority direct references without an arbitrary score. Monte Carlo is the highest-priority generic pipeline-control reference. Anomalo is a particularly relevant data-distribution modeling reference. midPoint is the main open-source identity simulator and integration target, with version constraints.
+

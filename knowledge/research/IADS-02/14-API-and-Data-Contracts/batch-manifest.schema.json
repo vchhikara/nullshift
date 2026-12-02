@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NullShift sealed source batch manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_id",
+    "source_sequence",
+    "source_generation",
+    "mode",
+    "coverage",
+    "schema_version",
+    "mapping_version",
+    "effective_at",
+    "record_count",
+    "raw_sha256",
+    "artifact_id",
+    "pages",
+    "complete"
+  ],
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source_generation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "enum": [
+        "FULL_SNAPSHOT",
+        "SCOPED_SNAPSHOT",
+        "DELTA"
+      ]
+    },
+    "coverage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "mapping_version": {
+      "type": "string"
+    },
+    "effective_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "record_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "raw_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "artifact_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "sha256",
+          "record_count"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "record_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "complete": {
+      "const": true
+    },
+    "previous_revision": {
+      "type": "string"
+    },
+    "signature": {
+      "type": "string"
+    }
+  }
+}

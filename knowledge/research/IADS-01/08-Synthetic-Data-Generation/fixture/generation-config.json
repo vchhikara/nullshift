@@ -1,0 +1,37 @@
+{
+  "seed": 1739,
+  "days": 420,
+  "initial_identities": 3000,
+  "start_date": "2024-01-01",
+  "synthetic": true,
+  "attributes": [
+    "designation",
+    "department",
+    "manager",
+    "location",
+    "employment_status"
+  ],
+  "exposure": "active employees before daily mutations",
+  "scenario_schedule": {
+    "301": "mass_title",
+    "312": "correlated_corruption",
+    "322": "missing_attributes",
+    "331": "duplicate_replay",
+    "340": "delayed_sync",
+    "349": "bulk_corruption",
+    "358": "legitimate_title_revision",
+    "367": "legitimate_reorg",
+    "376": "legitimate_relocation",
+    "385": "legitimate_acquisition",
+    "400": "incomplete_feed"
+  },
+  "gradual_days": [
+    390,
+    391,
+    392,
+    393,
+    394,
+    395,
+    396
+  ]
+}

@@ -1,0 +1,35 @@
+sequenceDiagram
+  participant H as HR source
+  participant C as Collector
+  participant S as Immutable staging
+  participant M as Detector and impact
+  participant G as Release authority
+  participant R as Reviewers
+  participant D as Dispatcher
+  participant I as IGA
+  C->>H: Fetch stable generation/pages
+  H-->>C: Records and revision
+  C->>S: Seal manifest and raw hash
+  S->>M: Complete candidate and base version
+  M-->>G: Pinned signed assessment
+  alt Hard invalid or uncertain
+    G->>S: Persist hold or invalid, no dispatch
+  else Review required
+    G->>R: Evidence and impact summary
+    R-->>G: Independent bound approvals or reject
+  else Eligible valid low-risk
+    G->>G: Authorized auto policy evaluation
+  end
+  opt Valid current authorization and sequence
+    G->>G: Commit plan + audit + outbox atomically
+    G-->>D: Committed plan reference
+    D->>I: Stable operation key and expected version
+    alt Confirmed results
+      I-->>D: Per-operation receipts
+      D->>I: Readback / reconcile
+      D-->>G: Mark applied only after reconciliation
+    else Timeout or partial effect
+      D-->>G: Unknown / partial, freeze dependencies
+      D->>I: Readback before safe retry or remediation
+    end
+  end

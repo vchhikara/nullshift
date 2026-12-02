@@ -1,0 +1,9 @@
+{
+  "status": "EXAMPLE_ONLY_NOT_APPROVED",
+  "auto_release_enabled": false,
+  "mandatory_validation": ["complete_manifest", "schema_valid", "tenant_scope", "source_revision_valid", "graph_valid", "expected_old_state"],
+  "model_requirements": {"signed": true, "version_pinned": true, "calibration_required": true, "minimum_support": null, "maximum_age_days": null},
+  "review_policy": {"anomaly_boundary": null, "critical_impact_review": true, "quorum_for_high_impact": 2, "approval_expiry_minutes": null, "distinct_human_principals": true},
+  "release": {"require_predecessor_reconciled": true, "partial_release_enabled": false, "unknown_target_outcome": "HOLD", "ml_unavailable": "HOLD", "independent_urgent_revocation_path": "REQUIRES_SEPARATE_APPROVED_POLICY"},
+  "learning": {"verified_normal_only": true, "minimum_maturity_days": null, "automatic_champion_promotion": false}
+}

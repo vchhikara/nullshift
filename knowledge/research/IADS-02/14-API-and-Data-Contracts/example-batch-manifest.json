@@ -1,0 +1,21 @@
+{
+  "source_id": "hr",
+  "source_sequence": 1,
+  "source_generation": "g1",
+  "mode": "DELTA",
+  "coverage": "all",
+  "schema_version": "v1",
+  "mapping_version": "v1",
+  "effective_at": "2026-01-01T00:00:00Z",
+  "record_count": 1,
+  "raw_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "artifact_id": "00000000-0000-4000-8000-000000000001",
+  "pages": [
+    {
+      "index": 0,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "record_count": 1
+    }
+  ],
+  "complete": true
+}

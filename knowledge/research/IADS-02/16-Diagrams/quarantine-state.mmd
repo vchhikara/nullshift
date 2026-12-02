@@ -1,0 +1,28 @@
+stateDiagram-v2
+  [*] --> RECEIVING
+  RECEIVING --> HOLD_INCOMPLETE: missing pages
+  HOLD_INCOMPLETE --> RECEIVING: retry
+  RECEIVING --> STAGED: verified seal
+  STAGED --> INVALID: hard rule failure
+  STAGED --> VALIDATED: valid
+  VALIDATED --> HOLD: stale / unavailable / uncertain
+  HOLD --> VALIDATED: fresh assessment input
+  VALIDATED --> QUARANTINED: review required
+  VALIDATED --> ASSESSED_PASS: policy eligible
+  QUARANTINED --> REJECTED: reject
+  QUARANTINED --> APPROVED_PENDING_RELEASE: verified quorum
+  ASSESSED_PASS --> APPROVED_PENDING_RELEASE: auto policy enabled
+  APPROVED_PENDING_RELEASE --> HOLD: version / approval stale
+  APPROVED_PENDING_RELEASE --> RELEASE_AUTHORIZED: atomic commit + all guards
+  RELEASE_AUTHORIZED --> APPLYING: committed plan dispatch
+  APPLYING --> APPLIED: reconcile all effects
+  APPLYING --> PARTIAL: partial effects
+  APPLYING --> UNKNOWN: ambiguous result
+  PARTIAL --> REMEDIATION: approved correction
+  UNKNOWN --> APPLYING: verified safe retry
+  UNKNOWN --> REMEDIATION: approved correction
+  REMEDIATION --> RESOLVED: verified reconciliation
+  INVALID --> [*]
+  REJECTED --> [*]
+  APPLIED --> [*]
+  RESOLVED --> [*]

@@ -1,0 +1,6 @@
+### 5.4 Million-employee attempt and workload evidence
+
+`IADS-02/13-Reference-Implementations/evidence/ATTEMPTED-1M.md` records a 1,000,000-employee run with seed 41 and a configured 120-second timeout; no result JSON, score CSV or usable stdout was produced. The cause was not profiled. Do not infer either million-employee capacity or impossibility. The code includes daily population copies/`bincount`, sampling, Python event objects, per-event surprise loops, and retained training/event arrays; increased memory, allocation and CPU costs are hypotheses, not a measured bottleneck diagnosis.
+
+Completed run event totals were 2,963–3,121 at 1k; 30,460–32,664 at 10k; and 306,662–324,107 at 100k, over 420 days. Whole offline process timing recorded inside the benchmark was about 0.178–0.181 s, 0.458–0.478 s, and 3.217–3.361 s, respectively; retained peak RSS 166,036–166,056 KiB, 169,808–169,916 KiB, and 209,696–211,208 KiB. These are sparse simulation and scoring measurements on the original environment, not per-batch service latency, full snapshot parsing, PostgreSQL performance, concurrent tenant throughput or external IGA provisioning. The 100k workload contains around 0.31 million events over 420 days, not 42 million full snapshot rows. Profiling and actual end-to-end workloads are required (Section 16).
+

@@ -1,0 +1,8 @@
+# NullShift | Source section 15.2
+
+### 15.2 Standards and interoperability
+
+SCIM 2.0 schema and protocol [S01] [S02] provide standard identity representation and CRUD/Bulk operations. The HR domain generally needs enterprise/custom extensions (designation taxonomy, employment state, organizational relations) and a separate batch manifest. SCIM Bulk is optional and may have partial failures; `failOnErrors` is not a transaction guarantee. HTTP success/202 does not prove downstream business effect. Source pagination, snapshot tokens, deletion semantics and field authority must be established explicitly. Do not infer full REST snapshot support from a generic API claim. Use consistent external IDs, mapping versions and conditional update/version checks where supported. Support file-based approved snapshots as an interoperability fallback; ensure atomic publication (immutable generation and verified pointer, not overwriting files in place), target read isolation and no empty-file deletion accident.
+
+API contracts should use versioned JSON schema, explicit null-vs-absent semantics, UTC timestamps plus organization calendar/time zone, source event ID and cursor, canonical content hash, request correlation ID, payload size bounds, documented error taxonomy and replay behavior. OpenAPI and CloudEvents are optional interoperability specifications [S04] [S05]; adopting syntax does not solve event completeness, authorization or delivery semantics. For target connectors without idempotency/read-after-write, define what can be proven and when the operator must intervene. Validate target behavior under concurrent jobs and mapping updates before claiming production fit.
+

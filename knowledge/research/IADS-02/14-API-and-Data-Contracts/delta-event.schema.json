@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NullShift canonical identity delta",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "employee_id",
+    "attribute",
+    "operation",
+    "old_present",
+    "new_present",
+    "effective_at",
+    "arrived_at",
+    "source_revision"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "employee_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "attribute": {
+      "type": "string",
+      "minLength": 1
+    },
+    "operation": {
+      "enum": [
+        "INSERT",
+        "UPDATE",
+        "REMOVE",
+        "TOMBSTONE"
+      ]
+    },
+    "old_present": {
+      "type": "boolean"
+    },
+    "new_present": {
+      "type": "boolean"
+    },
+    "old_value": {},
+    "new_value": {},
+    "effective_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "arrived_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_revision": {
+      "type": "string"
+    },
+    "expected_old_revision": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "old_present": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "old_value"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "old_value"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "new_present": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "new_value"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "new_value"
+          ]
+        }
+      }
+    }
+  ]
+}

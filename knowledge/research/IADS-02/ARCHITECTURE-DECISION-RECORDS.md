@@ -1,0 +1,20 @@
+# Architecture decision records (proposed, not approved production decisions)
+
+| ADR | Decision, rationale and evidence | Alternatives/trade-offs | Reopen when |
+|---|---|---|---|
+| 001 | Batch-first modular codebase, separate API/scoring/dispatch roles (S03, S17). Daily source needs complete context. | Streaming latency benefits only with actual incremental source; microservices add overhead. | Source SLA requires faster decisions or benchmark exposes worker contention. |
+| 002 | Immutable artifact + deterministic canonical diff against reconciled snapshot (S03, S12). | Latest HR snapshot is simpler but can contaminate baseline; mutable rows lose provenance. | Verified event sourcing can provide equivalent versioned reconstruction. |
+| 003 | Gate is separate authority; sole IGA egress (S01, S02, S19). | Advisory alert allows accidental processing; vendor-native staging may provide stronger guarantee. | Vendor supports independently audited native transactional gate. |
+| 004 | Local ACID authorization/outbox, idempotent adapter + reconciliation (S04, S05, S26). | Dual writes risk inconsistency; distributed transaction not generally available; saga compensation imperfect. | Target contract proves atomic multi-operation commit and idempotent retries. |
+| 005 | Strict per-source sequence and dependency-aware concurrency (S17, S21). | Parallel independent identities reduce latency but cross-manager/role dependencies complicate partial ordering. | Formal dependency analysis proves commutativity, safe rebase and target versioning. |
+| 006 | Tenant models + hierarchical shrinkage; no raw cross-tenant pooling. | Global model cheaper but leaks/obscures patterns; per-cohort only unstable. | Explicit consent, privacy review and held-out benefit from aggregate priors. |
+| 007 | Robust seasonal/count and transition baseline; IF challenger, drift and graph separately (S06-S14). | Deep/graph ML can capture richer structure but needs data and adds opacity; multiple detectors require joint calibration. | Prospective controlled tests demonstrate incremental gain at equal workload. |
+| 008 | Calibrate tail rank separate from fault probability; impact vector separate (S15, S16). | Direct score normalization misleading; supervised calibrated fault model requires representative outcomes. | Reliable labeled data and probability calibration validated temporally. |
+| 009 | Train only independently verified normal history, model pinning/shadow (S20, S23). | Immediate online updates adapt quickly but poisoning/drift risk. | Safe adaptation with bounded verified updates and rollback demonstrates advantage. |
+| 010 | Fail closed for uncertain risky data; protected independent verified revocation lane. | Fail open preserves availability but invalidates safety; full stop delays legitimate revocation. | Formal governance and validated low-risk route allows restricted degraded processing. |
+| 011 | Whole-batch authorization initially; separate remote per-op outcomes (S05). | Partial release improves timeliness but can violate hierarchy, SoD and sequence. | Dependency-closed subsets, re-scoring, explicit approval and reconciliation tested. |
+| 012 | PostgreSQL transactional control; optional Parquet analytics; CPU models (S21,S22). | Kafka/Flink and separate feature stores add cost before need; SQLite only research. | Measured contention, throughput, retention or HA exceeds single database/worker envelope. |
+| 013 | Append-only audit with external retention/checkpoints, least privilege (S19,S20). | Mutable app logs cheap but insufficient; hash chain alone cannot prevent truncation. | Approved immutable managed audit service with equivalent independent retention. |
+| 014 | Separate research and production claims (S09,S16,S20). | Synthetic benchmarks easy but biased; real validation costly and privacy sensitive. | Authorized shadow study and incident truth support operational metrics. |
+
+All decisions are conditional on external source and target contracts. See individual sections for operational details and measured evidence. No production authorization has been granted.

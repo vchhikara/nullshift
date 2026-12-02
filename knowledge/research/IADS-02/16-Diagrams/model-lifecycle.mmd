@@ -1,0 +1,15 @@
+flowchart TD
+  O[Observed batches] --> R[Raw drift monitor]
+  O --> V[Independent HR verification and reconciliation]
+  V -->|Unknown / fault / disputed| X[Separate evaluation and incident history]
+  V -->|Verified valid and matured| H[Eligible point-in-time history]
+  H --> S[Chronological train calibration validation test]
+  S --> T[Fit candidate]
+  T --> C[Held-out calibration and validation]
+  C --> E[Independent test and model card]
+  E -->|Fails criteria| X
+  E -->|Passes and approved| SH[Shadow scoring]
+  SH -->|Independent promotion| REG[Signed immutable champion version]
+  REG --> INF[Pinned inference]
+  R -->|Alarm only| V
+  INF -->|Drift / incident| V

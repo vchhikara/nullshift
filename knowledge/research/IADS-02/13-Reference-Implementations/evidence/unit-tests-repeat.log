@@ -1,0 +1,19 @@
+test_duplicate_and_conflict (test_reference.GateTests.test_duplicate_and_conflict) ... ok
+test_invalid_never_release (test_reference.GateTests.test_invalid_never_release) ... ok
+test_no_predecision_delivery (test_reference.GateTests.test_no_predecision_delivery) ... ok
+test_ordering_and_rejection (test_reference.GateTests.test_ordering_and_rejection) ... ok
+test_payload_and_audit_immutable (test_reference.GateTests.test_payload_and_audit_immutable) ... ok
+test_review_and_lost_ack_restart (test_reference.GateTests.test_review_and_lost_ack_restart) ... ok
+test_roles_and_stale_version (test_reference.GateTests.test_roles_and_stale_version) ... ok
+test_tenant_namespace (test_reference.GateTests.test_tenant_namespace) ... ok
+test_unavailable_holds (test_reference.GateTests.test_unavailable_holds) ... ok
+test_deterministic (test_reference.ModelTests.test_deterministic) ... ok
+test_features_no_label_dependency (test_reference.ModelTests.test_features_no_label_dependency) ... ok
+test_rank_ties (test_reference.ModelTests.test_rank_ties) ... ok
+test_threshold_no_feasible_positive (test_reference.ModelTests.test_threshold_no_feasible_positive) ... ok
+test_training_rejects_fault (test_reference.ModelTests.test_training_rejects_fault) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.204s
+
+OK

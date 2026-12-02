@@ -1,0 +1,13 @@
+### 9.3 Impact computation
+
+Let a versioned IGA policy evaluator `P_v(X,T)` map identity state `X` and relevant target/role graph state `T` to desired roles, entitlement assignments and workflow intents. With approved identity generation `A_g`, candidate `C_k` and pinned target state `T_r`:
+
+\[
+E_0=P_v(A_g,T_r),\qquad E_1=P_v(C_k,T_r),\qquad
+G=E_1\setminus E_0,\quad R=E_0\setminus E_1.
+\]
+
+Represent role memberships, entitlement changes and lifecycle events as distinct typed effect sets, deduplicated by stable `(target, subject, entitlement, action)` where appropriate; also record provenance (which attribute/rule/path triggered each effect). Compare desired state with actual target state separately to detect existing drift; do not attribute historical mismatches to the candidate. Count affected identities, unique grants/revocations, privileged grants/revocations, critical application effects, separation-of-duty conflicts, account creates/disables, role transitions, notifications/workflows and graph cascades. A single grant to a critical administrative role may dominate 1,000 benign profile changes. Model propagation through nested role/manager rules using graph dependency closure, bounded by policy scope; account for unknown/external effects. Dynamic policies, asynchronous recalculation and undocumented rules make prediction incomplete. Unknown effects are not zero. Return lower bound from known effects and upper bound only when defensibly bounded; otherwise `unknown`/unbounded category and manual review. Keep tenant-specific criticality taxonomy and policy versions rather than invent generic numerical weights.
+
+A local mock evaluator is sufficient for controlled tests: versioned pure rules for department/designation, status-based JML, location restrictions, manager and inherited roles, privileged entitlements, SoD, critical applications and deterministic cascades. Implement actual independent target effects, not merely the same function called twice, to test reconciliation. A mock is not proof that a vendor's rules, scripts and connector semantics match. For real integration, invoke documented side-effect-free dry run with pinned input, rule/role versions and target snapshot, or rely on a validated local replica covering all relevant policy. If preview can mutate state, do not use it in the assessment boundary. Validate coverage by comparing planned effects with actual sandbox IGA outcomes, including unexpected extra effects, omissions, failures and policy changes. Freeze policy during application where possible; otherwise stale policy invalidates pending plan and requires re-assessment. Real IGA owns provisioning semantics; NullShift estimates and reconciles, not assumes it controls every native workflow.
+
