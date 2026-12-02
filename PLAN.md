@@ -1,183 +1,180 @@
 # PLAN.md
 
-Component map of NullShift. Detail (requirement-to-test table, acceptance scope, blockers, enforceability assumptions) is in `docs/plan-detail.md`. Gate: no component below the bootstrap starts before the owner writes `START` (`CONTRIBUTING.md`).
+Map of NullShift for the owner. Detail (requirement-to-test table, acceptance numbers, blockers) is in `docs/plan-detail.md`. `[x]` means the file or test named on the `tech:` line exists and was run. `[~]` means someone is working on it now. `[ ]` means not done.
 
-Convention used here: `{#id}` names a component. `needs:` lists components that must exist first. `links:` lists components that interact without a build order. `files:` lists the paths a component owns. `tech:` cites the evidence for a `[x]` item, or the planned technology for an open item. `from:` says where an open task came from. Status: `[x]` means the artifact exists (checked in the tree on 2026-12-03). `[~]` means work is running now. `[ ]` means not done.
+## Keep the rules, decisions and evidence written down {#bootstrap}
+kind: knowledge
+needs: []
+links: [control-plane, identity-security]
+files: [CONTRIBUTING.md, Progress.md, README.md, PLAN.md, docs/**, config/**, knowledge/**, .gitignore]
+tech: markdown records, git
+- [x] Write the author rules and the handoff notes {#boot-rules}
+  tech: CONTRIBUTING.md, Progress.md, README.md
+- [x] Record every big design choice {#boot-adrs}
+  tech: docs/adr/0001-batch-first-modular-application.md to docs/adr/0009-pull-and-push-delivery.md
+- [x] Record what was checked on this computer and what the reviewer said {#boot-evidence}
+- [x] Outline the threats we defend against {#boot-threats}
+  tech: docs/threat-model/outline.md
+- [x] Fix the test targets and numbers before any test runs {#boot-scope}
+  tech: docs/plan-detail.md sections 8 and 9
+- [ ] Get a named external review of the design choices {#boot-review}
 
-## Components
+## Keep release decisions safe in the database {#control-plane}
+needs: [bootstrap]
+links: [ingestion, release-delivery, identity-security]
+files: [scripts/pg/**, scripts/mutation_check.py, migrations/**, alembic.ini, pyproject.toml, uv.lock, src/nullshift/control/**, formal/**, tests/sto/**, tests/gov/**, tests/conftest.py]
+tech: PostgreSQL 18.6 without root, Alembic, psycopg 3, TLA+ with TLC
+- [x] Start a private database on this computer without admin rights {#cp-pg}
+  tech: scripts/pg/pg.sh, scripts/pg/SHA256SUMS (install, init and start ran, package checksums matched)
+- [x] Set up the Python project with locked versions {#cp-uv}
+  tech: pyproject.toml, uv.lock, .python-version (Python 3.14.4)
+- [x] Create the tables, the database logins and the walls between tenants {#cp-schema}
+  tech: migrations/versions/0001_control_plane.py
+- [x] Show that one tenant cannot see another tenant's rows {#cp-tenant-tests}
+  tech: tests/sto/test_isolation.py (23 tests passed on real PostgreSQL)
+- [x] Show that only one of approve and reject can win a race {#cp-race-tests}
+  tech: tests/gov/test_kernel.py (14 tests passed, 40 races per race test)
+- [x] Check the release rules in a formal model {#cp-tla}
+  tech: formal/ReleaseKernel.tla, formal/MC.tla, formal/run.sh (TLC found no error in 75 states, and found the bug when the domain check was removed)
+- [x] Compare real database runs with a reference model {#cp-conformance}
+  tech: tests/gov/test_model_conformance.py (the reference model is written by hand to mirror the TLA+ rules, it does not replay TLC traces)
+- [x] Show that the tests fail when a safety rule is broken on purpose {#cp-mutation}
+  tech: scripts/mutation_check.py (11 of 11 breakages detected on the last run)
+- [ ] Add worker leases and fencing tokens {#cp-leases}
+  tech: lease table, monotonic token (ADR-0004)
+  from: roadmap
+- [ ] Write the decision record for urgent access removal {#cp-revoke-adr}
+  from: roadmap
 
-- [x] Record decisions and project controls {#bootstrap}
-  links: control-plane, identity-security
-  files: CONTRIBUTING.md, Progress.md, README.md, PLAN.md, docs/**, config/**, .gitignore, knowledge/**
-  tech: markdown records, git
-  - [x] Write agent contract and handoff files
-    tech: CONTRIBUTING.md, Progress.md, README.md
-  - [x] Write ADRs 0001 to 0009
-    tech: docs/adr/0001-batch-first-modular-application.md through docs/adr/0009-pull-and-push-delivery.md
-  - [x] Record environment probes and the reviewer review
-  - [x] Outline the threat model
-    tech: docs/threat-model/outline.md
-  - [x] Freeze acceptance scope and requirement-to-test map
-    tech: docs/plan-detail.md sections 8 and 9
-  - [ ] Get a named external review of the ADRs (optional, owner decides)
-    tech: reviewer tool
+## Take in and seal HR batches {#ingestion}
+needs: [control-plane]
+links: [release-delivery, twin]
+files: [src/nullshift/ingest/**, src/nullshift/artifacts/**, services/mock_hr/**, tests/ing/**]
+tech: FastAPI, Pydantic, Arrow, Parquet, Polars
+- [ ] Run a fake HR system as its own program {#ing-mock-hr}
+  tech: FastAPI, generation-pinned cursors, injected faults
+  from: roadmap
+- [ ] Save each batch to a write-once file store and check its fingerprint {#ing-artifacts}
+  tech: fsync, atomic rename, SHA-256 (ADR-0003)
+  from: roadmap
+- [ ] Seal a batch only when every page is present {#ing-seal}
+  tech: manifest, canonical serialization
+  from: roadmap
+- [ ] List exactly what changed against the approved base {#ing-diff}
+  tech: Polars, Arrow
+  from: roadmap
+- [ ] Test crashes between the file write and the database save {#ing-crash}
+  tech: fault injection, orphan inventory
+  from: roadmap
 
-- [ ] Build the PostgreSQL control plane and state machine {#control-plane}
-  needs: bootstrap
-  links: ingestion, release-delivery, identity-security
-  files: scripts/pg/**, migrations/**, src/nullshift/control/**, tests/sto/**, tests/gov/**, formal/**
-  tech: PostgreSQL 18.6 rootless, SQLAlchemy Core, psycopg 3, Alembic, TLA+ with TLC
-  - [ ] Script rootless PostgreSQL start, stop and initdb
-    tech: apt-get download plus dpkg -x, pg_ctl on 127.0.0.1:54329
-  - [ ] Create the uv project with a lockfile and import checks on Python 3.14
-    tech: uv, pytest, Ruff, mypy
-  - [ ] Write migration 0001 with tenant keys, roles and forced row-level security
-    tech: Alembic, FORCE ROW LEVEL SECURITY, composite tenant foreign keys
-  - [ ] Test cross-tenant, missing-context and pooled-connection access on real PostgreSQL
-    tech: pytest, psycopg-pool
-  - [ ] Test approve versus reject races with one winner
-    tech: version compare-and-set, domain-then-batch lock order
-  - [ ] Write and check the TLA+ release state model, then drive the real database with its traces
-    tech: TLC, tla2tools 1.7.4
-    from: roadmap
+## Release approved batches to the identity system {#release-delivery}
+needs: [control-plane, ingestion]
+links: [identity-security, review-adapt]
+files: [src/nullshift/control/release.py, src/nullshift/delivery/**, services/mock_iga/**, tests/gov/**, tests/safety/**]
+tech: PostgreSQL outbox, pull gateway, push publisher, separate fake IGA with its own record of effects
+- [x] Approve, reject or replace one exact batch {#rd-kernel}
+  tech: src/nullshift/control/release.py (tests/gov/test_kernel.py passes)
+- [ ] Send approved batches onward from the outbox with operation IDs {#rd-publisher}
+  tech: leases, fencing tokens (ADR-0004, ADR-0009)
+  from: roadmap
+- [ ] Offer approved generations to the IGA through a pull endpoint {#rd-pull}
+  tech: signed cursors, activation fence (ADR-0009)
+  from: roadmap
+- [ ] Run a fake IGA with its own ledger and injected faults {#rd-mock-iga}
+  tech: separate process and storage
+  from: roadmap
+- [ ] Pass the full list of safety cases with zero unapproved effects {#rd-matrix}
+  tech: independent effect oracle, positive control, mutation checks
+  from: roadmap
 
-- [ ] Ingest, seal and diff source batches {#ingestion}
-  needs: control-plane
-  links: release-delivery, twin
-  files: src/nullshift/ingest/**, src/nullshift/artifacts/**, services/mock_hr/**, tests/ing/**
-  tech: FastAPI, Pydantic, Arrow, Parquet, Polars
-  - [ ] Build the mock HR service as its own process with snapshot, delta and faults
-    tech: FastAPI, generation-pinned cursors
-    from: roadmap
-  - [ ] Build the write-once artifact store with fsync, rename and digest checks
-    tech: local files behind a replaceable interface
-    from: roadmap
-  - [ ] Seal batches with a completeness proof and canonical digests
-    tech: deterministic canonical serialization
-    from: roadmap
-  - [ ] Compute the canonical diff against the pinned base
-    tech: Polars, Arrow
-    from: roadmap
-  - [ ] Test crashes around artifact finalize and database commit
-    tech: fault injection, orphan inventory
-    from: roadmap
+## Keep tenants and people apart {#identity-security}
+needs: [control-plane]
+links: [release-delivery, assurance-scale]
+files: [src/nullshift/auth/**, deploy/oidc/**, tests/sec/**, docs/threat-model/**]
+tech: OIDC (Keycloak candidate), row-level security, SBOM
+- [x] Give each process its own database login with only the rights it needs {#sec-roles}
+  tech: scripts/pg/pg.sh (roles), GRANT lines in migrations/versions/0001_control_plane.py, tests/sto/test_isolation.py
+- [x] Block edits and deletes on decisions and the audit log {#sec-audit}
+  tech: forbid_mutation triggers in migrations/versions/0001_control_plane.py, test_append_only_for_every_role
+- [ ] Let reviewers sign in through a real login provider {#sec-oidc}
+  tech: Keycloak 26.8.2 on Java 25 is unverified
+  from: roadmap
+- [ ] Take the tenant from the login token only {#sec-tenant-token}
+  from: roadmap
+- [ ] Finish the threat model and get it reviewed {#sec-threats}
+  from: roadmap
+- [ ] Lock dependencies, record licenses, scan for known flaws {#sec-supply}
+  tech: uv lock, advisory scan, SBOM
+  from: roadmap
 
-- [ ] Release, deliver and reconcile approved batches {#release-delivery}
-  needs: control-plane, ingestion
-  links: identity-security, review-adapt
-  files: src/nullshift/release/**, src/nullshift/delivery/**, services/mock_iga/**, tests/gov/**, tests/safety/**
-  tech: PostgreSQL outbox, pull gateway, push publisher, independent mock IGA with its own ledger
-  - [ ] Build the release authority with exact-payload approval and the outbox
-    tech: one transaction for decision, plan and outbox row (ADR-0004)
-    from: roadmap
-  - [ ] Build the pull gateway with pinned generations and an activation fence
-    tech: signed cursors (ADR-0009)
-    from: roadmap
-  - [ ] Build the push publisher with operation IDs and the uncertain state
-    tech: leases, fencing tokens (ADR-0009)
-    from: roadmap
-  - [ ] Build the mock IGA with versioned role rules, async effects and an independent ledger
-    tech: separate process and storage
-    from: roadmap
-  - [ ] Pass the mandatory safety matrix with zero unapproved effects and a positive control
-    tech: pytest, independent effect oracle, mutation checks
-    from: roadmap
+## Make a fake company to test with {#twin}
+needs: [ingestion]
+links: [detection]
+files: [src/nullshift/twin/**, src/nullshift/eval/**, tests/sim/**]
+tech: NumPy, Polars, Parquet, seeded generators
+- [ ] Generate a company with real manager links and calendars {#twin-org}
+  from: roadmap
+- [ ] Add lasting errors and matched look-alike legitimate changes {#twin-faults}
+  tech: truth kept apart from detector input
+  from: roadmap
+- [ ] Freeze the data splits and hidden-seed fingerprints before any test {#twin-freeze}
+  tech: docs/plan-detail.md section 9
+  from: roadmap
 
-- [ ] Secure identities, tenants and the supply chain {#identity-security}
-  needs: control-plane
-  links: release-delivery, assurance-scale
-  files: src/nullshift/auth/**, deploy/oidc/**, tests/sec/**, docs/threat-model/**
-  tech: OIDC (Keycloak candidate), RBAC, RLS, detect-secrets, SBOM
-  - [ ] Run an OIDC provider on this host and validate tokens in the API
-    tech: Keycloak 26.8.2 on Java 25 is unverified
-    from: roadmap
-  - [ ] Derive the tenant from the token and test forged-tenant requests
-    tech: server-side policy
-    from: roadmap
-  - [ ] Complete the threat model and get an independent review
-    tech: docs/threat-model/outline.md is the starting point
-    from: roadmap
-  - [ ] Lock dependencies, record licenses, scan advisories, build an SBOM
-    tech: uv lock, pip-audit or equivalent
-    from: roadmap
+## Spot unusual changes and explain them {#detection}
+needs: [twin]
+links: [release-delivery, review-adapt]
+files: [src/nullshift/detect/**, src/nullshift/impact/**, tests/ml/**]
+tech: SciPy, statsmodels, scikit-learn
+- [ ] Build count and rate checks and plain fixed-threshold rivals {#det-baselines}
+  from: roadmap
+- [ ] Build checks for category moves, org links and slow drift {#det-sequence}
+  tech: CUSUM or EWMA, smoothed transitions
+  from: roadmap
+- [ ] Build the Isolation Forest rival {#det-iforest}
+  from: roadmap
+- [ ] Calibrate the combined rule and say "unsure" when history is thin {#det-calibrate}
+  from: roadmap
+- [ ] Predict the access effects of a batch without touching the IGA {#det-impact}
+  tech: versioned role policy
+  from: roadmap
 
-- [ ] Build the synthetic organization twin and evaluation harness {#twin}
-  needs: ingestion
-  links: detection
-  files: src/nullshift/twin/**, src/nullshift/eval/**, tests/sim/**
-  tech: NumPy, Polars, Parquet, seeded generators
-  - [ ] Generate a stateful organization with real manager links and calendars
-    tech: seeded generator, graph checks
-    from: roadmap
-  - [ ] Inject persistent and matched legitimate-versus-corrupt scenarios
-    tech: truth kept apart from detector input
-    from: roadmap
-  - [ ] Freeze splits and commit hidden-seed hashes before any test run
-    tech: docs/plan-detail.md section 9
-    from: roadmap
+## Let people review and let the system learn safely {#review-adapt}
+needs: [detection, release-delivery]
+links: [identity-security]
+files: [src/nullshift/review/**, src/nullshift/training/**, tests/ops/**]
+tech: server-rendered UI (HTMX candidate), isolated training login
+- [ ] Show reviewers the evidence and take an exact-payload decision {#rev-ui}
+  from: roadmap
+- [ ] Train only on checked, approved data {#rev-eligibility}
+  from: roadmap
+- [ ] Test new models beside the old one, promote, and roll back {#rev-promote}
+  from: roadmap
 
-- [ ] Detect anomalies and explain impact {#detection}
-  needs: twin
-  links: release-delivery, review-adapt
-  files: src/nullshift/detect/**, src/nullshift/impact/**, tests/ml/**
-  tech: SciPy, statsmodels, scikit-learn
-  - [ ] Build exposure-normalized count and robust baselines plus fixed-threshold comparators
-    tech: robust residuals, sparse-cohort pooling
-    from: roadmap
-  - [ ] Build categorical transition, graph and cumulative detectors
-    tech: CUSUM or EWMA, smoothed transitions
-    from: roadmap
-  - [ ] Build the Isolation Forest challenger
-    tech: scikit-learn
-    from: roadmap
-  - [ ] Calibrate the combined policy and report abstention
-    tech: conservative ranks, support counts
-    from: roadmap
-  - [ ] Build the read-only impact estimator and compare it with mock IGA effects
-    tech: versioned role policy
-    from: roadmap
-
-- [ ] Review, verify and adapt safely {#review-adapt}
-  needs: detection, release-delivery
-  links: identity-security
-  files: src/nullshift/review/**, src/nullshift/training/**, tests/ops/**
-  tech: server-rendered UI (HTMX candidate), isolated training role
-  - [ ] Build the reviewer workspace with exact-payload decisions and redaction
-    tech: authenticated API plus accessible HTML
-    from: roadmap
-  - [ ] Gate training on independent verification and a protected anchor
-    tech: eligibility table in PostgreSQL
-    from: roadmap
-  - [ ] Add shadow challenger, promotion and rollback
-    tech: versioned model pointer
-    from: roadmap
-
-- [ ] Prove scale, recovery and operations {#assurance-scale}
-  needs: release-delivery, review-adapt
-  links: identity-security
-  files: benchmarks/**, deploy/**, runbooks/**, tests/perf/**
-  tech: Prometheus metrics, OpenTelemetry, structured JSON logs
-  - [ ] Run 1k, 10k and 100k tiers and attempt 1M with a stage profile
-    tech: docs/plan-detail.md section 9 scope
-    from: roadmap
-  - [ ] Test backup, restore and post-restore target reconciliation
-    tech: pg_basebackup, backup manifest
-    from: roadmap
-  - [ ] Add logs, metrics, alerts and runbooks
-    tech: bounded labels
-    from: roadmap
-  - [ ] Validate a real stock IGA connector (blocked: midPoint release and EUPL-1.2 position unconfirmed)
-    tech: midPoint candidate, REA and Reverse API Engineer studies
-    from: roadmap
+## Prove it holds up under load and failure {#assurance-scale}
+needs: [release-delivery, review-adapt]
+links: [identity-security]
+files: [benchmarks/**, deploy/**, runbooks/**, tests/perf/**]
+tech: Prometheus metrics, OpenTelemetry, structured logs
+- [ ] Time 1k, 10k and 100k rows and try 1M with a stage-by-stage profile {#as-tiers}
+  from: roadmap
+- [ ] Back up, restore, and compare the target afterwards {#as-restore}
+  from: roadmap
+- [ ] Add logs, metrics, alerts and runbooks {#as-ops}
+  from: roadmap
+- [ ] Try a real stock IGA connector (blocked: midPoint release and license unconfirmed) {#as-real-iga}
+  tech: REA and Reverse API Engineer studies first
+  from: roadmap
 
 ## decisions
 
-- 2026-12-03 backfill. The repo has no application code. Only `CONTRIBUTING.md`, `CONTRIBUTING.md`, `Progress.md`, `README.md`, `PLAN.md`, `docs/**`, `config/nullshift.example.toml`, `.gitignore`, `the original project brief` and `knowledge/**` exist. I checked this with `find` and `git ls-files`.
-- Only the `{#bootstrap}` items are `[x]`. Each cites the file that exists. All other components are `[ ]` because no source file, migration, test or script for them exists.
-- No item is `[~]`. Work waits for the owner's `START`.
-- `from: author` marks the M1a tasks that `Progress.md` names as the next unblocked work. `from: roadmap` marks tasks that only planning documents name (`docs/plan-detail.md`, `knowledge/engineering/**`).
-- Git history has one commit (`491cdbe`), so it adds no evidence of recent work beyond the bootstrap.
-- `knowledge/**` is research evidence. I did not treat its descriptions of prototypes as implementation status.
-- The "plan plan convention" section named in the request does not exist in `CONTRIBUTING.md` or `CONTRIBUTING.md`, and a search of `the local tools folder` and `the local tools folder` found no file with that name. I followed the field list in the request (`{#id}`, `needs:`, `links:`, `files:`, `tech:`, `from:`, `## decisions`). The exact syntax may differ from the real convention.
-- The old plan moved to `docs/plan-detail.md` with its content unchanged. Detail such as the requirement-to-test map is not component-sized.
-- Components are 9. Formal modeling folds into `{#control-plane}`. Observability, performance and recovery fold into `{#assurance-scale}`.
+- 2026-12-03 backfill, second pass. The first PLAN.md used a guessed syntax because the convention section was not in `CONTRIBUTING.md` or `CONTRIBUTING.md`. The section now exists (identical in both files). I rewrote the plan to it. Component ids are unchanged. I added ids to every task.
+- Order studied: code and layout (`find`, `git ls-files`), then `git log` (2 commits, both bootstrap), then `Progress.md` and `docs/plan-detail.md`, then README text last.
+- The working tree holds uncommitted M1a work: `scripts/`, `migrations/`, `src/`, `tests/`, `formal/`, `pyproject.toml`, `uv.lock`. `git log` does not show it. I verified each `[x]` against the files, and by running them: `uv run pytest tests` collected 38 tests and the last full run passed all 38. `formal/run.sh` passed with TLC.
+- `Progress.md` still says no application code exists. That is stale. I will update it when the current task ends.
+- No task is `[~]` now. `{#cp-mutation}` finished: 11 of 11 mutations detected. The first survivor was "lock batch before domain". My first lock-order mutation swapped the order in the shared helper, so every path kept the same order and no deadlock is possible. That mutation changes nothing that matters (an equivalent mutant). I decided to replace it with a mutation where approve and reject use opposite orders, then rerun the script.
+- No `[!]` tasks. I found no evidence for any other item, so every other item stays `[ ]`.
+- `{#cp-conformance}` is `[x]` with a limit. The reference model is hand-written. It does not replay TLC traces. A later task may replace it.
+- The M1a scope narrowed from the old plan: the first migration holds tenant, domain, batch, decision, outbox and audit tables. Manifest, lease and receipt tables come with later components. This is why `{#cp-leases}` is open.
+- `{#boot-review}` has no `from:` line. The owner has not asked for it.
+- Components stay at 9. Formal modeling lives in `{#control-plane}`. Observability and performance live in `{#assurance-scale}`.

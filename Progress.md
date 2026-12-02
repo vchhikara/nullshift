@@ -1,28 +1,44 @@
 # Progress.md
 
-Updated: 2026-12-03. Phase: bootstrap (M0). State: READY, waiting for START.
+Updated: 2026-12-03. Owner wrote START. Milestone M1a is done. Next: M1b (ingestion) and M1c (release and delivery).
 
-## Verified (see docs/evidence/bootstrap-probes.md)
+## Verified on 2026-12-03 (commands run from the repo root)
 
-- Repo: local git initialized on `main`. `origin` = private empty `vchhikara/nullshift`. Nothing pushed.
-- Host: 12 CPUs, 15 GiB RAM, Python 3.14.4, uv, Node 22, OpenJDK 25. No root, no Docker/Podman.
-- PostgreSQL 18.6 runs rootless from the Ubuntu package. RLS with a non-owner role fails closed (0 rows without tenant context).
-- TLA+ `tla2tools.jar` 1.7.4 runs on OpenJDK 25.
-- Candidate Python stack resolves on 3.14 (dry run only, not installed).
+| Command | Result |
+|---|---|
+| `scripts/pg/pg.sh install` | Package checksums matched. PostgreSQL 18.6 unpacked without root. |
+| `scripts/pg/pg.sh init` and `start` | Database created. Seven roles with random passwords in `var/secrets/` (mode 600). |
+| `uv run pytest tests` | 38 passed (23 isolation, 14 kernel, 1 model conformance) on real PostgreSQL. |
+| `uv run ruff check scripts tests src` | All checks passed. |
+| `uv run mypy` (strict, `src/`) | No issues in 3 files. |
+| `formal/run.sh` | TLC: 75 distinct states, no error. With the domain check removed, TLC reports `NoTwoReleasesFromOneBase` violated. |
+| `uv run python scripts/mutation_check.py` | 11 of 11 breakages detected. |
 
-## Files created
+## What exists
 
-`CONTRIBUTING.md`, `CONTRIBUTING.md`, `README.md`, `PLAN.md`, `docs/plan-detail.md`, `Progress.md`, `.gitignore`, `config/nullshift.example.toml`, `docs/adr/0001..0008`, `docs/threat-model/outline.md`, `docs/review/architecture-redteam.md`, `docs/evidence/bootstrap-probes.md`.
+- Rootless database scripts: `scripts/pg/`.
+- Migration 0001: tenants, domains, batches, decisions, outbox, audit log, per-process roles, forced row security, transition guards.
+- Release kernel: `src/nullshift/control/release.py` (approve, reject, supersede).
+- TLA+ model: `formal/`.
+- Tests: `tests/sto/`, `tests/gov/`. Mutation script: `scripts/mutation_check.py`.
 
-## Not done / not verified
+## Not done or not verified
 
-- No application code, tests, migrations or benchmarks exist. No test has run.
-- Wheel import health, licenses and advisories of the Python stack. Keycloak on Java 25. midPoint release and legal position. MySQL comparison.
+- The reviewer name is a plain string. Real login (OIDC) is not built.
+- Conformance test uses a hand-written reference model. It does not replay TLC traces.
+- Model covers held batches only. Delivery, leases and uncertain delivery are not modeled.
+- Not built: artifact store, mock HR, ingestion, outbox publisher, pull gateway, mock IGA, detectors, twin, UI, benchmarks, backup and restore.
+- No license, advisory scan or SBOM yet. A named external review has not happened (one external review is recorded).
+- Python 3.14 runs with the GIL on. No load or performance test has run.
 
-## Next unblocked work (after START)
+## Decisions in this period
 
-M1a in `docs/plan-detail.md` section 4 (component {#control-plane} in `PLAN.md`).
+- Outbox gained `domain_id` and a unique key on (tenant, domain, release generation) as a second guard against two releases from one base.
+- The first lock-order mutation changed nothing that matters (all paths kept one order). I replaced it with a mutation where approve and reject use opposite orders. The suite detects that.
+- `PLAN.md` follows the plan convention. Old detail is in `docs/plan-detail.md`.
 
-## Decisions
+## Next unblocked work
 
-All ADRs are Proposed.
+1. M1b: write-once artifact store, mock HR service, seal and diff (`PLAN.md` component `{#ingestion}`).
+2. M1c: publisher with operation IDs, pull gateway, mock IGA, full safety test list.
+3. Fresh session is advised for M1b, per the owner's rule.

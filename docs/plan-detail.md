@@ -25,7 +25,7 @@ Open ADRs to write in M1: urgent revocation path; artifact-store layout; canonic
 | ID | Milestone | Depends on | Done when |
 |---|---|---|---|
 | M0 | Bootstrap | none | Control files, ADRs, probes, one external review applied, readiness report. DONE. |
-| M1a | First executable slice: rootless PostgreSQL + control schema | START | See section 4. |
+| M1a | First executable slice: rootless PostgreSQL + control schema | START | DONE 2026-12-03. See `Progress.md` for commands and results. |
 | M1b | Artifact store, canonical diff, digests, mock HR, ingestion and seal | M1a | ING-01..06, STO-02 tests pass on real services. |
 | M1c | Release authority, outbox, publisher, mock IGA, effect ledger, auth | M1b | GOV-01..09, SEC-02 pass. Mandatory safety matrix passes with zero unapproved effects. Positive control publishes. Mutation tests fail broken checks. |
 | M2 | Synthetic digital twin | M1c | SIM-01..03 pass. Generator validated. Truth separate from detector input. |
@@ -81,7 +81,7 @@ If a tool does not apply, write the reason in `docs/evidence/`.
 
 ## 8. Requirement-to-test map
 
-Planned test locations use the pattern `tests/<domain>/`. Every row starts as "not started".
+Planned test locations use the pattern `tests/<domain>/`. "partial" names the tests that exist and passed on 2026-12-03. Rows marked "not started" have no test yet.
 
 | ID | Milestone | Planned test location | Status |
 |---|---|---|---|
@@ -89,11 +89,11 @@ Planned test locations use the pattern `tests/<domain>/`. Every row starts as "n
 | API-02 | M1 | tests/api/ | not started |
 | API-03 | M1 | tests/api/ | not started |
 | API-04 | M1 | tests/api/ | not started |
-| GOV-01 | M1 | tests/gov/ | not started |
-| GOV-02 | M1 | tests/gov/ | not started |
+| GOV-01 | M1 | tests/gov/ | partial: tests/gov/test_kernel.py, test_model_conformance.py, formal/ |
+| GOV-02 | M1 | tests/gov/ | partial: tests/gov/test_kernel.py (digest, version) |
 | GOV-03 | M1 | tests/gov/ | not started |
 | GOV-04 | M1 | tests/gov/ | not started |
-| GOV-05 | M1 | tests/gov/ | not started |
+| GOV-05 | M1 | tests/gov/ | partial: tests/gov/test_kernel.py (reject then approve only) |
 | GOV-06 | M1 | tests/gov/ | not started |
 | GOV-07 | M1 | tests/gov/ | not started |
 | GOV-08 | M1 | tests/gov/ | not started |
@@ -121,16 +121,16 @@ Planned test locations use the pattern `tests/<domain>/`. Every row starts as "n
 | PERF-02 | M5 | tests/perf/ | not started |
 | PERF-03 | M5 | tests/perf/ | not started |
 | PERF-04 | M5 | tests/perf/ | not started |
-| QA-01 | M1 | tests/qa/ | not started |
-| QA-02 | M1 | tests/qa/ | not started |
+| QA-01 | M1 | tests/qa/ | partial: tests/ (PostgreSQL, race, model-based so far) |
+| QA-02 | M1 | tests/qa/ | partial: scripts/mutation_check.py (11 of 11) |
 | QA-03 | M5 | tests/qa/ | not started |
 | QA-04 | M1 | tests/qa/ | not started |
 | SEC-01 | M5 | tests/sec/ | not started |
-| SEC-02 | M1 | tests/sec/ | not started |
+| SEC-02 | M1 | tests/sec/ | partial: tests/sto/test_isolation.py (database roles only) |
 | SEC-03 | M5 | tests/sec/ | not started |
 | SEC-04 | M1 | tests/sec/ | not started |
 | SEC-05 | M5 | tests/sec/ | not started |
-| SEC-06 | M1 | tests/sec/ | not started |
+| SEC-06 | M1 | tests/sec/ | partial: tests/sto/test_isolation.py (append-only) |
 | SIM-01 | M2 | tests/sim/ | not started |
 | SIM-02 | M2 | tests/sim/ | not started |
 | SIM-03 | M2 | tests/sim/ | not started |
@@ -143,9 +143,9 @@ Planned test locations use the pattern `tests/<domain>/`. Every row starts as "n
 | SRE-05 | M5 | tests/sre/ | not started |
 | STO-01 | M1 | tests/sto/ | not started |
 | STO-02 | M1 | tests/sto/ | not started |
-| STO-03 | M1 | tests/sto/ | not started |
+| STO-03 | M1 | tests/sto/ | partial: tests/sto/test_isolation.py, tests/gov/test_kernel.py |
 | STO-04 | M1 | tests/sto/ | not started |
-| STO-05 | M1 | tests/sto/ | not started |
+| STO-05 | M1 | tests/sto/ | partial: tests/sto/test_isolation.py |
 | STO-06 | M1 | tests/sto/ | not started |
 
 Total IDs: 62
