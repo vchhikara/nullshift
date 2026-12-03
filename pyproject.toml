@@ -13,6 +13,8 @@ dependencies = [
   "polars>=2.2.0",
   "pyarrow>=26.0.1",
   "pyjwt[crypto]>=2.10",
+  "numpy>=2.5.5",
+  "scipy>=1.18.1",
 ]
 
 [dependency-groups]

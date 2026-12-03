@@ -108,12 +108,14 @@ needs: [ingestion]
 links: [detection]
 files: [src/nullshift/twin/**, src/nullshift/eval/**, tests/sim/**]
 tech: NumPy, Polars, Parquet, seeded generators
-- [ ] Generate a company with real manager links and calendars {#twin-org}
+- [x] Generate a company with real manager links and calendars {#twin-org}
+  tech: src/nullshift/twin/{config,org,scenario}.py, tests/sim/test_twin.py (graph invariants every day, headcount changes, weekend and payroll effects, same seed same bytes)
   from: roadmap
-- [ ] Add lasting errors and matched look-alike legitimate changes {#twin-faults}
-  tech: truth kept apart from detector input
+- [x] Add lasting errors and matched look-alike legitimate changes {#twin-faults}
+  tech: src/nullshift/twin/{faults,feed,truth}.py, tests/sim/ (8 fault families over 5 dev seeds at least 25 each, persistence and repair, shared cohort_remap for matched pairs, no truth import, 2 tests against the separate mock HR process)
   from: roadmap
-- [ ] Freeze the data splits and hidden-seed fingerprints before any test {#twin-freeze}
+- [x] Freeze the data splits and hidden-seed fingerprints before any test {#twin-freeze}
+  tech: docs/evidence/freeze/fingerprints.json (committed before any test run on hidden data), scripts/freeze_hidden.py, seeds in var/hidden/ (git-ignored, 0600), tests/sim/test_twin.py::test_freeze_file_is_valid_and_generator_is_unchanged_since_freeze
   tech: docs/plan-detail.md section 9
   from: roadmap
 
@@ -164,6 +166,7 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 
 ## decisions
 
+- 2026-12-03 twin design (M2). Observed rows keep the exact `canon.FIELDS` schema (id, status, manager_id, department, title, privileged). Grade, location, hire date and tenure live only in latent twin state. Relocation is a latent-only legitimate class. Family 8 means a valid-value remap or a mass-null of a nullable field inside this schema. Widening FIELDS needs its own ADR. NumPy is added (one `SeedSequence` stream each for population, routine, plans, corruption). Faults act on observed rows only and persist until a modeled repair. Truth labels go to a separate module and file that the observation path never imports. Family 7 (partial, duplicate, replay) reuses the mock HR fault kinds. Hidden seeds: a script draws at least 3 seeds and 2 generator variants, stores them in `var/hidden/` (git-ignored, mode 0600), and commits only SHA-256 fingerprints and the config hash to `docs/evidence/freeze/`. The same author makes and evaluates the seeds, so the fingerprint proves the seeds did not change after outcomes. It does not blind anyone. Test-split generation refuses to run when the seed does not match the committed fingerprint.
 - 2026-12-03 identity, second part. Migration 0005 adds `ns_has_recommendation` (SECURITY DEFINER). The `ns_release` login asks it whether a current recommendation from another subject exists. That login still cannot read `audit_log`. Migration 0004 makes a pulled batch `uncertain` on exposure (it matches its operation, as the TLA+ model requires). Threat model is `docs/threat-model/threat-model.md` (supersedes the outline).
 - 2026-12-03 identity design. Keycloak 26.8.2 runs rootless (dev mode, H2, 127.0.0.1:8180), so tokens come from a real provider in one integration test. All other auth tests use locally signed RS256 tokens. Library: PyJWT with cryptography. A token carries `tenant`, `domains`, and realm roles `reviewer` or `approver`. Tenant, roles and the reviewer name come only from a verified token (issuer, audience, expiry, signature, `alg` pinned to RS256). Separation of duties: a reviewer records a recommendation (audit row `review_recommend` with batch, version and digest). An approver approves only if a recommendation from a different subject matches the current version and digest and is not older than a set age. Approve and reject go through `nullshift.auth.release` wrappers. The kernel keeps its string `reviewer` parameter. Limit: direct callers of the kernel with the `ns_release` login skip these checks, so only the service may hold that login.
 - 2026-12-03 M1c done: see ADR-0011 and ADR-0012. Safety matrix rows for delivery pass with zero unapproved ledger effects.

@@ -1,0 +1,38 @@
+{
+ "generator_sha256": "fbad86d57ca36206d9cdaeb000f1c4775af6e05f8b6c22ec3e85c1b9f527d989",
+ "splits": {
+  "train": [
+   0,
+   364
+  ],
+  "calibration": [
+   365,
+   514
+  ],
+  "development": [
+   515,
+   574
+  ],
+  "test": [
+   575,
+   729
+  ]
+ },
+ "variants": [
+  "A",
+  "B"
+ ],
+ "tenant_sizes": [
+  1000,
+  10000
+ ],
+ "held_out_tenant_size": 10000,
+ "configs": [
+  "1cabf6ea9a1abc4128593e736626f45a71281e9f34a23b60abc6ff57b25f1c90",
+  "3d55d3f83da120370130be03af3e0ef6b0ddcc5ac2be8bba087f8be00147ae92",
+  "42567e8fc1a27a357cc3edd55425ca5a2e033cb72e4a375e9ef21040ebe666ce",
+  "67eb39387e36be1af53573ce3051f8697f6123bc1d7789caf2bb7d2597d586a3",
+  "cb3114b15b3d8f0a87b210dbacfaca27110f819e191f7d34e3f77f625d300d12"
+ ],
+ "note": "Same author drew and will evaluate the seeds. Fingerprints prove no change after outcomes. They do not blind anyone."
+}

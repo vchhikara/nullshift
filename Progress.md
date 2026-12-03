@@ -129,3 +129,23 @@ Not done or not verified in M1d:
 - Full mutation run (about 45 files-minutes plus) not repeated after M1d: only the new and touched mutations ran alone.
 
 Next: PLAN.md component {#twin} (M2): `docs/plan-detail.md` sections 9 and 10 (frozen scope, hidden seeds committed before tests). Read `knowledge/engineering` twin and data requirements first.
+
+## M2 results: synthetic twin (2026-12-03, repo root)
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests` | 225 passed, 3 skipped (Keycloak down). 17 new tests in `tests/sim/` |
+| `uv run ruff check scripts tests src migrations deploy`, `uv run mypy` | clean |
+| `uv run python scripts/freeze_hidden.py` | drew 5 hidden configs, wrote `docs/evidence/freeze/fingerprints.json` and `var/hidden/seeds.json` (0600) |
+
+Built: `src/nullshift/twin/` (config, org, faults, feed, truth, scenario, freeze), `scripts/freeze_hidden.py`, `tests/sim/`. NumPy and SciPy added to `pyproject.toml`.
+
+Not done or not verified in M2:
+- `docs/evidence/supply/` (pip-audit, SBOM) not rerun after adding numpy and scipy.
+- The hidden seeds live only in `var/hidden/` of this checkout. A new clone cannot run the hidden configs until the owner copies that file. The same author drew and will evaluate them, so the fingerprints give no blinding.
+- No test runs a hidden config (seeds are not in the repo). I ran the first hidden config by hand for one day to confirm the guard accepts it.
+- Generator is frozen now. Any change to `src/nullshift/twin/` (except `freeze.py`) fails the generator hash test. A change after outcomes needs a dated entry here and a new freeze.
+- 10k and 100k tiers were not generated. Family counts were checked only on dev seeds at 1000 people.
+- Concurrency and partial target delivery fault family is covered by M1c tests, not by the twin.
+
+Next: PLAN.md component {#detection} (M3): `src/nullshift/detect/`, `src/nullshift/impact/`, `tests/ml/`.
