@@ -49,21 +49,18 @@ tech: PostgreSQL 18.6 without root, Alembic, psycopg 3, TLA+ with TLC
 ## Take in and seal HR batches {#ingestion}
 needs: [control-plane]
 links: [release-delivery, twin]
-files: [src/nullshift/ingest/**, src/nullshift/artifacts/**, services/mock_hr/**, tests/ing/**]
+files: [src/nullshift/ingest/**, src/nullshift/artifacts/**, services/mock_hr/**, tests/ing/**, tests/hrfix.py, migrations/versions/0002_ingestion.py]
 tech: FastAPI, Pydantic, Arrow, Parquet, Polars
-- [~] Run a fake HR system as its own program {#ing-mock-hr}
-  tech: FastAPI, generation-pinned cursors, injected faults
+- [x] Run a fake HR system as its own program {#ing-mock-hr}
+  tech: services/mock_hr/app.py, tests/ing/test_mock_hr.py (19 passed over real HTTP, separate process, own tokens, 8 fault kinds)
 - [x] Save each batch to a write-once file store and check its fingerprint {#ing-artifacts}
   tech: src/nullshift/artifacts/store.py, tests/ing/test_artifacts.py (16 passed, disk full is an injected ENOSPC, not a real full disk)
-- [ ] Seal a batch only when every page is present {#ing-seal}
-  tech: manifest, canonical serialization
-  from: roadmap
-- [ ] List exactly what changed against the approved base {#ing-diff}
-  tech: Polars, Arrow
-  from: roadmap
-- [ ] Test crashes between the file write and the database save {#ing-crash}
-  tech: fault injection, orphan inventory
-  from: roadmap
+- [x] Seal a batch only when every page is present {#ing-seal}
+  tech: src/nullshift/ingest/{hr_client,seal,verify}.py, migrations/versions/0002_ingestion.py, tests/ing/test_seal.py
+- [x] List exactly what changed against the approved base {#ing-diff}
+  tech: src/nullshift/ingest/{diff,integrity,canon}.py, tests/ing/test_diff_integrity.py (Polars; Parquet history is not written yet)
+- [x] Test crashes between the file write and the database save {#ing-crash}
+  tech: tests/ing/test_seal.py (crash before commit leaves orphans and no batch, retry reuses files), tests/ing/test_artifacts.py
 
 ## Release approved batches to the identity system {#release-delivery}
 needs: [control-plane, ingestion]

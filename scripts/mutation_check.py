@@ -12,12 +12,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REL = "nullshift/control/release.py"
 
-# (name, kind, a, b): source mutations replace text `a` with `b` in release.py.
+# (name, kind, a, b[, file]): source mutations replace text `a` with `b` in `file`
+# (default release.py, path relative to src/).
 # SQL mutations run statement `a` against the fresh test database before tests start;
 # `b` is a statement that undoes cluster-wide changes.
 MUTATIONS = [
     ("skip version check", "src", 'batch["version"] != version', "False"),
-    ("skip digest check", "src", 'batch["candidate_digest"] != digest', "False"),
+    # Two independent digest checks exist since M1b (batch row and manifest row). Remove both.
+    ("skip digest check (both checks)", "src",
+     ('batch["candidate_digest"] != digest', 'manifest["manifest_digest"] != digest'),
+     ("False", "False")),
     ("skip domain pointer check", "src",
      'domain["approved_generation"] != base or domain["reconciled_generation"] != base', "False"),
     # Approve takes the batch lock first while reject takes the domain lock first: deadlock risk.
@@ -37,6 +41,37 @@ MUTATIONS = [
      "ALTER ROLE ns_publisher NOBYPASSRLS"),
     ("ingestion may insert any state", "sql",
      "DROP POLICY ingestion_receiving_only ON batch", ""),
+    # --- ingestion (M1b) ---
+    ("approve ignores blocking integrity violations", "src",
+     'if manifest["blocking_violations"] > 0:', "if False:"),
+    ("approve does not need a manifest", "src",
+     'if manifest is None or manifest["manifest_digest"] != digest:', "if False:"),
+    ("client skips the row count proof", "src", "if rows != info[\"rows\"]:", "if False:",
+     "nullshift/ingest/hr_client.py"),
+    ("client skips part digest check", "src",
+     'if sha256_hex(raw) != info["part_digests"][part]:', "if False:",
+     "nullshift/ingest/hr_client.py"),
+    ("client accepts conflicting duplicate part", "src",
+     "if got[part] != raw:", "if False:", "nullshift/ingest/hr_client.py"),
+    ("client ignores the pinned generation", "src",
+     "if pgen != gen or sid != info[\"snapshot_id\"]:", "if False:",
+     "nullshift/ingest/hr_client.py"),
+    ("absence in a snapshot counts as deletion", "src",
+     'removed = [i for i in gone if i not in set(deleted)]',
+     'removed = []; deleted = gone', "nullshift/ingest/diff.py"),
+    ("cycle rule is switched off", "src",
+     'add("manager_cycle", min(cycle), rules.cycle)', "pass", "nullshift/ingest/integrity.py"),
+    ("store skips the digest check on read", "src",
+     "if sha256_hex(data) != digest:", "if False:", "nullshift/artifacts/store.py"),
+    ("seal accepts a delta from the wrong predecessor", "src",
+     "if info[\"from_generation\"] != base_source_gen:", "if False:", "nullshift/ingest/seal.py"),
+    ("recheck skips the manifest hash", "src",
+     'if (hashlib.sha256(text).hexdigest() != row["candidate_digest"]',
+     'if (False', "nullshift/ingest/verify.py"),
+    ("duplicate IDs across parts are accepted", "src",
+     'if r["id"] in seen:', "if False:", "nullshift/ingest/seal.py"),
+    ("ingestion may move batches to any state", "sql",
+     "DROP POLICY ingestion_seal_only ON batch", ""),
 ]
 
 
@@ -52,17 +87,19 @@ def main() -> int:
         return 2
     print("baseline: pass")
     survived = []
-    for name, kind, a, b in MUTATIONS:
+    for name, kind, a, b, *rest in MUTATIONS:
         run_env = dict(env)
         extra: list[str] = []
         tmp = None
         if kind == "src":
             tmp = Path(tempfile.mkdtemp())
             shutil.copytree(ROOT / "src" / "nullshift", tmp / "nullshift")
-            f = tmp / REL
+            f = tmp / (rest[0] if rest else REL)
             text = f.read_text()
-            assert a in text, a
-            f.write_text(text.replace(a, b, 1))
+            for x, y in zip(*(a, b) if isinstance(a, tuple) else ((a,), (b,)), strict=True):
+                assert x in text, x
+                text = text.replace(x, y, 1)
+            f.write_text(text)
             extra = ["-o", f"pythonpath={tmp}"]
         else:
             run_env["NS_MUTATION_SQL"] = a

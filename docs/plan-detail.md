@@ -98,12 +98,12 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | GOV-07 | M1 | tests/gov/ | not started |
 | GOV-08 | M1 | tests/gov/ | not started |
 | GOV-09 | M1 | tests/gov/ | not started |
-| ING-01 | M1 | tests/ing/ | not started |
-| ING-02 | M1 | tests/ing/ | not started |
-| ING-03 | M1 | tests/ing/ | not started |
-| ING-04 | M1 | tests/ing/ | not started |
-| ING-05 | M1 | tests/ing/ | not started |
-| ING-06 | M1 | tests/ing/ | not started |
+| ING-01 | M1 | tests/ing/ | partial: tests/ing/test_mock_hr.py, test_seal.py (missing, duplicate, inconsistent, reorder, malformed null/tombstone, wrong generation). Unlisted: source authentication of sequence beyond pinned generation |
+| ING-02 | M1 | tests/ing/ | partial: tests/ing/test_seal.py, test_mock_hr.py (idempotent retry, conflicting part, tamper, oversize). Decompression bomb: compressed parts are refused, no bomb test |
+| ING-03 | M1 | tests/ing/ | partial: tests/ing/test_diff_integrity.py, test_seal.py (absent/null/delete/inactive). Not done: mapping and schema evolution, ID reuse and merge/split |
+| ING-04 | M1 | tests/ing/ | partial: manifest records as_of and ingest time, base and predecessor checks tested. Not done: late-correction replay test |
+| ING-05 | M1 | tests/ing/ | partial: tests/ing/test_diff_integrity.py, test_seal.py (graph, enum, held and unapprovable) |
+| ING-06 | M1 | tests/ing/ | tests/ing/test_mock_hr.py (real HTTP, separate process) |
 | ML-01 | M3 | tests/ml/ | not started |
 | ML-02 | M3 | tests/ml/ | not started |
 | ML-03 | M3 | tests/ml/ | not started |
@@ -142,7 +142,7 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | SRE-04 | M4 | tests/sre/ | not started |
 | SRE-05 | M5 | tests/sre/ | not started |
 | STO-01 | M1 | tests/sto/ | not started |
-| STO-02 | M1 | tests/sto/ | not started |
+| STO-02 | M1 | tests/sto/ | partial: tests/ing/test_artifacts.py, test_seal.py. Not done: restore mismatch test, real full-disk test (ENOSPC is injected) |
 | STO-03 | M1 | tests/sto/ | partial: tests/sto/test_isolation.py, tests/gov/test_kernel.py |
 | STO-04 | M1 | tests/sto/ | not started |
 | STO-05 | M1 | tests/sto/ | partial: tests/sto/test_isolation.py |

@@ -11,6 +11,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
+pytest_plugins = ["hrfix"]  # mock HR process fixture
+
 ROOT = Path(__file__).resolve().parent.parent
 SECRETS = Path(os.environ.get("NS_SECRETS", ROOT / "var" / "secrets"))
 PORT = int(os.environ.get("NS_PG_PORT", "54329"))

@@ -51,7 +51,7 @@ def check(rows: dict[str, dict[str, Any]], rules: Rules | None = None) -> list[d
     with_mgr = df.filter(pl.col("manager_id").is_not_null())
     for i in with_mgr.filter(pl.col("manager_id") == pl.col("id"))["id"]:
         add("self_manager", i, rules.self_manager)
-    for i in with_mgr.filter(~pl.col("manager_id").is_in(ids) &
+    for i in with_mgr.filter(~pl.col("manager_id").is_in(ids.implode()) &
                              (pl.col("manager_id") != pl.col("id")))["id"]:
         add("dangling_manager", i, rules.dangling_manager)
     inactive = df.filter(pl.col("status") == "terminated").select(pl.col("id").alias("manager_id"))

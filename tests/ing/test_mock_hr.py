@@ -1,8 +1,8 @@
 """ING-01, ING-02, ING-06: contract tests over real HTTP against the separate mock HR process."""
 import httpx
 import pytest
-from conftest import MockHr, org
 
+from hrfix import MockHr, org
 from nullshift.ingest.errors import (
     ConflictingPart,
     IncompleteSource,
@@ -50,7 +50,7 @@ def test_forged_cursor_refused(hr: MockHr) -> None:
     hr.publish(org(4))
     c = hr.client()
     cur = c.http.post("/v1/snapshots", json={}).json()["first_cursor"]
-    body, mac = cur.split(".")
+    body, _mac = cur.split(".")
     assert c.http.get("/v1/pages", params={"cursor": body + "." + "0" * 64}).status_code == 400
 
 

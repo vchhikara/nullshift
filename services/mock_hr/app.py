@@ -112,6 +112,8 @@ def create_app(token: str, control_token: str, source_id: str = "hr-1",
     def build(kind: str, a: int, b: int) -> dict[str, Any]:
         rows = (sorted(st.generations[b].values(), key=lambda r: str(r["id"]))
                 if kind == "snapshot" else st.delta_rows(a, b))
+        if st.faults.get("duplicate_row") and rows:
+            rows = [*rows, dict(rows[0])]  # the same identity twice in one set
         pages = st.pages(rows)
         sid = f"{kind}-{a}-{b}"  # same request, same bytes: a retry must be idempotent
         bodies = [_bytes({"snapshot_id": sid, "generation": b, "part": i, "rows": p})

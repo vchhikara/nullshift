@@ -14,7 +14,7 @@ import pytest
 
 from nullshift.ingest.hr_client import HrClient, Limits
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def row(i: str, mgr: str | None = None, status: str = "active", dept: str | None = "ops",
