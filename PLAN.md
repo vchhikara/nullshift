@@ -91,15 +91,16 @@ tech: OIDC (Keycloak candidate), row-level security, SBOM
   tech: scripts/pg/pg.sh (roles), GRANT lines in migrations/versions/0001_control_plane.py, tests/sto/test_isolation.py
 - [x] Block edits and deletes on decisions and the audit log {#sec-audit}
   tech: forbid_mutation triggers in migrations/versions/0001_control_plane.py, test_append_only_for_every_role
-- [ ] Let reviewers sign in through a real login provider {#sec-oidc}
-  tech: Keycloak 26.8.2 on Java 25 is unverified
+- [x] Let reviewers sign in through a real login provider {#sec-oidc}
+  tech: Keycloak 26.8.2 ran rootless on Java 25 (docs/evidence/keycloak-rootless.md), deploy/oidc/setup_realm.py, tests/sec/test_keycloak.py (3 passed against the real server)
   from: roadmap
-- [ ] Take the tenant from the login token only {#sec-tenant-token}
+- [x] Take the tenant from the login token only {#sec-tenant-token}
+  tech: src/nullshift/auth/ (tokens.py, release.py), migrations 0004 and 0005, tests/sec/ (26 passed on real PostgreSQL), 5 new mutations detected (self-approval, stale approval, scope, role, audience), digest mutation rerun detected. Quorum and emergency revocation not built
   from: roadmap
-- [ ] Finish the threat model and get it reviewed {#sec-threats}
+- [x] Finish the threat model and get it reviewed {#sec-threats}
   from: roadmap
-- [ ] Lock dependencies, record licenses, scan for known flaws {#sec-supply}
-  tech: uv lock, advisory scan, SBOM
+- [x] Lock dependencies, record licenses, scan for known flaws {#sec-supply}
+  tech: docs/evidence/supply/ (uv lock check, pip-audit 2.10.1: no known flaws in 44 pinned packages, CycloneDX SBOM, licenses; LGPL psycopg noted)
   from: roadmap
 
 ## Make a fake company to test with {#twin}
@@ -163,6 +164,8 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 
 ## decisions
 
+- 2026-12-03 identity, second part. Migration 0005 adds `ns_has_recommendation` (SECURITY DEFINER). The `ns_release` login asks it whether a current recommendation from another subject exists. That login still cannot read `audit_log`. Migration 0004 makes a pulled batch `uncertain` on exposure (it matches its operation, as the TLA+ model requires). Threat model is `docs/threat-model/threat-model.md` (supersedes the outline).
+- 2026-12-03 identity design. Keycloak 26.8.2 runs rootless (dev mode, H2, 127.0.0.1:8180), so tokens come from a real provider in one integration test. All other auth tests use locally signed RS256 tokens. Library: PyJWT with cryptography. A token carries `tenant`, `domains`, and realm roles `reviewer` or `approver`. Tenant, roles and the reviewer name come only from a verified token (issuer, audience, expiry, signature, `alg` pinned to RS256). Separation of duties: a reviewer records a recommendation (audit row `review_recommend` with batch, version and digest). An approver approves only if a recommendation from a different subject matches the current version and digest and is not older than a set age. Approve and reject go through `nullshift.auth.release` wrappers. The kernel keeps its string `reviewer` parameter. Limit: direct callers of the kernel with the `ns_release` login skip these checks, so only the service may hold that login.
 - 2026-12-03 M1c done: see ADR-0011 and ADR-0012. Safety matrix rows for delivery pass with zero unapproved ledger effects.
 - 2026-12-03 M1c design (ADR-0011). Publisher, reconciler and gateway have no direct write rights on batch, operation, outbox or domain pointers. They call `SECURITY DEFINER` functions (owner `ns_owner`, still under forced row security). Each function checks the fencing token in SQL. The publisher still cannot `SELECT` batch. A release view function returns the manifest only for batches with an outbox row. `ns_release` is limited to the edge held -> approved, rejected, superseded by a restrictive policy (closes a direct-publication bypass found in review). The reconciler loses its direct right to move `reconciled_generation`. New role `ns_gateway` (created by `scripts/pg/pg.sh roles`). Operation IDs are uuid5 of (tenant, target, release, action). Only an authenticated 200 receipt or a readback sets CONFIRMED. A crash after ATTEMPTED becomes UNCERTAIN at the next claim. No automatic resend after UNCERTAIN. An unexposed approval that expires leaves the domain stuck until manual recovery (revocation ADR covers this).
 

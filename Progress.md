@@ -107,3 +107,25 @@ Reviewer review of M1c (open items, put first in the next brief):
 
 ### Task 1 results (new work period, 2026-12-03)
 `uv run pytest tests`: 182 passed. ruff and mypy clean. TLA+ OK, 4 bug variants detected. Mutation `rotate` alone: detected. The full mutation run was not repeated.
+
+## M1d results: identity and security (2026-12-03, repo root)
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests` | 211 passed (Keycloak was running, so the 3 `tests/sec/test_keycloak.py` tests ran, not skipped). They skip when Keycloak is down. |
+| `uv run ruff check scripts tests src migrations deploy`, `uv run mypy` | clean |
+| New mutations, each run alone: self-approval, stale approval, token scope, approver role, token audience, and the rerun activation-digest mutation | all 6 detected (an algorithm-pin mutation was dropped: equivalent mutant, PyJWT refuses `none` and HS256 itself) |
+| `detect-secrets scan` on the new files | no findings |
+| `pip-audit` (44 pinned packages), SBOM, licenses | `docs/evidence/supply/` (no known flaws today) |
+
+
+Keycloak 26.8.2 runs rootless on Java 25 (dev mode, 127.0.0.1:8180, files in `.tools/keycloak-dl`, admin password in `var/secrets/kcadmin`). It was stopped at the end of the work period. Start: `cd .tools/keycloak-dl/keycloak-26.8.2 && KC_BOOTSTRAP_ADMIN_USERNAME=admin KC_BOOTSTRAP_ADMIN_PASSWORD="$(cat ../../../var/secrets/kcadmin)" bin/kc.sh start-dev --http-host=127.0.0.1 --http-port=8180`.
+
+Not done or not verified in M1d:
+- Quorum policy and emergency revocation (GOV-07 part). Threat T20.
+- No HTTP release API yet: the wrappers are library calls. T16 (direct use of the `ns_release` login) is open.
+- Dev-mode Keycloak only (HTTP, H2, password grant). No PKCE flow, no TLS.
+- Advisory scan is a point-in-time result. named external review ({#boot-review}) is open.
+- Full mutation run (about 45 files-minutes plus) not repeated after M1d: only the new and touched mutations ran alone.
+
+Next: PLAN.md component {#twin} (M2): `docs/plan-detail.md` sections 9 and 10 (frozen scope, hidden seeds committed before tests). Read `knowledge/engineering` twin and data requirements first.

@@ -119,6 +119,28 @@ MUTATIONS = [
      "k = self._turn % max(len(tenants), 1)", "k = 0", "nullshift/delivery/publisher.py"),
     ("publisher may write operations directly", "sql",
      "GRANT UPDATE ON operation TO ns_publisher", ""),
+    # --- identity (M1d) ---
+    ("recommendation check ignores who recommended (self-approval)", "sql",
+     ("CREATE OR REPLACE FUNCTION ns_has_recommendation(p_batch uuid, p_version integer, "
+      "p_digest text, p_not_by text, p_max_age integer) RETURNS boolean LANGUAGE sql STABLE "
+      "SECURITY DEFINER SET search_path = public, pg_temp AS $$ SELECT EXISTS (SELECT 1 FROM "
+      "audit_log WHERE event = 'review_recommend' AND detail->>'batch' = p_batch::text AND "
+      "(detail->>'version')::int = p_version AND detail->>'digest' = p_digest AND "
+      "detail->>'verdict' = 'approve' AND at > now() - make_interval(secs => p_max_age)); $$"),
+     ""),
+    ("recommendation check ignores age (stale approval)", "sql",
+     ("CREATE OR REPLACE FUNCTION ns_has_recommendation(p_batch uuid, p_version integer, "
+      "p_digest text, p_not_by text, p_max_age integer) RETURNS boolean LANGUAGE sql STABLE "
+      "SECURITY DEFINER SET search_path = public, pg_temp AS $$ SELECT EXISTS (SELECT 1 FROM "
+      "audit_log WHERE event = 'review_recommend' AND actor <> p_not_by AND "
+      "detail->>'batch' = p_batch::text AND (detail->>'version')::int = p_version AND "
+      "detail->>'digest' = p_digest AND detail->>'verdict' = 'approve'); $$"), ""),
+    ("token scope is not checked", "src", "row[\"domain_id\"] not in p.domains", "False",
+     "nullshift/auth/release.py"),
+    ("approve does not need the approver role", "src", '"approver" in p.roles', "True",
+     "nullshift/auth/release.py"),
+    ("token audience is not checked", "src", '"aud"]}', '"aud"], "verify_aud": False}',
+     "nullshift/auth/tokens.py"),
 ]
 
 

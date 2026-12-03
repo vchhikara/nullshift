@@ -7,7 +7,8 @@ Safety rules (ADR-0004):
 - Decision, state change, domain pointer, outbox row and audit row commit in one transaction.
 - No network call and no model call run inside the transaction.
 
-The reviewer name is a plain string here. Authentication arrives with the OIDC component.
+The reviewer name is a plain string here. Callers with a user go through `nullshift.auth.release`,
+which takes the name, tenant and role from a verified token.
 """
 from __future__ import annotations
 

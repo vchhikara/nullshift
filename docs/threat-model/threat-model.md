@@ -1,0 +1,38 @@
+# Threat model (SEC-01), version 1, 2026-12-03
+
+Supersedes `outline.md`. Status label per row: **verified** (a test fails when the control is removed), **built** (control exists, test is thin), **planned** (no code yet).
+
+Trusted base: PostgreSQL administrators and the `ns_owner` and `nsadmin` logins, the host OS, the key store, the identity provider and its administrators. If these are compromised the guarantees end. Every release report must say so. A hash chain or an append-only trigger does not stop an administrator. This model makes no compliance claim.
+
+## Assets and entry points
+
+Assets: the release decision, the sealed payload, the audit log, the tenant boundary, the target (IGA) credentials. Entry points: HR source feed, reviewer sign-in (OIDC token), publisher and reconciler to IGA, pull gateway, operator shell.
+
+## Threats
+
+| ID | Threat | Control | Evidence | Status |
+|---|---|---|---|---|
+| T01 | Source forgery or replay | source scope check, generation check, payload digest | `tests/ing/` | verified |
+| T02 | Payload changed after approval | digest check at approve, at publish and at pull exposure (activation fence) | `tests/safety/` tamper tests, 38 mutations | verified |
+| T03 | Reviewer abuse: self-approval, stale review, wrong scope, wrong role | `nullshift.auth.release`, SQL function `ns_has_recommendation` | `tests/sec/test_authz_release.py`, mutations (self-approval, stale approval, scope, role) | verified |
+| T04 | Connector bypass | own DB logins, `SECURITY DEFINER` functions, release role limited to held to decided | `tests/gov/test_delivery_schema.py`, `tests/safety/` | verified |
+| T05 | Model or training poisoning | eligibility gate | none yet (M3, M4) | planned |
+| T06 | Audit tamper | append-only triggers for every role | `test_append_only_for_every_role` | verified. Residual: administrator can disable triggers. No off-host copy yet |
+| T07 | Cross-tenant read or write | forced row security, composite keys, tenant from token | `tests/sto/`, `tests/sec/` (other tenant token sees no batch) | verified |
+| T08 | Oversize input, queue flood | size bounds, page limits, publisher budget with tenant rotation | `tests/ing/`, `test_backpressure_and_tenant_fairness`, rotation mutation | built. Rate limits on gateway and mock IGA are not built (API-04) |
+| T09 | Ambiguous delivery | `UNCERTAIN`, readback, no blind resend | `tests/safety/test_push_delivery.py`, TLA+ | verified |
+| T10 | Secrets in logs or artifacts | key files mode 0600 and git-ignored | `detect-secrets` run in M5 | planned |
+| T11 | Urgent revocation abuse | design only (ADR-0012) | none | planned |
+| T12 | Restore mismatch | backup manifest pairing | none | planned |
+| T13 | Service sets an arbitrary tenant value | tenant derived from the verified token in `nullshift.auth`, DB roles per process | `tests/sec/` | built. A fully compromised service can still act as itself. The DB session variable is set by the application |
+| T14 | Token forgery: wrong key, unknown `kid`, algorithm `none`, HS256 with the public key, tampered payload | keys from a fixed key set, algorithm pinned to RS256, claims required | `tests/sec/test_tokens.py` | verified (PyJWT itself also refuses `none` and HS256 with an RSA key, so a mutation that only widens our algorithm list changes nothing a test can see: equivalent mutant, not kept) |
+| T15 | Token for another audience or issuer, expired token | issuer, audience and expiry checks | `tests/sec/test_tokens.py`, real Keycloak test, audience mutation | verified |
+| T16 | Caller uses the `ns_release` login directly and skips the authorization wrapper | only the release service may hold that login | none (deployment rule) | open. Move the policy into a SQL function if the service boundary is not trusted |
+| T17 | Identity provider compromise or a user with an edited `tenant` attribute | `tenant` and `domains` are admin-managed attributes in the realm | `docs/evidence/keycloak-rootless.md` | residual. IdP is in the trusted base. Dev setup uses password grant |
+| T18 | Supply chain: vulnerable or hostile dependency | locked versions with hashes, advisory scan, SBOM | `docs/evidence/supply/` | built. Scan finds no known flaw today. Scan must be repeated before a release |
+| T19 | Recommendation replay: an old recommendation reused for a new batch | recommendation names batch, version and digest, and has a maximum age | `test_stale_recommendation_is_denied` | verified |
+| T20 | Two approvers collude | not prevented. Quorum policy is not built (GOV-07 quorum part) | none | planned (M4) |
+
+## Reviewer log
+
+An independent review of this model is recorded in `docs/review/` (reviewer review, same date). The reviewer does not name its model. A named external review is still open ({#boot-review}).

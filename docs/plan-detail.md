@@ -95,7 +95,7 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | GOV-04 | M1 | tests/gov/| partial: tests/safety/test_push_delivery.py (lease, stale token, one holder per domain, bounded retry with jitter, backpressure, tenant rotation). Not done: dead-letter queue, soak under process kill, two simultaneous conflicting domains at scale |
 | GOV-05 | M1 | tests/gov/| partial: tests/gov/test_kernel.py, tests/safety (reject then dependent, dependent waits while uncertain). Not done: rebase of a dependent delta |
 | GOV-06 | M1 | tests/gov/ | not started |
-| GOV-07 | M1 | tests/gov/| not started (needs OIDC and a second reviewer role) |
+| GOV-07 | M1 | tests/sec/test_authz_release.py | partial: separate reviewer and approver, self-approval, stale recommendation, wrong scope and wrong tenant denied (real PostgreSQL). Quorum policy and emergency revocation not built |
 | GOV-08 | M1 | tests/gov/| partial: tests/safety/test_push_delivery.py (lost ack, 202, partial, duplicate, non-idempotent, authenticated receipt and readback). Not done: compensation and capability declarations |
 | GOV-09 | M1 | tests/gov/| partial: services/mock_iga (own process, own SQLite ledger, oracle credential), tests/safety. Stock connector test BLOCKED (B5) |
 | ING-01 | M1 | tests/ing/ | partial: tests/ing/test_mock_hr.py, test_seal.py (missing, duplicate, inconsistent, reorder, malformed null/tombstone, wrong generation). Unlisted: source authentication of sequence beyond pinned generation |
@@ -125,11 +125,11 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | QA-02 | M1 | tests/qa/ | partial: scripts/mutation_check.py (38 of 38 detected on 2026-12-03) |
 | QA-03 | M5 | tests/qa/ | not started |
 | QA-04 | M1 | tests/qa/ | not started |
-| SEC-01 | M5 | tests/sec/ | not started |
-| SEC-02 | M1 | tests/sec/| partial: tests/sto/test_isolation.py, tests/gov/test_delivery_schema.py (roles, function rights), tests/safety (gateway and cross-tenant). Real login not built |
+| SEC-01 | M5 | docs/threat-model/threat-model.md | draft v1 written. Named independent review open |
+| SEC-02 | M1 | tests/sec/| partial: tests/sto/test_isolation.py, tests/gov/test_delivery_schema.py (roles, function rights), tests/safety (gateway and cross-tenant). Real login: tests/sec/test_keycloak.py (Keycloak 26.8.2, 3 tests), tests/sec/test_tokens.py |
 | SEC-03 | M5 | tests/sec/ | not started |
 | SEC-04 | M1 | tests/sec/ | not started |
-| SEC-05 | M5 | tests/sec/ | not started |
+| SEC-05 | M5 | docs/evidence/supply/ | partial: lock check, pip-audit (no known flaws), SBOM, licenses. No container scan (no containers). Rerun before release |
 | SEC-06 | M1 | tests/sec/ | partial: tests/sto/test_isolation.py (append-only) |
 | SIM-01 | M2 | tests/sim/ | not started |
 | SIM-02 | M2 | tests/sim/ | not started |
