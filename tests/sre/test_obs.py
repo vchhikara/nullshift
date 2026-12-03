@@ -30,13 +30,18 @@ def test_logs_are_json_carry_the_trace_id_and_drop_secrets_and_row_values() -> N
             pass
         with pytest.raises(ValueError), stage(lg, "reconcile"):
             raise ValueError("employee e77 has title cfo")
+        try:
+            raise ValueError("employee e77 has title cfo")
+        except ValueError:
+            lg.exception("reconcile failed")  # the exception text may hold row values
     text = buf.getvalue()
     lines = [json.loads(x) for x in text.splitlines()]
     assert {x["trace_id"] for x in lines} == {"trace-1"}
     for secret in ("abc123def", jwt, "pw@h", "cfo", "e77", "eyJ"):
         assert secret not in text
     assert lines[0]["count"] == 5 and lines[0]["batch"] == "b1" and lines[0]["token"] == "[redacted]"
-    assert [x["status"] for x in lines[1:]] == ["ok", "error"] and lines[1]["seconds"] >= 0
+    assert [x["status"] for x in lines[1:3]] == ["ok", "error"] and lines[1]["seconds"] >= 0
+    assert lines[3]["exc"] == "ValueError" and "e77" not in text  # only the exception type is logged
 
 
 def test_metric_labels_are_fixed_and_bounded_and_text_is_valid() -> None:

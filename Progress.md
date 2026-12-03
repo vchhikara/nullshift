@@ -271,13 +271,12 @@ Findings and limits:
 
 ## M5 results: assurance and scale (2026-12-03, repo root)
 
-State: {#assurance-scale} done as far as this host allows. as-tiers, as-restore, as-ops and the re-assess item are done with the limits below. as-real-iga is BLOCKED (B5), with the evidence written.
 
 | Command | Result |
 |---|---|
 | `uv run pytest tests` | 341 passed, 4 skipped (3 Keycloak down, 1 private-seed run), 281 s |
 | `uv run ruff check scripts tests src migrations deploy benchmarks`, `uv run mypy` | clean |
-| `uv run python benchmarks/run_tier.py <rows>` | 1k, 10k, 100k ok. 1M not completed (host-memory guard stopped it in stage seal, not the section 9 condition) |
+| `uv run python benchmarks/run_tier.py <rows>` | 1k, 10k, 100k ok. 1M not completed: a host-memory guard stopped it in stage seal before the section 9 condition |
 | `detect-secrets` on tracked files except `knowledge/` and `uv.lock` | 4 files flagged, all false positives (paths, SHA-256 fingerprints, fake test tokens) |
 | Not run | TLA+ model and mutation script (no change to those areas), Keycloak tests |
 
@@ -290,10 +289,10 @@ Findings:
 - The Rig fixture champion has no stored artifact, so the restore test expects exactly that one missing digest.
 
 Limits and skipped checks (carry into claims):
-- 1M did not complete because of the host guard (about 3 GiB free, swap full, other stream). It says nothing about the code's own limit. Sparse deltas, three concurrent tenants, soak and stress were not run. One run per tier, no percentiles.
+- 1M did not complete because of the host guard (about 3 GiB free, swap full, other stream). It says nothing about the code's own limit. Sparse deltas, three concurrent tenants, soak and stress were not run. The tiers ran several times while the instrumentation changed, so no percentile is claimed.
 - The benchmark target is the mock IGA. Its apply cost does not carry to a real IGA.
 - Backup and restore timing: 0.23 s and 0.57 s for a 100k-row run (small dump, 22 MB artifacts), `docs/evidence/perf/`. RPO is the age of the last backup (no WAL archive, no schedule). Resume after restore (inferred fail-closed through the digest check in `ack_proves_effect`) and disk-full restore are not tested. `ns_backup` password handling stays in `var/secrets`.
-- Logs: the pipeline code has no logging calls yet, so there is no lifecycle trace through target receipt. No metrics endpoint, no OpenTelemetry. Alerts are a file, not loaded in a live Prometheus. The uncertain-operation alert is not simulated in a test.
+- Logs: the pipeline code has no logging calls yet, so there is no lifecycle trace through target receipt. No metrics endpoint, no OpenTelemetry. Alerts are a file that no live Prometheus loads. The uncertain-operation alert is not simulated in a test.
 - No service loop calls `reassess_held` yet.
 - Shared checkout: explicit `git add` paths used.
 

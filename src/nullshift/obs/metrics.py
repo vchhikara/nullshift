@@ -87,7 +87,7 @@ class Registry:
 
 def business_metrics(conn: psycopg.Connection[Any], tenant: UUID, reg: Registry) -> None:
     """Fill SRE-02 gauges for one tenant from the control plane (read only, row security applies).
-    Use the `ns_release` login. The tenant is not a label: run one registry per tenant or sum later.
+    Use the `ns_release` login. The tenant is never a label. Run one registry per tenant or sum later.
     Not built: unsupported cohorts and drift gauges (no producer exists yet)."""
     with tenant_tx(conn, tenant) as cur:
         cur.execute("SELECT state, count(*) AS n, coalesce(max(extract(epoch FROM now() - created_at)), 0)"

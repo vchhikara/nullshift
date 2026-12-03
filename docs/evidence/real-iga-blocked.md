@@ -17,12 +17,12 @@ Date: 2026-12-03. Rule: `CONTRIBUTING.md`, section "Architecture-study workflow"
 1. The owner has not confirmed a midPoint release or the license position (condition in ADR-0007).
 2. Getting midPoint means a download of a large third-party package. That needs the owner's explicit permission for the file, its source and its size. It was not requested.
 3. Neither tool applies without a local target (a running instance or a package). Both are for observing something that already exists.
-4. midPoint needs its own repository database and a Java version that was not checked. These are unverified, not known blockers.
+4. midPoint needs its own repository database and a Java version that was not checked. These are unverified and may or may not block.
 
 ## What this leaves open
 
 - Release authority stays proven against the independent mock IGA only (`services/mock_iga`, own process, own ledger, oracle credential). The mock contract is our own design. A stock IGA may differ in generation semantics, readback and partial-effect behavior (`docs/plan-detail.md` section 10, items 1, 2 and 5).
-- GOV-09 stays "partial". The evidence level for integration stays "validated engineering prototype with a mock target", not "production-capable".
+- GOV-09 stays "partial". The evidence level for integration stays "validated engineering prototype with a mock target". The level "production-capable" is out of reach.
 
 ## Next test, when the owner confirms a release and the license position
 
