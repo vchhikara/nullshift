@@ -46,7 +46,7 @@ from nullshift.training import artifact, registry
 SECRETS = Path(os.environ.get("NS_SECRETS", ROOT / "var" / "secrets"))
 PORT = int(os.environ.get("NS_PG_PORT", "54329"))
 RSS_STOP_KB = 8 * 1024 * 1024  # section 9 says 10 GiB, this host is shared, so the guard is stricter
-MEM_AVAIL_STOP_KB = 1024 * 1024
+MEM_AVAIL_STOP_KB = 1536 * 1024  # other stream share this host: keep 1.5 GiB free
 TIMEOUT_S = 3600
 PAGE = 5000
 
@@ -96,7 +96,7 @@ class Run:
             if rss > RSS_STOP_KB:
                 why = f"blocked: RSS sum {rss // 1024} MiB passed 8 GiB"
             elif mem_available_kb() < MEM_AVAIL_STOP_KB:
-                why = "blocked: MemAvailable under 1 GiB"
+                why = "blocked: MemAvailable under 1.5 GiB"
             elif time.perf_counter() - self.t0 > TIMEOUT_S:
                 why = "timed out after 60 min"
             if why:
@@ -154,10 +154,23 @@ def model_bytes() -> bytes:
     return data
 
 
-def timed(res: dict[str, Any], key: str, fn: Any) -> Any:
-    t = time.perf_counter()
+def cpu_s(pid: int) -> float:
+    try:
+        f = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        return (int(f[11]) + int(f[12])) / os.sysconf("SC_CLK_TCK")  # utime + stime
+    except OSError:
+        return 0.0
+
+
+def timed(res: dict[str, Any], key: str, fn: Any, watch: dict[str, int] | None = None) -> Any:
+    """Wall time of one stage. `watch` names processes whose CPU seconds are also recorded."""
+    res["current_stage"] = key
+    c0 = {n: cpu_s(p) for n, p in (watch or {}).items()}
+    t, p0 = time.perf_counter(), time.process_time()
     r = fn()
     res["stages"][key] = round(time.perf_counter() - t, 3)
+    res.setdefault("cpu_s", {})[key] = {"bench": round(time.process_time() - p0, 2),
+                                         **{n: round(cpu_s(p) - c0[n], 2) for n, p in (watch or {}).items()}}
     return r
 
 
@@ -186,12 +199,13 @@ def cycle(run: Run, tag: str, rows: list[dict[str, Any]], env: dict[str, Any]) -
     pub = Publisher(lambda: psycopg.connect(dsn("ns_publisher", env["db"])), env["store"],
                     IgaClient(env["iga"]["url"], env["iga"]["push"], env["iga"]["key"], 600.0),
                     "iga-1", "pub-bench", sleep=lambda _s: None)
-    rep = timed(res, k("publish"), lambda: pub.run_once([env["tenant"]]))
+    rep = timed(res, k("publish"), lambda: pub.run_once([env["tenant"]]), {"mock_iga": env["iga_pid"]})
     rec = Reconciler(lambda: psycopg.connect(dsn("ns_reconciler", env["db"])),
                      IgaClient(env["iga"]["url"], env["iga"]["readback"], env["iga"]["key"], 600.0),
                      "rec-bench")
     rr = timed(res, k("reconcile"), lambda: rec.run_once([env["tenant"]]))
-    res[k("outcome")] = {"confirmed": rep.confirmed, "reconciled": rr.reconciled}
+    res[k("outcome")] = {"confirmed": rep.confirmed, "uncertain": rep.uncertain, "not_sent": rep.not_sent,
+                         "reconciled": rr.reconciled}
     ledger = httpx.get(env["iga"]["url"] + "/oracle/ledger", timeout=600,
                        headers={"Authorization": f"Bearer {env['iga']['oracle']}"}).json()
     res[k("target_apply_log")] = len(ledger["apply_log"])
@@ -251,7 +265,7 @@ def main() -> int:
             amodels.bootstrap(c, Principal("bench", "bench", tenant, frozenset([domain]),
                                            frozenset(["model_approver"])), m)
         env = {"db": db, "tenant": tenant, "domain": domain, "source": source, "store": store,
-               "hr": hr, "iga": iga}
+               "hr": hr, "iga": iga, "iga_pid": p2.pid}
         run.res["setup_s"] = round(time.perf_counter() - run.t0, 2)
         cycle(run, "A", rows_for(a.rows, False), env)
         if not a.no_b:
