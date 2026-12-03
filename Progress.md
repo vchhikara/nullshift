@@ -261,7 +261,8 @@ Findings and limits:
 - The 95 % recall target for the complete policy is NOT met at a 1 % budget (67.0 %). It needs about 24 % normal holds on this set.
 - Reporting bug: run 1 keyed episodes by id only, so episode recall collapsed across configs. I fixed the key and ran the same command a second time. Day-level fields are identical in both files (script check). This is two executions of one configuration. Details in `docs/evidence/detect/README.md` and the PLAN.md addendum.
 - Same author drew and evaluated the seeds. The fingerprints do not blind anyone.
-- Integrity: the 112 instances are not independent trials. Outcome depends on the 5 mock fault kinds. Real HR faults beyond them are not covered.
+- The same key bug undercounts episodes in all older M3 reports (old "correlated_org 22" was partly a counting error: 18 found in 3 old A configs by label count). Day-level numbers are fine. Old files not edited.
+- Integrity: the dev-seed run is 41 of 41. The 112 instances are not independent trials. Outcome depends on the 5 mock fault kinds. Real HR faults beyond them are not covered.
 - Hidden configs did not influence any detector change (none was made).
 - The old hidden groups A, B and 10k were not run again.
 - Not touched: {#assurance-scale} and the assess re-run caller (other stream).
