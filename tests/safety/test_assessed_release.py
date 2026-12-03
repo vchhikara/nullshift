@@ -15,7 +15,7 @@ from nullshift.auth import release as authz
 from nullshift.auth.release import Forbidden
 from nullshift.control.release import Refused
 from nullshift.ingest.seal import seal
-from nullshift.review.assess import assess, hold_and_assess
+from nullshift.review.assess import assess, hold_and_assess, reassess_held
 from nullshift.training import artifact, registry
 from nullshift.training.gate import run_gate
 from nullshift.training.shadow import Day as ShadowDay
@@ -119,3 +119,46 @@ def test_promotion_makes_the_assessment_stale_and_a_new_one_approves(rig: Rig, s
     with connect("ns_release", rig.db) as c:
         authz.recommend(c, who(rig, "rita", "reviewer"), b, v, digest, a2)
         assert authz.approve(c, who(rig, "alan", "approver"), b, v, digest, a2) == 1
+
+
+def test_reassess_held_after_promotion_and_rollback_skips_other_states(rig: Rig, stream: list[Day]) -> None:
+    m1 = champion(rig, stream)
+    b1 = sealed(rig)
+    with connect("ns_assessment", rig.db) as c:
+        v1, a1 = hold_and_assess(c, rig.store, rig.tenant, b1)
+    with connect("ns_ingestion", rig.db) as c:  # a second batch that stays only sealed
+        rig.hr.publish(org(8), page_size=3)
+        sealed_only = seal(c, rig.store, rig.tenant, rig.domain, rig.source, "hr-1",
+                           rig.hr.client().fetch("snapshot")).batch_id
+    with connect("ns_training", rig.db) as c:
+        m2 = registry.register(c, rig.tenant, rig.store, model_bytes(stream, 1), "trainer")
+    with connect("ns_assessment", rig.db) as c:
+        registry.record_gate(c, rig.tenant, rig.store, m2, True, b"{}")
+    with connect("ns_release", rig.db) as c:
+        amodels.promote(c, who(rig, "mia", "model_approver"), m2, 1)
+    with connect("ns_assessment", rig.db) as c:
+        done, failed = reassess_held(c, rig.store, rig.tenant)
+    assert failed == [] and [d[0] for d in done] == [b1] and done[0][1] == v1 and done[0][2] != a1
+    assert rig.world.row("SELECT model_id FROM assessment WHERE id=%s", done[0][2]) == (m2,)
+    assert rig.world.row("SELECT state FROM batch WHERE id=%s", sealed_only) == ("sealed",)
+    with connect("ns_release", rig.db) as c:  # rollback to m1, then every held batch is stale again
+        amodels.rollback(c, who(rig, "mia", "model_approver"), m1, 2)
+    with connect("ns_assessment", rig.db) as c:
+        done2, failed2 = reassess_held(c, rig.store, rig.tenant)
+    assert failed2 == [] and rig.world.row("SELECT model_id FROM assessment WHERE id=%s", done2[0][2]) == (m1,)
+
+
+def test_reassess_collects_a_failure_and_continues(rig: Rig, stream: list[Day]) -> None:
+    champion(rig, stream)
+    b = sealed(rig)
+    with connect("ns_assessment", rig.db) as c:
+        hold_and_assess(c, rig.store, rig.tenant, b)
+
+    class Broken:  # a store whose reads fail (for example a lost disk)
+        def get(self, tenant: uuid.UUID, digest: str) -> bytes:
+            raise OSError("disk gone")
+
+    with connect("ns_assessment", rig.db) as c:
+        done, failed = reassess_held(c, Broken(), rig.tenant)  # type: ignore[arg-type]
+    assert done == [] and len(failed) == 1 and failed[0][0] == b and "disk gone" in failed[0][1]
+    assert rig.world.row("SELECT state FROM batch WHERE id=%s", b) == ("held",)

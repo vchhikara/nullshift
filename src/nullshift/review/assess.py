@@ -75,3 +75,23 @@ def assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
         cur.execute("SELECT ns_assessment_add(%s, %s, %s, %s, %s::jsonb) AS id",
                     (batch_id, version, m["manifest_digest"], model_id, json.dumps(ev)))
         return version, int(cur.fetchone()["id"])  # type: ignore[index]
+
+
+def reassess_held(conn: psycopg.Connection[Any], store: ArtifactStore,
+                  tenant: UUID) -> tuple[list[tuple[UUID, int, int]], list[tuple[UUID, str]]]:
+    """Re-score every held batch of the tenant with the current champion (call after a promotion
+    or rollback). Return (done as (batch, version, assessment id), failed as (batch, reason)).
+    One failure never stops the others. A failed batch stays held with its stale assessment, so
+    approve still refuses it (fails closed)."""
+    with tenant_tx(conn, tenant) as cur:
+        cur.execute("SELECT id FROM batch WHERE state = 'held' ORDER BY id")
+        ids = [r["id"] for r in cur.fetchall()]
+    done: list[tuple[UUID, int, int]] = []
+    failed: list[tuple[UUID, str]] = []
+    for b in ids:
+        try:
+            v, a = assess(conn, store, tenant, b)
+            done.append((b, v, a))
+        except Exception as e:  # noqa: BLE001 - report and continue, the batch stays held
+            failed.append((b, f"{type(e).__name__}: {e}"))
+    return done, failed

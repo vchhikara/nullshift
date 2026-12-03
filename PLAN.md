@@ -163,6 +163,8 @@ tech: server-rendered UI (HTMX candidate), isolated training login
   tech: migrations/versions/0007_decision_binds_model.py (trigger ns_decision_bind locks model_pointer FOR SHARE), tests/gov/test_decision_binds_model.py (2 interleave tests, 30-round race, direct-insert denial), 3 of 3 new mutations detected, full suite 328 passed 3 skipped
 - [x] Create assessments at the hold point and wire the shadow run to the gate {#rev-wire}
   tech: src/nullshift/review/assess.py (hold_and_assess, assess for a re-run after a promotion), src/nullshift/training/gate.py (run_gate), tests/safety/test_assessed_release.py (4 passed: stale assessment after promotion then a new one approves, seal, assess, recommend, approve, publish, ledger effect over separate mock HR and IGA processes)
+- [x] Re-score every held batch of a tenant after a promotion or rollback {#rev-reassess}
+  tech: src/nullshift/review/assess.py (reassess_held), tests/safety/test_assessed_release.py (2 new tests, 6 passed: promotion and rollback re-score held batches only, a failing batch is reported and stays held). Still no service loop calls it
 
 ## Prove it holds up under load and failure {#assurance-scale}
 needs: [release-delivery, review-adapt]
