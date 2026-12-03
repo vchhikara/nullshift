@@ -66,7 +66,7 @@ def approve(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, version
                     (assessment, batch_id, version, digest, p.subject, max_age))
         if not cur.fetchone()["ok"]:  # type: ignore[index]
             raise Forbidden("no current recommendation from a different reviewer")
-    return kernel.approve(conn, p.tenant, batch_id, version, digest, p.name)
+    return kernel.approve(conn, p.tenant, batch_id, version, digest, p.name, assessment)
 
 
 def reject(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, version: int,

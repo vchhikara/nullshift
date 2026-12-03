@@ -298,7 +298,8 @@ def test_failed_or_slow_training_changes_nothing_and_publication_continues(lab: 
     th = threading.Thread(target=lambda: res.append(runner.launch(sp, 8 * 2**30, 120)))
     th.start()
     try:
-        assert kernel.approve(connect("ns_release", lab.db), lab.t, b, 0, digest, "alan") == 1
+        assert kernel.approve(connect("ns_release", lab.db), lab.t, b, 0, digest, "alan",
+                              lab.world.assessment(lab.t, b, digest)) == 1
         assert th.is_alive(), "training finished before the batch was approved, the test proves nothing"
     finally:
         th.join()

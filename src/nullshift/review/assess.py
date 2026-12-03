@@ -1,0 +1,63 @@
+"""Assessment producer: runs at the hold point and stores what a reviewer will see.
+
+`hold_and_assess` holds a sealed batch, scores it with the current champion model and stores one
+`assessment` row through `ns_assessment_add`. The score is advice only. Every batch still waits for
+a person (hold_for_review). Limits: the feature history starts at the base rows (no earlier days),
+and no plan records arrive from the HR client yet, so `plans` is empty.
+"""
+from __future__ import annotations
+
+import json
+from typing import Any
+from uuid import UUID
+
+import psycopg
+
+from nullshift.artifacts import ArtifactStore
+from nullshift.control.release import tenant_tx
+from nullshift.detect.features import Extractor
+from nullshift.impact.evaluate import evaluate
+from nullshift.ingest.canon import parse_ndjson
+from nullshift.ingest.seal import hold_for_review
+from nullshift.review import evidence
+from nullshift.training import registry
+from nullshift.twin.feed import ObservedDay
+
+Rows = dict[str, dict[str, Any]]
+
+
+def _clean(rows: Rows) -> Rows:  # the feature code reads text fields, the source may send null
+    return {i: {k: ("" if v is None and k in ("title", "department") else v) for k, v in r.items()}
+            for i, r in rows.items()}
+
+
+def hold_and_assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
+                    batch_id: UUID) -> tuple[int, int]:
+    """Return (held batch version, assessment id). Fails closed: no champion, no assessment."""
+    model_id, _gen = registry.champion(conn, tenant)
+    model = registry.load_model(conn, tenant, store, model_id)
+    version = hold_for_review(conn, tenant, batch_id)
+    with tenant_tx(conn, tenant) as cur:
+        cur.execute("SELECT manifest_digest, canonical_digest, diff_digest, as_of, manifest_text"
+                    " FROM batch_manifest WHERE batch_id = %s", (batch_id,))
+        m = cur.fetchone()
+    assert m is not None
+    base_digest = json.loads(m["manifest_text"])["base_canonical_digest"]
+    base = parse_ndjson(store.get(tenant, base_digest)) if base_digest else {}
+    cand = parse_ndjson(store.get(tenant, m["canonical_digest"]))
+    changes: dict[str, dict[str, Any] | None] = {
+        i: r for i, r in cand.items() if base.get(i) != r}
+    changes.update({i: None for i in base if i not in cand})
+    iso = m["as_of"].date().isoformat()
+    ex = Extractor()
+    if base:
+        ex.step(ObservedDay(0, iso, "live", _clean(base), {}))
+    f = ex.step(ObservedDay(1, iso, "live", _clean(cand),
+                            {i: (None if r is None else _clean({i: r})[i]) for i, r in changes.items()}))
+    ev = evidence.build(model, iso, f,
+                        changes=[{"id": i, "removed": r is None} for i, r in sorted(changes.items())],
+                        impact=evaluate(base, cand), plans=[])
+    with tenant_tx(conn, tenant) as cur:
+        cur.execute("SELECT ns_assessment_add(%s, %s, %s, %s, %s::jsonb) AS id",
+                    (batch_id, version, m["manifest_digest"], model_id, json.dumps(ev)))
+        return version, int(cur.fetchone()["id"])  # type: ignore[index]

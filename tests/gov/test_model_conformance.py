@@ -49,7 +49,8 @@ def make(db: str) -> type[RuleBasedStateMachine]:
         def do_approve(self, i: int) -> None:
             ok = (self.state[i] == "held" and self.approved == BASES[i]
                   and self.reconciled == BASES[i])
-            self._try(i, approve, "approved", ok)
+            self._try(i, lambda c, t, b, v, d, r: approve(c, t, b, v, d, r, self.w.assessment(t, b, d, v)),
+                      "approved", ok)
             if ok:
                 self.approved += 1
 

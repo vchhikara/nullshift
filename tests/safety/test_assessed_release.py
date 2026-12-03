@@ -1,0 +1,97 @@
+"""REV-WIRE: one batch from the separate mock HR process, sealed, assessed by the champion model,
+recommended and approved through the authorized path, published to the separate mock IGA and
+reconciled. The ledger holds the effect only after the decision that names the assessment."""
+import uuid
+from pathlib import Path
+
+import pytest
+
+from conftest import World, connect
+from delfix import Rig, model_invariants, unapproved_effects
+from hrfix import MockHr, org
+from igafix import MockIga
+from nullshift.auth import models as amodels
+from nullshift.auth import release as authz
+from nullshift.auth.release import Forbidden
+from nullshift.control.release import Refused
+from nullshift.ingest.seal import seal
+from nullshift.review.assess import hold_and_assess
+from nullshift.training import artifact, registry
+from nullshift.training.gate import run_gate
+from nullshift.training.shadow import Day as ShadowDay
+from opfix import Day
+from secfix import Idp
+
+idp = Idp()
+
+
+@pytest.fixture
+def rig(db: str, world: World, hr: MockHr, iga: MockIga, tmp_path: Path) -> Rig:
+    return Rig(db, world, hr, iga, tmp_path / "art")
+
+
+def who(rig: Rig, sub: str, *roles: str):  # type: ignore[no-untyped-def]
+    return idp.verifier().verify(idp.token(sub, rig.tenant, [rig.domain], list(roles)))
+
+
+def model_bytes(stream: list[Day], seed: int = 0) -> bytes:
+    return artifact.build([(d.iso, d.f) for d in stream[:150]],
+                          [(d.iso, d.f) for d in stream[150:230] if d.clean], seed)
+
+
+def champion(rig: Rig, stream: list[Day]) -> uuid.UUID:
+    with connect("ns_training", rig.db) as c:
+        m = registry.register(c, rig.tenant, rig.store, model_bytes(stream), "trainer")
+    with connect("ns_release", rig.db) as c:
+        amodels.bootstrap(c, who(rig, "mia", "model_approver"), m)
+    return m
+
+
+def sealed(rig: Rig) -> uuid.UUID:
+    rig.hr.publish(org(8), page_size=3)
+    f = rig.hr.client().fetch("snapshot")
+    with connect("ns_ingestion", rig.db) as c:
+        return seal(c, rig.store, rig.tenant, rig.domain, rig.source, "hr-1", f).batch_id
+
+
+def test_seal_assess_recommend_approve_publish_ledger_effect(rig: Rig, stream: list[Day]) -> None:
+    m = champion(rig, stream)
+    b = sealed(rig)
+    with connect("ns_assessment", rig.db) as c:
+        v, a = hold_and_assess(c, rig.store, rig.tenant, b)
+    digest = rig.world.row("SELECT manifest_digest FROM batch_manifest WHERE batch_id=%s", b)[0]  # type: ignore[index]
+    ev = rig.world.row("SELECT evidence FROM assessment WHERE id=%s", a)[0]  # type: ignore[index]
+    assert ev["model"] and ev["impact"]["status"] == "ok" and len(ev["impact"]["effects"]) == 8
+    with connect("ns_release", rig.db) as c:
+        with pytest.raises(Forbidden):  # no recommendation yet
+            authz.approve(c, who(rig, "alan", "approver"), b, v, digest, a)
+        authz.recommend(c, who(rig, "rita", "reviewer"), b, v, digest, a)
+        assert authz.approve(c, who(rig, "alan", "approver"), b, v, digest, a) == 1
+    assert rig.world.row("SELECT assessment_id FROM decision WHERE batch_id=%s", b) == (a,)
+    assert rig.world.row("SELECT model_id FROM assessment WHERE id=%s", a) == (m,)
+    p, r = rig.deliver()
+    assert (p.confirmed, r.reconciled) == (1, 1)
+    assert len(rig.iga.ledger()["apply_log"]) == 1 and rig.pointers() == (1, 1)
+    assert unapproved_effects(rig.world, rig.iga) == []
+    model_invariants(rig.world, rig.iga, rig.tenant)
+
+
+def test_no_champion_means_no_assessment_and_no_release(rig: Rig) -> None:
+    b = sealed(rig)
+    with connect("ns_assessment", rig.db) as c, pytest.raises(Refused, match="no champion"):
+        hold_and_assess(c, rig.store, rig.tenant, b)
+    assert rig.world.row("SELECT state FROM batch WHERE id=%s", b) == ("sealed",)
+    assert rig.iga.ledger()["apply_log"] == []
+
+
+def test_gate_records_the_shadow_result_in_the_registry(rig: Rig, stream: list[Day]) -> None:
+    champion(rig, stream)
+    store = rig.store
+    with connect("ns_training", rig.db) as c:
+        m2 = registry.register(c, rig.tenant, store, model_bytes(stream, 1), "trainer")
+    days = [ShadowDay(d.iso, d.f, d.fault) for d in stream[515:575]]
+    with connect("ns_assessment", rig.db) as c:
+        rep = run_gate(c, rig.tenant, store, m2, days)
+    state = rig.world.row("SELECT state, gate_digest FROM model_artifact WHERE id=%s", m2)
+    assert state is not None and state[0] == ("shadow_passed" if rep["passed"] else "shadow_failed")
+    assert state[1] is not None

@@ -155,10 +155,10 @@ tech: server-rendered UI (HTMX candidate), isolated training login
 - [x] Test new models beside the old one, promote, and roll back {#rev-promote}
   tech: src/nullshift/training/{artifact,shadow,registry,runner}.py pin forest seed, tree count, calibration rows, thresholds and versions inside a JSON artifact (M3 correction 1 closed), src/nullshift/auth/models.py, tests/opsml/test_artifact.py (12), test_lifecycle.py (13). Evidence is fixture-built: no assessment producer and no shadow-to-gate function exist yet. Of the 30 new mutations only 6 were run (all detected), see Progress.md
   from: roadmap
-- [ ] Bind each batch decision to its assessment and model inside one transaction {#rev-bind}
-  tech: migration 0007 adds decision.assessment_id, currency check inside the kernel transaction, race test approve against promote
-- [ ] Create assessments at the hold point and wire the shadow run to the gate {#rev-wire}
-  tech: assessment producer, shadow-to-record_gate function, end-to-end test over mock HR
+- [x] Bind each batch decision to its assessment and model inside one transaction {#rev-bind}
+  tech: migrations/versions/0007_decision_binds_model.py (trigger ns_decision_bind locks model_pointer FOR SHARE), tests/gov/test_decision_binds_model.py (2 interleave tests, 30-round race, direct-insert denial), 3 of 3 new mutations detected, full suite 324 passed 3 skipped
+- [x] Create assessments at the hold point and wire the shadow run to the gate {#rev-wire}
+  tech: src/nullshift/review/assess.py (hold_and_assess), src/nullshift/training/gate.py (run_gate), tests/safety/test_assessed_release.py (3 passed: seal, assess, recommend, approve, publish, ledger effect over separate mock HR and IGA processes)
 
 ## Prove it holds up under load and failure {#assurance-scale}
 needs: [release-delivery, review-adapt]
@@ -176,6 +176,8 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
   from: roadmap
 
 ## decisions
+
+- 2026-12-03 {#rev-bind} decision binds the model (reviewer second review). Migration 0007 adds `decision.assessment_id` (foreign key, `CHECK` that an approve names one) and a `BEFORE INSERT` trigger on `decision`. For an approve the trigger takes `model_pointer ... FOR SHARE` (promote, rollback and freeze take it `FOR UPDATE`), then compares the locked champion with the assessment model and the assessment with the decision batch, version, digest, feature and policy version. The trigger is the guard, so a direct insert by `ns_release` cannot skip it. `kernel.approve` takes the assessment id. Proof: one deterministic interleave test (both orders) plus a many-round race. The TLA+ model has no model pointer, so it stays unchanged and Progress.md records that limit.
 
 
 - 2026-12-03 detector freeze (M3). The detector files (`src/nullshift/detect`, `src/nullshift/impact`, `twin/policy.py`) are frozen by `scripts/freeze_detector.py` into `docs/evidence/detect/freeze.json` before the first run on the test split (days 575-729) and before any hidden config. `scripts/eval_detect.py` refuses non-development splits when the hash differs. A later detector edit needs a dated decision here, a re-freeze with `--again`, and a fresh holdout if test outcomes influenced it. Integrity faults (family 7) are reported apart from the ML: `tests/sim/test_twin_e2e.py::test_every_integrity_fault_the_twin_names_stops_the_seal` runs all 5 mock fault names against the separate mock HR process and the seal refuses each.

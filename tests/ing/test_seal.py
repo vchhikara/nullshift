@@ -40,7 +40,8 @@ class Env:
         with connect("ns_assessment", self.db) as c:
             v = hold_for_review(c, self.tenant, batch)
         with connect("ns_release", self.db) as c:
-            g = approve(c, self.tenant, batch, v, digest, "rev")
+            g = approve(c, self.tenant, batch, v, digest, "rev",
+                         self.world.assessment(self.tenant, batch, digest, v))
         pub = Publisher(lambda: connect("ns_publisher", self.db), self.store,
                         self.iga.client("push"), "iga-1", "env")
         assert pub.run_once([self.tenant]).confirmed == 1
@@ -210,7 +211,8 @@ def test_invalid_graph_or_data_is_held_and_cannot_be_approved(env: Env, bad: lis
         "SELECT diff_digest FROM batch_manifest WHERE batch_id=%s", s.batch_id)[0]))  # type: ignore[index]
     assert code in {x["code"] for x in stored["violations"]}
     with connect("ns_release", env.db) as c, pytest.raises(Refused, match="blocking"):
-        approve(c, env.tenant, s.batch_id, v, s.manifest_digest, "rev")
+        approve(c, env.tenant, s.batch_id, v, s.manifest_digest, "rev",
+                env.world.assessment(env.tenant, s.batch_id, s.manifest_digest, v))
     assert env.world.row("SELECT approved_generation FROM identity_domain WHERE id=%s",
                          env.domain) == (0,)
 
@@ -221,7 +223,8 @@ def test_approve_without_a_manifest_is_refused(env: Env) -> None:
         "INSERT INTO batch (tenant_id, id, domain_id, base_generation, candidate_digest, state)"
         " VALUES (%s,%s,%s,0,%s,'held')", (env.tenant, b, env.domain, "a" * 64))
     with connect("ns_release", env.db) as c, pytest.raises(Refused, match="manifest"):
-        approve(c, env.tenant, b, 0, "a" * 64, "rev")
+        approve(c, env.tenant, b, 0, "a" * 64, "rev",
+                env.world.assessment(env.tenant, b, "a" * 64))
 
 
 # ---- tamper after seal ----

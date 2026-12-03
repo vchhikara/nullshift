@@ -102,9 +102,13 @@ def test_append_only_for_every_role(db: str, world: World, role: str, table: str
     b, digest = world.batch(t, d)
     world.admin.execute(
         "INSERT INTO audit_log (tenant_id, actor, event) VALUES (%s, 'a', 'e')", (t,))
-    world.admin.execute(
-        "INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version,"
-        " candidate_digest) VALUES (%s, %s, 'approve', 'r', 0, %s)", (t, b, digest))
+    a = world.assessment(t, b, digest)
+    with world.admin.transaction():
+        world.admin.execute("SELECT set_config('app.tenant', %s, true)", (str(t),))
+        world.admin.execute(
+            "INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version,"
+            " candidate_digest, assessment_id) VALUES (%s, %s, 'approve', 'r', 0, %s, %s)",
+            (t, b, digest, a))
     for sql in (f"UPDATE {table} SET tenant_id = tenant_id", f"DELETE FROM {table}"):
         with connect(role, db) as c, pytest.raises(
                 (psycopg.errors.InsufficientPrivilege, psycopg.errors.RaiseException)):

@@ -309,8 +309,8 @@ def test_stale_reviewer_and_dependent_after_rejection(rig: Rig) -> None:
     with connect("ns_release", rig.db) as c:
         reject(c, rig.tenant, b1, v1, d1, "r")
         with pytest.raises(Refused):
-            approve(c, rig.tenant, b1, v1, d1, "late")  # stale reviewer
-        assert approve(c, rig.tenant, b2, v2, d2, "r") == 1
+            approve(c, rig.tenant, b1, v1, d1, "late", rig.world.assessment(rig.tenant, b1, d1, v1))  # stale reviewer
+        assert approve(c, rig.tenant, b2, v2, d2, "r", rig.world.assessment(rig.tenant, b2, d2, v2)) == 1
     rig.deliver()
     assert rig.pointers() == (1, 1) and len(rig.iga.ledger()["apply_log"]) == 1
     clean(rig)

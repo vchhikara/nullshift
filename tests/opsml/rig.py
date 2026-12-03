@@ -28,11 +28,14 @@ class Rig:
         b, digest = self.world.batch(t, d, state=state)
         self.n += 1
         ev = json.dumps({"date": day or f"2025-01-{self.n:02d}", "features": features or F})
-        self.world.assessment(t, b, digest, evidence=ev)
-        self.world.admin.execute(
-            "INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version,"
-            " candidate_digest, decided_at) VALUES (%s,%s,%s,%s,0,%s, now() - %s::interval)",
-            (t, b, verdict, reviewer, digest, age))
+        a = self.world.assessment(t, b, digest, evidence=ev)
+        with self.world.admin.transaction():  # the decision trigger reads the pointer under RLS
+            self.world.admin.execute("SELECT set_config('app.tenant', %s, true)", (str(t),))
+            self.world.admin.execute(
+                "INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version,"
+                " candidate_digest, decided_at, assessment_id)"
+                " VALUES (%s,%s,%s,%s,0,%s, now() - %s::interval, %s)",
+                (t, b, verdict, reviewer, digest, age, a))
         if label:
             self.label(b, label, verifier, method, t)
         return b

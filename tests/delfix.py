@@ -34,7 +34,8 @@ class Rig:
 
     def approve(self, batch: uuid.UUID, digest: str, version: int, reviewer: str = "rev") -> int:
         with connect("ns_release", self.db) as c:
-            return approve(c, self.tenant, batch, version, digest, reviewer)
+            a = self.world.assessment(self.tenant, batch, digest, version)
+            return approve(c, self.tenant, batch, version, digest, reviewer, a)
 
     def publisher(self, holder: str | None = None, store: Any = None, **kw: Any) -> Publisher:
         kw.setdefault("sleep", lambda _s: None)

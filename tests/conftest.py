@@ -101,9 +101,10 @@ class World:
         m = self.champion(tenant)
         row = self.row(
             "INSERT INTO assessment (tenant_id, batch_id, batch_version, candidate_digest, model_id,"
-            " feature_version, policy_version, evidence, evidence_digest) VALUES"
-            " (%s,%s,%s,%s,%s,'f1','p1',%s::jsonb,%s) RETURNING id",
-            tenant, batch, version, digest, m, evidence, "0" * 64)
+            " feature_version, policy_version, evidence, evidence_digest)"
+            " SELECT %s,%s,%s,%s,id,feature_version,policy_version,%s::jsonb,%s"
+            " FROM model_artifact WHERE tenant_id = %s AND id = %s RETURNING id",
+            tenant, batch, version, digest, evidence, "0" * 64, tenant, m)
         assert row is not None
         return row[0]  # type: ignore[no-any-return]
 

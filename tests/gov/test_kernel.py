@@ -9,6 +9,10 @@ from conftest import World, connect
 from nullshift.control.release import Refused, approve, reject, supersede
 
 
+def A(world: World, t: uuid.UUID, b: uuid.UUID, digest: str, v: int = 0) -> int:
+    return world.assessment(t, b, digest, v)
+
+
 def counts(world: World, tenant: uuid.UUID, batch: uuid.UUID) -> dict[str, Any]:
     q = world.row
     return {
@@ -23,7 +27,7 @@ def test_positive_control_approve_releases_exact_payload(db: str, world: World) 
     d = world.domain(t)
     b, digest = world.batch(t, d)
     with connect("ns_release", db) as c:
-        assert approve(c, t, b, 0, digest, "rev1") == 1
+        assert approve(c, t, b, 0, digest, "rev1", A(world, t, b, digest, 0)) == 1
     assert counts(world, t, b) == {"state": "approved", "decisions": 1, "outbox": 1}
     assert world.row("SELECT approved_generation FROM identity_domain WHERE id=%s", d) == (1,)
     assert world.row("SELECT candidate_digest, release_generation FROM outbox WHERE batch_id=%s",
@@ -38,7 +42,7 @@ def test_stale_version_or_changed_digest_refused(db: str, world: World, version:
     d = world.domain(t)
     b, digest = world.batch(t, d)
     with connect("ns_release", db) as c, pytest.raises(Refused):
-        approve(c, t, b, version, digest if digest_ok else "f" * 64, "rev1")
+        approve(c, t, b, version, digest if digest_ok else "f" * 64, "rev1", A(world, t, b, digest if digest_ok else "f" * 64, version))
     assert counts(world, t, b) == {"state": "held", "decisions": 0, "outbox": 0}
 
 
@@ -48,7 +52,8 @@ def test_only_held_batches_can_be_decided(db: str, world: World, state: str) -> 
     d = world.domain(t)
     b, digest = world.batch(t, d, state=state)
     with connect("ns_release", db) as c:
-        for act in (approve, reject, supersede):
+        a = A(world, t, b, digest, 0)
+        for act in (lambda *x: approve(*x, a), reject, supersede):
             with pytest.raises(Refused):
                 act(c, t, b, 0, digest, "rev1")
     assert counts(world, t, b)["decisions"] == 0
@@ -59,9 +64,9 @@ def test_second_decision_refused_and_no_duplicate_outbox(db: str, world: World) 
     d = world.domain(t)
     b, digest = world.batch(t, d)
     with connect("ns_release", db) as c:
-        approve(c, t, b, 0, digest, "rev1")
+        approve(c, t, b, 0, digest, "rev1", A(world, t, b, digest, 0))
         with pytest.raises(Refused):
-            approve(c, t, b, 0, digest, "rev2")
+            approve(c, t, b, 0, digest, "rev2", A(world, t, b, digest, 0))
         with pytest.raises(Refused):
             reject(c, t, b, 1, digest, "rev2")
     assert counts(world, t, b) == {"state": "approved", "decisions": 1, "outbox": 1}
@@ -74,7 +79,7 @@ def test_rejected_batch_cannot_be_approved_and_pointer_stays(db: str, world: Wor
     with connect("ns_release", db) as c:
         reject(c, t, b, 0, digest, "rev1")
         with pytest.raises(Refused):
-            approve(c, t, b, 1, digest, "rev2")
+            approve(c, t, b, 1, digest, "rev2", A(world, t, b, digest, 1))
     assert world.row("SELECT approved_generation FROM identity_domain WHERE id=%s", d) == (0,)
     assert counts(world, t, b) == {"state": "rejected", "decisions": 1, "outbox": 0}
 
@@ -83,7 +88,7 @@ def test_wrong_tenant_cannot_decide(db: str, world: World) -> None:
     ta, tb = world.tenant(), world.tenant()
     b, digest = world.batch(ta, world.domain(ta))
     with connect("ns_release", db) as c, pytest.raises(Refused):
-        approve(c, tb, b, 0, digest, "rev1")
+        approve(c, tb, b, 0, digest, "rev1", A(world, ta, b, digest, 0))
     assert counts(world, ta, b)["state"] == "held"
 
 
@@ -111,7 +116,8 @@ def test_concurrent_approve_and_reject_one_winner(db: str, world: World) -> None
         t = world.tenant()
         d = world.domain(t)
         b, digest = world.batch(t, d)
-        out = race(db, [lambda c: approve(c, t, b, 0, digest, "r1"),
+        a = A(world, t, b, digest, 0)
+        out = race(db, [lambda c: approve(c, t, b, 0, digest, "r1", a),
                         lambda c: reject(c, t, b, 0, digest, "r2")])
         assert sorted(type(o).__name__ for o in out) == ["NoneType", "Refused"], out
         got = counts(world, t, b)
@@ -127,8 +133,9 @@ def test_two_batches_same_base_cannot_both_be_approved(db: str, world: World) ->
         t = world.tenant()
         d = world.domain(t)
         (b1, g1), (b2, g2) = world.batch(t, d), world.batch(t, d)
-        out = race(db, [lambda c: approve(c, t, b1, 0, g1, "r1"),
-                        lambda c: approve(c, t, b2, 0, g2, "r2")])
+        a1, a2 = A(world, t, b1, g1, 0), A(world, t, b2, g2, 0)
+        out = race(db, [lambda c: approve(c, t, b1, 0, g1, "r1", a1),
+                        lambda c: approve(c, t, b2, 0, g2, "r2", a2)])
         assert sorted(type(o).__name__ for o in out) == ["NoneType", "Refused"], out
         assert world.row("SELECT approved_generation FROM identity_domain WHERE id=%s", d) == (1,)
         assert world.row("SELECT count(*) FROM outbox WHERE tenant_id=%s", t) == (1,)
@@ -139,10 +146,10 @@ def test_dependent_batch_waits_for_reconciliation(db: str, world: World) -> None
     d = world.domain(t)
     (b1, g1), (b2, g2) = world.batch(t, d, base=0), world.batch(t, d, base=1)
     with connect("ns_release", db) as c:
-        approve(c, t, b1, 0, g1, "r1")
+        approve(c, t, b1, 0, g1, "r1", A(world, t, b1, g1, 0))
         with pytest.raises(Refused):  # predecessor released but not reconciled
-            approve(c, t, b2, 0, g2, "r1")
+            approve(c, t, b2, 0, g2, "r1", A(world, t, b2, g2, 0))
     world.admin.execute("UPDATE identity_domain SET reconciled_generation = 1 WHERE id = %s",
                         (d,))  # setup shortcut: the real reconciler is in tests/safety
     with connect("ns_release", db) as c:
-        assert approve(c, t, b2, 0, g2, "r1") == 2
+        assert approve(c, t, b2, 0, g2, "r1", A(world, t, b2, g2, 0)) == 2
