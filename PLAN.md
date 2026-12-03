@@ -124,7 +124,7 @@ needs: [twin]
 links: [release-delivery, review-adapt]
 files: [src/nullshift/detect/**, src/nullshift/impact/**, tests/ml/**]
 tech: SciPy, statsmodels, scikit-learn
-- [ ] Build count and rate checks and plain fixed-threshold rivals {#det-baselines}
+- [~] Build count and rate checks and plain fixed-threshold rivals {#det-baselines}
   from: roadmap
 - [ ] Build checks for category moves, org links and slow drift {#det-sequence}
   tech: CUSUM or EWMA, smoothed transitions
