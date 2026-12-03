@@ -1,0 +1,20 @@
+{
+ "test_days_by_class": {
+  "normal": 754,
+  "fault": 1039,
+  "repair": 271,
+  "legit_noev": 19,
+  "legit_ev": 28,
+  "integrity": 59
+ },
+ "fault_episodes_by_family": {
+  "bulk_designation": 118,
+  "correlated_org": 100,
+  "gradual": 79,
+  "graph_corruption": 117,
+  "integrity": 112,
+  "mapping_change": 105,
+  "mass_status": 109,
+  "privileged_exposure": 121
+ }
+}

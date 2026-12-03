@@ -194,7 +194,10 @@ def main(split: str, out: str, cfgs: list[Config]) -> None:
 
 if __name__ == "__main__":
     sp, o = sys.argv[1], sys.argv[2]
-    if len(sys.argv) > 3 and sys.argv[3].startswith("hidden:"):  # hidden:A, hidden:B, hidden:10k
+    if len(sys.argv) > 3 and sys.argv[3] == "hidden2:all":  # second draw, one run over all 14 configs
+        from freeze_hidden_2 import configs
+        main(sp, o, configs())
+    elif len(sys.argv) > 3 and sys.argv[3].startswith("hidden:"):  # hidden:A, hidden:B, hidden:10k
         from nullshift.twin.freeze import hidden_configs
         want = sys.argv[3][7:]
         sel = [c for c in hidden_configs() if (f"{c.variant}" if c.population == 1000 else "10k") == want]
