@@ -218,7 +218,7 @@ Next: 0) close the open safety gap above and add a minimal assessment producer, 
 
 ## M5a results: decision binds the model, assessment step wired (2026-12-03, repo root)
 
-State: {#rev-bind} and {#rev-wire} are done and pushed (commit a8c2cbe). Mutation run for M4 is in progress (see Next). Keycloak test, {#assurance-scale} and M3 corrections are NOT started.
+State: {#rev-bind} and {#rev-wire} are done and pushed (commit a8c2cbe and later). All M4 mutations are run and detected and the Keycloak tests passed (see the M4 mutation paragraph below). {#assurance-scale} and the M3 corrections are NOT started.
 
 | Command | Result |
 |---|---|
@@ -233,7 +233,8 @@ Built: migration 0007 (`decision.assessment_id`, check that an approve names one
 Limits (carry into claims):
 - The many-round race cannot see commit order. The two interleave tests (approve held open blocks promote, promote held open blocks approve) are the proof of the lock. The mutation that drops `FOR SHARE` is detected.
 - The TLA+ model has no model pointer, so it was not changed. The model binding is proven by tests only, not by model checking.
-- A direct decision insert by the superuser needs `app.tenant` set, because the trigger reads the pointer under row security.
+- A direct decision insert by the owner role `nsadmin` needs `app.tenant` set, because the trigger reads the pointer under row security (the owner is subject to row security here).
+- `assess(conn, store, tenant, batch_id)` re-scores a held batch. After any promotion or rollback every held batch has a stale assessment, and nothing calls `assess` by itself yet. A service loop must call it (open item for M5). If a promotion lands between the champion read and `ns_assessment_add`, the add refuses and the batch stays held until `assess` runs again. Both cases fail closed.
 - `hold_and_assess` builds features from the base rows only (no earlier days), so history-based features (rare category moves) are weaker than in the twin runs. No plan records come from the HR client, so `plans` is empty. The assessment is advice. Every batch still waits for a human.
 - No production caller yet runs `hold_and_assess` or `run_gate` from a service loop. They are library calls with a test caller (the e2e test).
 
@@ -242,4 +243,4 @@ M4 mutation run (2026-12-03): all 26 remaining M4 mutations and the 2 retargeted
 Next:
 1. {#assurance-scale}: as-tiers (PERF-01..04: 1k, 10k, 100k rows, try 1M with a stage profile, record hardware limits), as-restore (backup, restore, compare target; STO and SRE-03), as-ops (logs, metrics, alerts, runbooks; SRE-01/02/05, QA-03, SEC-03), as-real-iga (blocked B5, follow the architecture-study workflow in CONTRIBUTING.md).
 2. M3 corrections: more hidden seeds and a new freeze (`scripts/freeze_hidden.py`, dated PLAN.md decision first) for 500 hidden normal days and 25 correlated_org episodes. Integrity recall stays inferred. `src/nullshift/detect`, `impact`, `twin` stay untouched.
-3. Run the full test suite once more at the end (the last full run was 324 passed, 3 skipped before the 3 e2e tests were added).
+3. Full suite after the e2e and assess tests: 328 passed, 3 skipped (Keycloak down), ruff and mypy clean. Re-run at the end of your work.

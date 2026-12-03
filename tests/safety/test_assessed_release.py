@@ -15,7 +15,7 @@ from nullshift.auth import release as authz
 from nullshift.auth.release import Forbidden
 from nullshift.control.release import Refused
 from nullshift.ingest.seal import seal
-from nullshift.review.assess import hold_and_assess
+from nullshift.review.assess import assess, hold_and_assess
 from nullshift.training import artifact, registry
 from nullshift.training.gate import run_gate
 from nullshift.training.shadow import Day as ShadowDay
@@ -95,3 +95,27 @@ def test_gate_records_the_shadow_result_in_the_registry(rig: Rig, stream: list[D
     state = rig.world.row("SELECT state, gate_digest FROM model_artifact WHERE id=%s", m2)
     assert state is not None and state[0] == ("shadow_passed" if rep["passed"] else "shadow_failed")
     assert state[1] is not None
+
+
+def test_promotion_makes_the_assessment_stale_and_a_new_one_approves(rig: Rig, stream: list[Day]) -> None:
+    m1 = champion(rig, stream)
+    b = sealed(rig)
+    with connect("ns_assessment", rig.db) as c:
+        v, a1 = hold_and_assess(c, rig.store, rig.tenant, b)
+    with connect("ns_training", rig.db) as c:
+        m2 = registry.register(c, rig.tenant, rig.store, model_bytes(stream, 1), "trainer")
+    with connect("ns_assessment", rig.db) as c:
+        registry.record_gate(c, rig.tenant, rig.store, m2, True, b"{}")
+    with connect("ns_release", rig.db) as c:
+        assert amodels.promote(c, who(rig, "mia", "model_approver"), m2, 1) == 2
+    digest = rig.world.row("SELECT manifest_digest FROM batch_manifest WHERE batch_id=%s", b)[0]  # type: ignore[index]
+    with connect("ns_release", rig.db) as c:
+        with pytest.raises(Forbidden, match="stale"):
+            authz.recommend(c, who(rig, "rita", "reviewer"), b, v, digest, a1)
+    with connect("ns_assessment", rig.db) as c:
+        v2, a2 = assess(c, rig.store, rig.tenant, b)
+    assert v2 == v and a2 != a1
+    assert rig.world.row("SELECT model_id FROM assessment WHERE id=%s", a2) == (m2,) and m1 != m2
+    with connect("ns_release", rig.db) as c:
+        authz.recommend(c, who(rig, "rita", "reviewer"), b, v, digest, a2)
+        assert authz.approve(c, who(rig, "alan", "approver"), b, v, digest, a2) == 1

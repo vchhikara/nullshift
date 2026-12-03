@@ -14,7 +14,7 @@ from uuid import UUID
 import psycopg
 
 from nullshift.artifacts import ArtifactStore
-from nullshift.control.release import tenant_tx
+from nullshift.control.release import Refused, tenant_tx
 from nullshift.detect.features import Extractor
 from nullshift.impact.evaluate import evaluate
 from nullshift.ingest.canon import parse_ndjson
@@ -34,9 +34,23 @@ def _clean(rows: Rows) -> Rows:  # the feature code reads text fields, the sourc
 def hold_and_assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
                     batch_id: UUID) -> tuple[int, int]:
     """Return (held batch version, assessment id). Fails closed: no champion, no assessment."""
+    registry.champion(conn, tenant)  # refuse before the batch moves when no champion exists
+    hold_for_review(conn, tenant, batch_id)
+    return assess(conn, store, tenant, batch_id)
+
+
+def assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
+           batch_id: UUID) -> tuple[int, int]:
+    """Score a held batch with the current champion. Call again after a promotion or rollback:
+    an old assessment is stale then and approve refuses it. Return (batch version, assessment id)."""
     model_id, _gen = registry.champion(conn, tenant)
     model = registry.load_model(conn, tenant, store, model_id)
-    version = hold_for_review(conn, tenant, batch_id)
+    with tenant_tx(conn, tenant) as cur:
+        cur.execute("SELECT version FROM batch WHERE id = %s AND state = 'held'", (batch_id,))
+        row = cur.fetchone()
+        if row is None:
+            raise Refused("batch is not held")
+        version = int(row["version"])
     with tenant_tx(conn, tenant) as cur:
         cur.execute("SELECT manifest_digest, canonical_digest, diff_digest, as_of, manifest_text"
                     " FROM batch_manifest WHERE batch_id = %s", (batch_id,))

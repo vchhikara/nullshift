@@ -144,7 +144,7 @@ tech: SciPy, statsmodels, scikit-learn
 ## Let people review and let the system learn safely {#review-adapt}
 needs: [detection, release-delivery]
 links: [identity-security]
-files: [src/nullshift/review/**, src/nullshift/training/**, src/nullshift/auth/models.py, migrations/versions/0006_review_adapt.py, tests/opsml/**, tests/sre/**]
+files: [src/nullshift/review/**, src/nullshift/training/**, src/nullshift/auth/models.py, migrations/versions/0006_review_adapt.py, migrations/versions/0007_decision_binds_model.py, tests/opsml/**, tests/sre/**, tests/gov/test_decision_binds_model.py, tests/safety/test_assessed_release.py]
 tech: server-rendered UI (HTMX candidate), isolated training login
 - [x] Show reviewers the evidence and take an exact-payload decision {#rev-ui}
   tech: src/nullshift/review/{app,evidence}.py, tests/sre/test_review_ui.py (12 passed on real PostgreSQL: token and scope, pagination, redaction, stale refusal, role buttons, structural accessibility checks, synthetic 5-request review script). No browser login flow, not a WCAG audit, no human study
@@ -156,9 +156,9 @@ tech: server-rendered UI (HTMX candidate), isolated training login
   tech: src/nullshift/training/{artifact,shadow,registry,runner}.py pin forest seed, tree count, calibration rows, thresholds and versions inside a JSON artifact (M3 correction 1 closed), src/nullshift/auth/models.py, tests/opsml/test_artifact.py (12), test_lifecycle.py (13). Evidence is fixture-built: no assessment producer and no shadow-to-gate function exist yet. Of the 30 new mutations only 6 were run (all detected), see Progress.md
   from: roadmap
 - [x] Bind each batch decision to its assessment and model inside one transaction {#rev-bind}
-  tech: migrations/versions/0007_decision_binds_model.py (trigger ns_decision_bind locks model_pointer FOR SHARE), tests/gov/test_decision_binds_model.py (2 interleave tests, 30-round race, direct-insert denial), 3 of 3 new mutations detected, full suite 324 passed 3 skipped
+  tech: migrations/versions/0007_decision_binds_model.py (trigger ns_decision_bind locks model_pointer FOR SHARE), tests/gov/test_decision_binds_model.py (2 interleave tests, 30-round race, direct-insert denial), 3 of 3 new mutations detected, full suite 328 passed 3 skipped
 - [x] Create assessments at the hold point and wire the shadow run to the gate {#rev-wire}
-  tech: src/nullshift/review/assess.py (hold_and_assess), src/nullshift/training/gate.py (run_gate), tests/safety/test_assessed_release.py (3 passed: seal, assess, recommend, approve, publish, ledger effect over separate mock HR and IGA processes)
+  tech: src/nullshift/review/assess.py (hold_and_assess, assess for a re-run after a promotion), src/nullshift/training/gate.py (run_gate), tests/safety/test_assessed_release.py (4 passed: stale assessment after promotion then a new one approves, seal, assess, recommend, approve, publish, ledger effect over separate mock HR and IGA processes)
 
 ## Prove it holds up under load and failure {#assurance-scale}
 needs: [release-delivery, review-adapt]
