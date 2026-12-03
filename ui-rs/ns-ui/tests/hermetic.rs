@@ -223,10 +223,7 @@ fn post(u: &Ui, path: &str, cookie: &str, body: &str) -> R {
 
 /// Value of a named cookie from the Set-Cookie lines of a reply.
 fn set_cookie(r: &R, name: &str) -> Option<String> {
-    r.cookies()
-        .iter()
-        .find(|c| c.starts_with(&format!("{name}=")))
-        .map(|c| c.clone())
+    r.cookies().iter().find(|c| c.starts_with(&format!("{name}="))).cloned()
 }
 
 fn value(line: &str) -> String {

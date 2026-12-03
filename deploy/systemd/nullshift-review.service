@@ -8,6 +8,7 @@ Type=simple
 EnvironmentFile=%h/.config/nullshift/env
 WorkingDirectory=@ROOT@
 ExecStart="@ROOT@/.venv/bin/python" -m nullshift.review
+SuccessExitStatus=SIGTERM
 Restart=on-failure
 RestartSec=3
 # SIGTERM stops uvicorn after the requests in progress.

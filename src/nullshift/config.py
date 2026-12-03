@@ -20,6 +20,9 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[2]
 
 
+LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
+
+
 class ConfigError(Exception):
     """One or more settings are wrong. The text lists every problem."""
 
@@ -117,7 +120,7 @@ def load(env: Mapping[str, str] | None = None, *, check_files: bool = True) -> S
         if Path(key).is_file() and Path(key).stat().st_mode & 0o077:
             errs.append(f"NS_TLS_KEY {key} must have mode 0600")
     level = env.get("NS_LOG_LEVEL", "INFO").upper()
-    if level not in ("DEBUG", "INFO", "WARNING", "ERROR"):
+    if level not in LEVELS:
         errs.append(f"NS_LOG_LEVEL must be DEBUG, INFO, WARNING or ERROR (got {level!r})")
     s = Settings(
         secrets_dir=secrets, pg_host=env.get("NS_PG_HOST", "127.0.0.1"),
@@ -132,6 +135,12 @@ def load(env: Mapping[str, str] | None = None, *, check_files: bool = True) -> S
     if errs:
         raise ConfigError("; ".join(errs))
     return s
+
+
+def log_level(env: Mapping[str, str]) -> str:
+    """The level to start logging with. A bad value gives INFO here. `load` reports it as an error."""
+    v = env.get("NS_LOG_LEVEL", "INFO").upper()
+    return v if v in LEVELS else "INFO"
 
 
 def _plain_http_ok(h: str) -> bool:

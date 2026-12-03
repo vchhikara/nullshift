@@ -103,6 +103,7 @@ function ns_publisher ns_drop_lease(p_domain uuid, p_fence bigint)
 function ns_publisher ns_op_attempt(p_op uuid, p_fence bigint)
 function ns_publisher ns_op_finish(p_op uuid, p_fence bigint, p_state text, p_receipt jsonb)
 function ns_publisher ns_release_view(p_batch uuid, p_fence bigint)
+function ns_publisher ns_renew_lease(p_domain uuid, p_fence bigint, p_ttl integer)
 function ns_publisher operation_guard()
 table ns_reconciler audit_log: INSERT
 table ns_reconciler batch: SELECT
@@ -126,6 +127,7 @@ function ns_reconciler ns_acquire_lease(p_domain uuid, p_holder text, p_ttl inte
 function ns_reconciler ns_audit(p_event text, p_detail jsonb)
 function ns_reconciler ns_drop_lease(p_domain uuid, p_fence bigint)
 function ns_reconciler ns_reconcile(p_op uuid, p_fence bigint, p_applied boolean, p_receipt jsonb, p_manual_after integer)
+function ns_reconciler ns_renew_lease(p_domain uuid, p_fence bigint, p_ttl integer)
 function ns_reconciler operation_guard()
 table ns_release assessment: SELECT
 table ns_release audit_log: INSERT

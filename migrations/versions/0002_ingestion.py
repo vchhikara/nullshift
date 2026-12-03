@@ -108,4 +108,6 @@ DROP TABLE batch_part, batch_manifest, source;
 DROP FUNCTION manifest_guard();
 DROP POLICY ingestion_seal_only ON batch;
 DROP POLICY assessment_hold_only ON batch;
+REVOKE UPDATE (state, version) ON batch FROM ns_ingestion, ns_assessment;
+REVOKE SELECT ON outbox FROM ns_ingestion;
 """)

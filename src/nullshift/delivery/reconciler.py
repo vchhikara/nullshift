@@ -11,6 +11,7 @@ from uuid import UUID
 import psycopg
 
 from nullshift.control.release import tenant_tx
+from nullshift.delivery.heartbeat import Heartbeat
 
 from .target import IgaClient
 
@@ -61,21 +62,8 @@ class Reconciler:
             rep.locked += 1
             return
         try:
-            rb = self.target.readback(domain)
-            if rb is None:  # unreachable or unauthentic: change nothing
-                rep.unreachable += 1
-                return
-            applied = (rb.state == "complete" and rb.digest == r["payload_digest"]
-                       and rb.generation == r["release_generation"])
-            out = call("SELECT ns_reconcile(%s, %s, %s, %s::jsonb, %s)", r["id"], fence, applied,
-                       json.dumps({"digest": rb.digest, "mac": rb.mac, "state": rb.state,
-                                   "generation": rb.generation}), self.manual_after)
-            if out == "reconciled":
-                rep.reconciled += 1
-            elif out == "manual_recovery":
-                rep.manual += 1
-            else:
-                rep.pending += 1
+            with Heartbeat(self.connect, tenant, domain, fence, self.lease_ttl):
+                self._compare(call, domain, fence, r, rep)
         except psycopg.errors.RaiseException as e:
             rep.refused.append(str(e).splitlines()[0])
         finally:
@@ -83,3 +71,21 @@ class Reconciler:
                 call("SELECT ns_drop_lease(%s, %s)", domain, fence)
             except psycopg.Error:
                 conn.rollback()
+
+    def _compare(self, call: Callable[..., Any], domain: Any, fence: int, r: dict[str, Any],
+                 rep: RecReport) -> None:
+        rb = self.target.readback(domain)
+        if rb is None:  # unreachable or unauthentic: change nothing
+            rep.unreachable += 1
+            return
+        applied = (rb.state == "complete" and rb.digest == r["payload_digest"]
+                   and rb.generation == r["release_generation"])
+        out = call("SELECT ns_reconcile(%s, %s, %s, %s::jsonb, %s)", r["id"], fence, applied,
+                   json.dumps({"digest": rb.digest, "mac": rb.mac, "state": rb.state,
+                               "generation": rb.generation}), self.manual_after)
+        if out == "reconciled":
+            rep.reconciled += 1
+        elif out == "manual_recovery":
+            rep.manual += 1
+        else:
+            rep.pending += 1

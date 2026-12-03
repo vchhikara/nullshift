@@ -166,7 +166,7 @@ def main(argv: list[str] | None = None, env: dict[str, str] | os._Environ[str] |
     mode = argv[0]
     h = logging.StreamHandler()
     h.setFormatter(JsonFormatter())
-    logging.basicConfig(level=env.get("NS_LOG_LEVEL", "INFO").upper(), handlers=[h], force=True)
+    logging.basicConfig(level=config.log_level(env), handlers=[h], force=True)
     try:
         cycle, interval = build(mode, env)
     except (config.ConfigError, WorkerError, OSError, ValueError) as e:

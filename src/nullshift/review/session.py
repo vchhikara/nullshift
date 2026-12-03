@@ -62,8 +62,8 @@ def pkce_pair() -> tuple[str, str]:
 
 class Sessions:
     def __init__(self, key: bytes, verifier: TokenVerifier, cfg: OidcConfig,
-                 clock: Callable[[], float] = time.time) -> None:
-        self.key, self.verifier, self.cfg, self.clock = key, verifier, cfg, clock
+                 clock: Callable[[], float] = time.time, ttl: int = SESSION_TTL) -> None:
+        self.key, self.verifier, self.cfg, self.clock, self.ttl = key, verifier, cfg, clock, ttl
         self._rows: dict[str, Session] = {}
         self._lock = threading.Lock()
 
@@ -104,7 +104,7 @@ class Sessions:
             raise ValueError(f"token refused: {e}") from e
         exp = int(self._exp(tok))
         sid = secrets.token_urlsafe(32)  # always new: fixation cannot carry over
-        sess = Session(p, secrets.token_urlsafe(32), min(self.clock() + SESSION_TTL, exp))
+        sess = Session(p, secrets.token_urlsafe(32), min(self.clock() + self.ttl, exp))
         with self._lock:
             self._rows[sid] = sess
         return self.seal(sid), sess

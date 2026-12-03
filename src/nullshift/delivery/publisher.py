@@ -22,6 +22,7 @@ import psycopg
 
 from nullshift.artifacts import ArtifactStore
 from nullshift.control.release import tenant_tx
+from nullshift.delivery.heartbeat import Heartbeat
 from nullshift.ingest.verify import TamperDetected, verify_sealed
 
 from .target import Ambiguous, IgaClient, NotSent
@@ -98,7 +99,8 @@ class Publisher:
             rep.locked += 1
             return
         try:
-            self._release(conn, tenant, domain, batch, gen, fence, rep)
+            with Heartbeat(self.connect, tenant, domain, fence, self.lease_ttl):
+                self._release(conn, tenant, domain, batch, gen, fence, rep)
         except TamperDetected as e:
             rep.tamper.append(str(e))
             self._fn(conn, tenant, "SELECT ns_audit('tamper_detected', %s::jsonb)",

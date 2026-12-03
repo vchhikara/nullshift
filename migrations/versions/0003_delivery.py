@@ -478,6 +478,20 @@ DROP FUNCTION ns_gw_close_reader(uuid), ns_gw_reader(uuid), ns_gw_open_reader(uu
   ns_fence_ok(uuid, bigint), ns_tenant();
 DROP TABLE reader_lease, generation_activation, effect_receipt, operation, lease;
 DROP FUNCTION lease_guard(), operation_guard();
+-- Put back the stricter-by-null version of manifest_guard that migration 0002 created.
+CREATE OR REPLACE FUNCTION manifest_guard() RETURNS trigger LANGUAGE plpgsql AS $fn$
+DECLARE b batch%ROWTYPE;
+BEGIN
+  IF encode(sha256(convert_to(NEW.manifest_text, 'UTF8')), 'hex') <> NEW.manifest_digest THEN
+    RAISE EXCEPTION 'manifest text does not match its digest';
+  END IF;
+  SELECT * INTO b FROM batch WHERE tenant_id = NEW.tenant_id AND id = NEW.batch_id;
+  IF b.candidate_digest <> NEW.manifest_digest
+     OR b.domain_id <> NEW.domain_id OR b.base_generation <> NEW.base_generation THEN
+    RAISE EXCEPTION 'manifest does not match the batch row';
+  END IF;
+  RETURN NEW;
+END $fn$;
 ALTER TABLE outbox DROP COLUMN expires_at;
 GRANT UPDATE (status) ON outbox TO ns_publisher;
 GRANT UPDATE (reconciled_generation) ON identity_domain TO ns_reconciler;

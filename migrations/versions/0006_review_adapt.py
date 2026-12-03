@@ -358,4 +358,5 @@ DROP FUNCTION ns_label_add(uuid, text, text, text), ns_model_freeze(boolean, tex
   ns_assessment_add(uuid, integer, text, uuid, jsonb), ns_cur_tenant();
 DROP TABLE training_label, training_policy, assessment, model_event, model_pointer, model_artifact;
 DROP FUNCTION append_only_guard(), model_guard();
+REVOKE SELECT ON tenant FROM ns_training;
 """)

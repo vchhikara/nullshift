@@ -102,6 +102,13 @@ MUTATIONS = [
     ("fencing token is not checked", "sql",
      ("CREATE OR REPLACE FUNCTION ns_fence_ok(p_domain uuid, p_fence bigint) RETURNS void "
      "LANGUAGE sql SECURITY DEFINER AS 'SELECT 1'"), ""),
+    ("lease renewal revives an expired lease", "sql",
+     fn_replace("ns_renew_lease(uuid,bigint,integer)", "AND expires_at > clock_timestamp()", "AND true"), ""),
+    ("lease renewal ignores the fencing token", "sql",
+     fn_replace("ns_renew_lease(uuid,bigint,integer)", "token = p_fence", "token >= 0"), ""),
+    ("publisher does not renew its lease", "src",
+     "with Heartbeat(self.connect, tenant, domain, fence, self.lease_ttl):", "if True:",
+     "nullshift/delivery/publisher.py"),
     ("reconciler advances without readback proof", "src",
      'applied = (rb.state == "complete" and rb.digest == r["payload_digest"]',
      'applied = True or (rb.state == "complete" and rb.digest == r["payload_digest"]',
