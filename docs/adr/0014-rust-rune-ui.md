@@ -27,3 +27,7 @@ The owner asked for a Rust-based "Rune" application UI. ADR-0008 fixes Python 3.
 ## Conditions that would change this decision
 
 The owner names another Rune product. A rootless way to ship a smaller UI appears. The crate count or an advisory scan fails the supply-chain record in `docs/evidence/rune-ui-supply.md`.
+
+## Addendum 2026-12-04: LAN mode
+
+LAN mode is off by default. It starts with `scripts/dev.sh start --lan` or `NS_LAN_IP`, accepts only one RFC1918 address, and opens exactly two listeners on it: the Rust UI (8500) and a path-filtering proxy in front of Keycloak (8180). The review app, the database and Keycloak itself stay on loopback. The proxy blocks the admin console, the admin API, metrics and health from the network, and refuses any Host header other than the configured one. Transport is plain HTTP. The sign-in password and the session cookie cross the LAN in clear text. This is accepted for a trusted home network only. See PLAN.md decision `{#rev-lan}` and `runbooks/review-launch.md`.

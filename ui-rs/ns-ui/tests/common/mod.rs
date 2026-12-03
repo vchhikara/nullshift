@@ -100,6 +100,7 @@ pub fn start_ui(max_session_secs: u64) {
     let mut g = m.lock().unwrap();
     if g.is_none() {
         let cfg = Config {
+            host: "127.0.0.1".into(),
             port: 8500,
             api: API.into(),
             realm: KC.into(),
@@ -112,8 +113,13 @@ pub fn start_ui(max_session_secs: u64) {
 
 /// Sign in through the UI and the real Keycloak login page. Returns the UI cookie jar.
 pub fn sign_in(user: &str) -> Jar {
+    sign_in_at(UI, user)
+}
+
+/// The same sign-in against any UI base URL (the LAN test uses `http://<lan ip>:8500`).
+pub fn sign_in_at(ui: &str, user: &str) -> Jar {
     let mut jar = Jar::new();
-    let r = call("GET", &format!("{UI}/login"), &jar, None);
+    let r = call("GET", &format!("{ui}/login"), &jar, None);
     keep(&mut jar, &r);
     let mut kc = Jar::new();
     let page = call("GET", &r.location, &kc, None);

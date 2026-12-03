@@ -3,11 +3,13 @@
 Usage: python deploy/oidc/setup_realm.py <base_url> <admin_password> <tenant_uuid> <domain_uuid>
 Creates: realm roles reviewer and approver, client `nullshift-api` (audience mapper, tenant and
 domains attribute mappers, password grant for tests), client `nullshift-ui` (browser code flow with
-PKCE S256, exact redirect URIs for the review app on 8400 and the Rust UI on 8500), users rita
+PKCE S256, exact redirect URIs for the review app on 8400 and the Rust UI on 8500, plus the Rust UI
+on the LAN address when NS_LAN_IP is set), users rita
 (reviewer) and alan (approver). The test password is
 random and printed once as JSON on stdout. Nothing is written to disk.
 """
 import json
+import os
 import secrets
 import sys
 
@@ -47,6 +49,9 @@ def main(base: str, admin_pw: str, tenant: str, domain: str) -> dict[str, str]:
         "standardFlowEnabled": False, "fullScopeAllowed": True,
         "protocolMappers": mappers}).raise_for_status()
     ui = {"http://127.0.0.1:8400": "/auth/callback", "http://127.0.0.1:8500": "/callback"}
+    if lan := os.environ.get("NS_LAN_IP"):  # LAN mode: exact URIs for that one address, never a wildcard
+        from nullshift.review.kc_gate import lan_address
+        ui[f"http://{lan_address(lan)}:8500"] = "/callback"
     c.post(f"/admin/realms/{realm}/clients", json={
         "clientId": "nullshift-ui", "publicClient": True, "directAccessGrantsEnabled": False,
         "standardFlowEnabled": True, "fullScopeAllowed": True,

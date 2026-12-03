@@ -1,4 +1,4 @@
-//! Rust review UI (ADR-0014). One process, 127.0.0.1 only.
+//! Rust review UI (ADR-0014). One process. Listens on 127.0.0.1, or on one private LAN address when asked.
 //!
 //! Sign-in: OIDC code flow with PKCE (client `nullshift-ui`). The access token stays in this
 //! process. The browser holds an opaque cookie and a CSRF token. Decisions go to the review
@@ -24,6 +24,8 @@ const MAX_PAGES: i64 = 40;
 
 #[derive(Clone)]
 pub struct Config {
+    /// The one address to listen on and to put into redirect URIs: 127.0.0.1, or one RFC1918 address (LAN mode).
+    pub host: String,
     pub port: u16,
     pub api: String,
     pub realm: String,
@@ -33,16 +35,29 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn from_env() -> Config {
+    pub fn from_env() -> Result<Config, String> {
         let e = |k: &str, d: &str| std::env::var(k).unwrap_or_else(|_| d.to_string());
         let kc = e("NS_KC_URL", "http://127.0.0.1:8180");
-        Config {
+        let host = e("NS_LAN_IP", "127.0.0.1"); // LAN mode is opt-in: only NS_LAN_IP leaves loopback
+        check_host(&host)?;
+        Ok(Config {
+            host,
             port: e("NS_UI_PORT", "8500").parse().unwrap_or(8500),
             api: e("NS_UI_API", "http://127.0.0.1:8400"),
             realm: format!("{}/realms/nullshift", kc.trim_end_matches('/')),
             rules: std::env::var("NS_UI_RULES").ok(),
             max_session_secs: 900,
-        }
+        })
+    }
+}
+
+/// Accept loopback, or exactly one RFC1918 IPv4 address. Refuse any-address, tailscale (100.64/10), public and names.
+pub fn check_host(h: &str) -> Result<(), String> {
+    match h.parse::<std::net::Ipv4Addr>() {
+        Ok(ip) if ip.octets() == [127, 0, 0, 1] || ip.is_private() => Ok(()),
+        _ => Err(format!(
+            "{h} is not 127.0.0.1 or a private LAN address (10/8, 172.16/12, 192.168/16)"
+        )),
     }
 }
 
@@ -217,7 +232,7 @@ impl App {
     }
 
     fn redirect(&self) -> String {
-        format!("http://127.0.0.1:{}/callback", self.cfg.port)
+        format!("http://{}:{}/callback", self.cfg.host, self.cfg.port)
     }
 
     fn callback(&self, q: &HashMap<String, String>, jar: &str) -> Reply {
@@ -282,7 +297,7 @@ impl App {
             return sorry(403, "Refused", "The CSRF token is missing or wrong.");
         }
         m.remove(&id);
-        let back = enc(&format!("http://127.0.0.1:{}/signed-out", self.cfg.port));
+        let back = enc(&format!("http://{}:{}/signed-out", self.cfg.host, self.cfg.port));
         Reply::go(&format!(
             "{}/protocol/openid-connect/logout?client_id={CLIENT}&post_logout_redirect_uri={back}",
             self.cfg.realm
@@ -662,8 +677,11 @@ fn serve_one(app: &App, mut req: Request) {
         use std::io::Read;
         let _ = req.as_reader().take(64 * 1024).read_to_string(&mut body);
     }
-    let r = if host != format!("127.0.0.1:{}", app.cfg.port) && host != format!("localhost:{}", app.cfg.port) {
-        sorry(421, "Refused", "Use http://127.0.0.1 to open this page.") // blocks DNS rebinding
+    // Exactly the configured host and port. `localhost` only in loopback mode. Blocks DNS rebinding.
+    let want = format!("{}:{}", app.cfg.host, app.cfg.port);
+    let local = app.cfg.host == "127.0.0.1" && host == format!("localhost:{}", app.cfg.port);
+    let r = if host != want && !local {
+        sorry(421, "Refused", &format!("Open this page as http://{want}/ ."))
     } else {
         let url = req.url().to_string();
         app.route(req.method(), &url, &jar, &body)
@@ -691,7 +709,8 @@ fn serve_one(app: &App, mut req: Request) {
 
 /// Start the server. The returned handle lets a test stop it with `unblock`.
 pub fn start(cfg: Config) -> Result<Arc<Server>, String> {
-    let server = Arc::new(Server::http(("127.0.0.1", cfg.port)).map_err(|e| e.to_string())?);
+    check_host(&cfg.host)?;
+    let server = Arc::new(Server::http((cfg.host.as_str(), cfg.port)).map_err(|e| e.to_string())?);
     let src = match &cfg.rules {
         Some(p) => std::fs::read_to_string(p).map_err(|e| format!("rules file {p}: {e}"))?,
         None => ns_rules::DEFAULT_RULES.to_string(),
@@ -718,5 +737,30 @@ pub fn run(cfg: Config) -> Result<(), String> {
     start(cfg)?;
     loop {
         std::thread::park();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_host;
+
+    #[test]
+    fn only_loopback_or_private_lan_hosts_are_accepted() {
+        for ok in ["127.0.0.1", "192.168.1.9", "10.0.0.5", "172.16.3.4", "172.31.255.254"] {
+            assert!(check_host(ok).is_ok(), "{ok}");
+        }
+        for bad in [
+            "0.0.0.0",
+            "100.78.182.78",
+            "8.8.8.8",
+            "172.32.0.1",
+            "127.0.0.2",
+            "localhost",
+            "::1",
+            "",
+            "192.168.1.9:8500",
+        ] {
+            assert!(check_host(bad).is_err(), "{bad}");
+        }
     }
 }

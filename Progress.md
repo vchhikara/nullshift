@@ -1,6 +1,23 @@
 # Progress.md
 
-Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. Stock IGA test (B5) and the 1M-row run stay blocked. Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Open: a service loop, lease renewal.
+Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. Stock IGA test (B5) and the 1M-row run stay blocked. Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
+
+## LAN mode (2026-12-04, PLAN.md {#rev-lan}, ADR-0014 addendum)
+
+`scripts/dev.sh start --lan` opens the Rust UI to other devices on the home network. It is opt-in. The default stays on 127.0.0.1. The address comes from the default route (here 192.168.1.9, only 10/8, 172.16/12 and 192.168/16 are accepted). Two listeners bind to that one address: the Rust UI (8500) and a filter proxy in front of Keycloak (8180, `src/nullshift/review/kc_gate.py`). The review app (8400), PostgreSQL and Keycloak itself stay on 127.0.0.1. The realm gets exact redirect and post-logout URIs for the LAN host (no wildcards). Cookies keep HttpOnly and SameSite=Lax and have no Secure flag, because the transport is HTTP.
+
+Limits: HTTP sends the sign-in password and the session cookie in clear text on the LAN. Keycloak runs in dev mode. The filter refuses `/admin`, `/realms/master`, `/metrics`, `/health` and the password grant, but it is a dev tool and not a hardened gateway. Anyone on the LAN can reach the sign-in page.
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests -q` (default mode) | 404 passed, 1 skipped (42 are `tests/sre/test_kc_gate.py`) |
+| `uv run ruff check scripts tests src`, `uv run mypy` | clean (mypy: 57 source files) |
+| `cargo test` in `ui-rs/` (default mode) | 4 + 6 + 1 + 12 passed, 2 LAN tests ignored |
+| `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` | clean |
+| `scripts/dev.sh start --lan`, then `scripts/lan_check.sh` | ALL PASS: sign-in redirect and issuer use 192.168.1.9, wrong Host gives 421, admin and master realm paths give 403 (also with `--path-as-is`, encoded and double-slash forms), password grant gives 403, connects to 192.168.1.9:8400 and :54329 fail (curl exit 7), no port listens on 0.0.0.0 |
+| `NS_LAN_IP=192.168.1.9 cargo test --test lan -- --ignored` | 2 passed: full login through the LAN address, logout URLs, Host check, admin block, closed ports |
+
+Not verified: a second physical device (the checks ran on this computer against the LAN address), a browser on another device, other networks, IPv6, a full web-firewall review of the filter.
 
 ## Verified on 2026-12-03 (commands run from the repo root)
 

@@ -25,6 +25,38 @@ scripts/dev.sh stop
 4. Rebuilds the realm `nullshift` with `deploy/oidc/setup_realm.py`. This gives a new sign-in password at every start and ties the users to the demo tenant.
 5. Starts the review app on 127.0.0.1:8400 (log `var/review.log`, pid `var/review.pid`).
 
+## LAN mode (opt-in): open the Rust UI from other devices
+
+```bash
+scripts/dev.sh start --lan          # address of the default-route interface
+NS_LAN_IP=192.168.1.9 scripts/dev.sh start   # or name the address yourself
+scripts/lan_check.sh                # curl checks against the running stack
+```
+
+Then open `http://<address>:8500/batches` on another device and sign in as `rita` or `alan`. The password is in `var/secrets/kc_users` (mode 0600). The default is still loopback only. `scripts/dev.sh stop` ends LAN mode.
+
+**Read these warnings first.**
+
+- **Clear text.** The LAN mode uses HTTP. The sign-in password and the session cookie cross the network without encryption. Anyone who can see the network traffic can read them. Use it only on a network you trust.
+- **Keycloak dev mode.** Keycloak runs in dev mode (embedded database, no TLS). It is not meant for a network.
+- **Admin console.** Keycloak has no path rules of its own. A small filter (`src/nullshift/review/kc_gate.py`) listens on the LAN address at port 8180 and forwards to Keycloak on 127.0.0.1. It answers 403 for `/admin`, `/realms/master`, `/metrics`, `/health` and for the password grant (the test client). It answers 421 for any Host other than `<address>:8180`. So the admin console is not reachable from the network. The filter is a development tool. It is not a full web firewall.
+- **Sign-in page.** Anyone on the network can open the sign-in page and try passwords. Sessions live in process memory.
+- **Cookies.** No Secure flag (it would stop the cookie on HTTP). They keep HttpOnly and SameSite=Lax.
+
+What is open and what is closed:
+
+| Port | Service | Listens on |
+|---|---|---|
+| 8500 | Rust UI | the LAN address only |
+| 8180 | Keycloak filter | the LAN address only |
+| 8180 | Keycloak itself | 127.0.0.1 |
+| 8400 | review app (Python) | 127.0.0.1 |
+| 54329 | PostgreSQL | 127.0.0.1 |
+
+Nothing listens on 0.0.0.0, so the tailscale and bridge interfaces stay closed. The launcher accepts only a private address (10/8, 172.16/12, 192.168/16). The realm registers the exact URIs `http://<address>:8500/callback` and `http://<address>:8500/signed-out`, with no wildcards. The Rust UI accepts only the Host `<address>:8500`.
+
+Tests in LAN mode: `scripts/lan_check.sh`, and `NS_LAN_IP=<address> cargo test --test lan -- --ignored` from `ui-rs/`. The pytest and cargo default tests rebuild the realm. Run `scripts/dev.sh start --lan` again after them.
+
 ## Limits
 
 - Dev mode only: HTTP, embedded H2 database, no TLS. Use it on one computer.
@@ -33,4 +65,4 @@ scripts/dev.sh stop
 - Sessions live in the app process. A restart signs everyone out. The key set of Keycloak is read at start.
 - Changing the realm keys or rebuilding the realm while the app runs gives "invalid token" until you start again.
 
-Settings (environment): `NS_KC_URL`, `NS_REVIEW_PORT`, `NS_REVIEW_DB`, `NS_SECRETS`.
+Settings (environment): `NS_KC_URL`, `NS_REVIEW_PORT`, `NS_REVIEW_DB`, `NS_SECRETS`, `NS_LAN_IP`.
