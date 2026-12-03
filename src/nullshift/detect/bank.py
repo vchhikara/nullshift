@@ -13,6 +13,7 @@ from sklearn.ensemble import IsolationForest  # type: ignore[import-untyped]
 from nullshift.detect import plans
 from nullshift.detect.features import NAMES, Extractor
 from nullshift.twin.feed import ObservedDay
+from nullshift.twin.policy import POLICY_VERSION
 
 MODEL_VERSION = "detect-1"
 BANK_FEATS = ("n_title", "n_dept", "n_mgr", "n_status", "n_priv", "n_orphan", "n_cycle", "n_unseen",
@@ -80,6 +81,15 @@ class Decision:
     scores: dict[str, float]
     abstain: bool
     explained: int  # ids removed from scoring because a plan digest matched them
+    reasons: list[dict[str, Any]] = field(default_factory=list)
+    versions: dict[str, str] = field(default_factory=lambda: {"model": MODEL_VERSION, "policy": POLICY_VERSION})
+
+
+def reasons(m: Model, f: dict[str, float]) -> list[dict[str, Any]]:
+    """Expected versus observed per feature, largest tail first (ML-07). Same scoring as `bank`."""
+    out: list[dict[str, Any]] = [{"feature": k, "observed": f[k], "history_p95": float(np.quantile(m.all[k], 0.95)),
+            "tail": _tail(m.all[k], f[k])} for k in BANK_FEATS]
+    return sorted((o for o in out if o["observed"] > o["history_p95"]), key=lambda o: -float(o["tail"]))[:3]
 
 
 class Stream:
@@ -114,10 +124,10 @@ class Stream:
         s["cusum"] = self.cus
         if self.cus > self.CUSUM_H:
             self.cus = 0.0
-        return Decision(od.day, s, False, n_expl)
+        return Decision(od.day, s, False, n_expl, reasons(self.model, f))
 
 
-COMBINED = ("bank", "iforest", "seasonal", "cusum")
+COMBINED = ("bank", "iforest", "designation")
 
 
 def combine(cal: dict[str, np.ndarray], s: dict[str, float]) -> float:

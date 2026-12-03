@@ -7,6 +7,8 @@ The evaluator reads truth labels. Detector code under src/nullshift/detect never
 from __future__ import annotations
 
 import json
+import os
+import pickle
 import sys
 from collections import defaultdict
 from typing import Any
@@ -31,6 +33,25 @@ def cp(k: int, n: int, a: float = 0.05) -> tuple[float, float]:
     lo = 0.0 if k == 0 else float(beta.ppf(a / 2, k, n - k + 1))
     hi = 1.0 if k == n else float(beta.ppf(1 - a / 2, k + 1, n - k))
     return lo, hi
+
+
+def block_boot(ev: list[dict[str, Any]], hold: Any, block: int = 7, n: int = 500) -> dict[str, Any]:
+    """Blocked bootstrap of the false-hold rate on normal days (days are dependent)."""
+    rng = np.random.default_rng(0)
+    series = [[(cls_of(r) == "normal", bool(hold(r))) for r in ev if r["seed"] == s]
+              for s in sorted({r["seed"] for r in ev})]
+    rates = []
+    for _ in range(n):
+        nn = hh = 0
+        for ser in series:
+            for st in rng.integers(0, max(1, len(ser) - block + 1), size=max(1, len(ser) // block)):
+                for is_n, h in ser[st:st + block]:
+                    nn += is_n
+                    hh += is_n and h
+        rates.append(hh / nn if nn else 0.0)
+    m, v = float(np.mean(rates)), float(np.var(rates))
+    return {"mean": m, "ci95": [float(np.quantile(rates, .025)), float(np.quantile(rates, .975))],
+            "effective_n": (m * (1 - m) / v) if v > 0 else None}
 
 
 def run(seed: int, variant: str, pop: int) -> list[dict[str, Any]]:
@@ -78,6 +99,10 @@ def cls_of(r: dict[str, Any]) -> str:
 
 
 def main(split: str, out: str, seeds: tuple[int, ...], variant: str = "A", pop: int = 1000) -> None:
+    if split != "development":
+        from freeze_detector import OUT, detector_hash
+        if not OUT.exists() or json.loads(OUT.read_text())["detector_hash"] != detector_hash():
+            sys.exit(f"refused: detector is not frozen for split {split}")
     recs: list[dict[str, Any]] = []
     for s in seeds:
         recs += run(s, variant, pop)
@@ -87,6 +112,9 @@ def main(split: str, out: str, seeds: tuple[int, ...], variant: str = "A", pop: 
         if not r["abstain"]:
             r["scores"]["combined"] = bank.combine(calh, r["scores"])
             r["scores"]["policy"] = r["scores"]["combined"] + (1000.0 if r["rule"] else 0.0)
+    if (dump := os.environ.get("EVAL_DUMP")):
+        with open(dump, "wb") as fh:
+            pickle.dump([{**r, "cls": cls_of(r)} for r in recs], fh)
     cal = [r for r in recs if r["split"] == "calibration"]
     ev = [r for r in recs if r["split"] == split]
     res: dict[str, Any] = {"split": split, "seeds": list(seeds), "n_cal_days": len(cal),
@@ -111,6 +139,7 @@ def main(split: str, out: str, seeds: tuple[int, ...], variant: str = "A", pop: 
             e: dict[str, Any] = {"threshold": t}
             k = sum(hold(r) for r in normal)
             e["false_holds"] = [k, len(normal), cp(k, len(normal))]
+            e["blocked_bootstrap"] = block_boot(ev, hold)
             e["rate_on_normal"] = k / max(1, len(normal))
             fam: dict[str, list[int]] = defaultdict(lambda: [0, 0])
             sev: dict[str, list[int]] = defaultdict(lambda: [0, 0])

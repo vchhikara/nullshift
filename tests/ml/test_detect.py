@@ -141,3 +141,27 @@ def test_cusum_resets_after_alarm_and_detects_slow_drift() -> None:
         peaks.append(d.scores["cusum"])
         r0 = r
     assert max(peaks) > bank.Stream.CUSUM_H and st.cus < max(peaks)
+
+
+def test_detector_files_match_the_freeze_when_frozen() -> None:
+    import json
+    import sys
+    sys.path.insert(0, str(ROOT.parents[1] / "scripts"))
+    from freeze_detector import OUT, detector_hash
+    if OUT.exists():
+        assert json.loads(OUT.read_text())["detector_hash"] == detector_hash(), \
+            "detector changed after freeze: add a dated decision and re-freeze with --again"
+
+
+def test_explanation_names_the_injected_feature_and_versions() -> None:
+    rng = np.random.default_rng(2)
+    m = bank.fit(_hist(150, rng))
+    st = bank.Stream(m)
+    r0 = base()
+    st.step(day(0, r0, {}))
+    r1 = {k: dict(v) for k, v in r0.items()}
+    for j in range(10):
+        r1[f"E{j}"]["title"] = "Engineer L3"
+    d = st.step(day(1, r1, {k: r1[k] for k in r1 if k != "M"}, split="development"))
+    assert d.reasons and d.reasons[0]["feature"] in ("n_title", "n_chg")
+    assert d.reasons[0]["observed"] == 10 and d.versions["model"] == bank.MODEL_VERSION
