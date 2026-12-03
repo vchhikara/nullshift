@@ -117,17 +117,17 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | OPSML-02 | M4 | tests/opsml/ | partial: tests/opsml/test_eligibility.py (37 on real PostgreSQL). Not done: no code produces labels from real review flow beyond the wrapper, no sampling job |
 | OPSML-03 | M4 | tests/opsml/ | partial: tests/opsml/test_adaptation.py, test_lifecycle.py (drift, contamination, bounded adaptation, rollback, freeze). Fixture faults all lie in one 55-day window of one seed. No producer wires a real shadow run to the gate |
 | OPSML-04 | M4 | tests/opsml/ | partial: tests/opsml/test_lifecycle.py (tamper, forged artifact, failed and slow training leave the pointer, approve during training). Memory limit fails at import. No CPU or I/O quota |
-| PERF-01 | M5 | tests/perf/ | not started |
-| PERF-02 | M5 | tests/perf/ | not started |
-| PERF-03 | M5 | tests/perf/ | not started |
-| PERF-04 | M5 | tests/perf/ | not started |
+| PERF-01 | M5 | tests/perf/ | partial: benchmarks/run_tier.py, docs/evidence/perf/README.md (1k, 10k, 100k full snapshots, two cycles each, stage split, hardware; 1M BLOCKED by host memory at the guard). Not run: sparse deltas, 3 concurrent tenants. One run per tier, no percentiles |
+| PERF-02 | M5 | tests/perf/ | not done: no NullShift bottleneck found at 100k (seal plus assess 3.6 s), so nothing was optimized and no before/after exists. Frozen detector files untouched |
+| PERF-03 | M5 | tests/perf/ | not done: no concurrent ingest/assess/review/delivery run, no stress, no soak. Found: publisher lease TTL 30 s has no renewal (docs/evidence/perf/README.md) |
+| PERF-04 | M5 | tests/perf/ | partial: docs/evidence/perf/README.md states no scaling trigger fired at 100k. No ADR for added infrastructure, none needed on this evidence |
 | QA-01 | M1 | tests/qa/ | partial: tests/ (PostgreSQL, race, model-based so far) |
 | QA-02 | M1 | tests/qa/ | partial: scripts/mutation_check.py (38 of 38 detected on 2026-12-03) |
-| QA-03 | M5 | tests/qa/ | not started |
+| QA-03 | M5 | tests/qa/ | partial: ruff, mypy and pytest run on each change, uv.lock checked in M1d, pip-audit and SBOM in docs/evidence/supply/. Not done: clean-state repeat and a single CI-equivalent script for the repo |
 | QA-04 | M1 | tests/qa/ | not started |
 | SEC-01 | M5 | docs/threat-model/threat-model.md | draft v1 written. Named independent review open |
 | SEC-02 | M1 | tests/sec/| partial: tests/sto/test_isolation.py, tests/gov/test_delivery_schema.py (roles, function rights), tests/safety (gateway and cross-tenant). Real login: tests/sec/test_keycloak.py (Keycloak 26.8.2, 3 tests), tests/sec/test_tokens.py |
-| SEC-03 | M5 | tests/sec/ | not started |
+| SEC-03 | M5 | tests/sec/ | partial: detect-secrets over tracked files (4 files flagged, all false positives: config paths, SHA-256 fingerprints, fake token strings in tests/sre/test_obs.py), tests/sre/test_obs.py (log redaction), listeners bind 127.0.0.1 (scripts/pg/pg.sh, mock services). Not done: retention and erasure policy, TLS, cross-role artifact permission test |
 | SEC-04 | M1 | tests/sec/ | not started |
 | SEC-05 | M5 | docs/evidence/supply/ | partial: lock check, pip-audit (no known flaws), SBOM, licenses. No container scan (no containers). Rerun before release |
 | SEC-06 | M1 | tests/sec/ | partial: tests/sto/test_isolation.py (append-only) |
@@ -136,17 +136,17 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | SIM-03 | M2 | tests/sim/ | partial: splits, dev seeds 1001-1005, 7 hidden configs plus a second draw of 14 (2026-12-03, fingerprints appended to the same file; variants A and B are parameter variants, 10k held out) fingerprinted in docs/evidence/freeze/, guard refuses unfrozen seeds, generator hash test. Same author draws and evaluates: no blinding |
 | SIM-04 | M3 | tests/sim/ | partial: docs/evidence/detect/ (test split run after detector freeze, 3 hidden groups once, then the 14-config second draw run once more: 754 normal days, 1039 fault days; complete policy at 1 %: 4 of 754 false holds, 696 of 1039 fault days held; day-level 95 % recall NOT met) |
 | SIM-05 | M3 | tests/sim/ | partial: Clopper-Pearson and blocked bootstrap in scripts/eval_detect.py. Sample targets met by the second draw: 754 normal days (target 500), 100 correlated_org episodes (target 25). Integrity recall measured on mock faults: 112 of 112 stopped (CP lower 96.8 %), tests/sim/test_integrity_measured.py, limited to the 5 mock fault kinds. Older episode counts were undercounted by an evaluator key bug (see detect README). Same author drew and evaluated |
-| SRE-01 | M1 | tests/sre/ | not started |
-| SRE-02 | M5 | tests/sre/ | not started |
-| SRE-03 | M5 | tests/sre/ | not started |
+| SRE-01 | M1 | tests/sre/ | partial: src/nullshift/obs/ (JSON logs, trace id, redaction, bounded labels), tests/sre/test_obs.py. Not done: logging calls inside the pipeline stages, so no full lifecycle trace through target receipt, no saturation metrics |
+| SRE-02 | M5 | tests/sre/ | partial: obs/metrics.py business gauges (held age, unreconciled, uncertain, freshness, stale assessment), deploy/alerts.yml (5 rules), tests/sre/test_alerts.py (faults cross thresholds on real rows), runbooks/. Not done: uncertain-operation simulation in the test, drift, unsupported cohorts, false-hold rate, a live Prometheus |
+| SRE-03 | M5 | tests/sre/ | partial: src/nullshift/ops.py, tests/sre/test_restore.py (backup of database and artifacts, restore into a new database, comparison with the mock IGA, nothing sent again), runbooks/backup-restore.md. Not done: health and readiness endpoints, graceful shutdown drills, RPO and RTO beyond a tiny data set, resume after restore |
 | SRE-04 | M4 | tests/sre/ | partial: tests/sre/test_review_ui.py (12: token, scope, pagination, redaction, stale refusal, role buttons, structural checks, synthetic script). Evidence is fixture-built. No assessment producer, no browser login |
-| SRE-05 | M5 | tests/sre/ | not started |
+| SRE-05 | M5 | tests/sre/ | partial: runbooks/local-deploy.md (commands run in earlier milestones), tests/perf/test_tier_1k.py. Not done: clean-environment repeat, upgrade and rollback check (migrations have no down step), pinned images (no containers) |
 | STO-01 | M1 | tests/sto/ | not started |
-| STO-02 | M1 | tests/sto/ | partial: tests/ing/test_artifacts.py, test_seal.py. Not done: restore mismatch test, real full-disk test (ENOSPC is injected) |
+| STO-02 | M1 | tests/sto/ | partial: tests/ing/test_artifacts.py, test_seal.py, tests/sre/test_restore.py (damaged and missing artifacts after a restore are found). Not done: real full-disk test (ENOSPC is injected) |
 | STO-03 | M1 | tests/sto/ | partial: tests/sto/test_isolation.py, tests/gov/test_kernel.py |
 | STO-04 | M1 | tests/sto/ | not started |
 | STO-05 | M1 | tests/sto/ | partial: tests/sto/test_isolation.py |
-| STO-06 | M1 | tests/sto/ | not started |
+| STO-06 | M1 | tests/sto/ | partial: tests/sre/test_restore.py (restore checks every referenced artifact digest). Not done: WAL, bloat, autovacuum and lock metrics under load |
 
 Total IDs: 62
 

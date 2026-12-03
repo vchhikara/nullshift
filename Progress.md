@@ -267,3 +267,34 @@ Findings and limits:
 - The old hidden groups A, B and 10k were not run again.
 - Not touched: {#assurance-scale} and the assess re-run caller (other stream).
 - Full suite after these changes: 329 passed, 4 skipped (3 Keycloak down, 1 private-seed integrity run), in 243 s. Checks run: ruff (scripts tests src), mypy. Not run: TLA+ model, mutation script (no change to those areas).
+
+
+## M5 results: assurance and scale (2026-12-03, repo root)
+
+State: {#assurance-scale} done as far as this host allows. as-tiers, as-restore, as-ops and the re-assess item are done with the limits below. as-real-iga is BLOCKED (B5), with the evidence written.
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests` | 339 passed, 4 skipped (3 Keycloak down, 1 private-seed run), 272 s |
+| `uv run ruff check scripts tests src migrations deploy benchmarks`, `uv run mypy` | clean |
+| `uv run python benchmarks/run_tier.py <rows>` | 1k, 10k, 100k ok. 1M BLOCKED (memory guard, stage seal) |
+| `detect-secrets` on tracked files except `knowledge/` and `uv.lock` | 4 files flagged, all false positives (paths, SHA-256 fingerprints, fake test tokens) |
+| Not run | TLA+ model and mutation script (no change to those areas), Keycloak tests |
+
+Built: `reassess_held` in `src/nullshift/review/assess.py` (two tests). `benchmarks/run_tier.py`, `tests/perf/test_tier_1k.py`, `docs/evidence/perf/`. `src/nullshift/ops.py` (backup, restore, artifact check, target compare), `tests/sre/test_restore.py`. `src/nullshift/obs/`, `deploy/alerts.yml`, `runbooks/`, `tests/sre/test_obs.py`, `test_alerts.py`. `docs/evidence/real-iga-blocked.md`. Section 8 of `docs/plan-detail.md` updated for the IDs touched.
+
+Findings:
+- 100k rows: seal plus assess about 3.6 s (cycle A). Publish takes 192 s, but NullShift uses 0.2 s CPU in it. The mock IGA waits (inferred: one ledger write per effect).
+- Publisher lease TTL is 30 s with no renewal. In the 100k push the lease expired, the database refused the publisher's confirmation, and the reconciler confirmed by readback. One effect in the target. Safe, but slow targets move every release to the reconcile path. Open work, no code changed.
+- Restore drill: the restored plane is one release behind the target, sends nothing by itself, and the independent oracle flags the lost release. The runbook says to compare before any worker starts.
+- The Rig fixture champion has no stored artifact, so the restore test expects exactly that one missing digest.
+
+Limits and skipped checks (carry into claims):
+- 1M is blocked by the host (about 3 GiB free, swap full, other stream). It says nothing about the code's own limit. Sparse deltas, three concurrent tenants, soak and stress were not run. One run per tier, no percentiles.
+- The benchmark target is the mock IGA. Its apply cost does not carry to a real IGA.
+- Backup and restore ran on tiny data. RPO and RTO at scale, resume after restore, and disk-full restore are not tested. `ns_backup` password handling stays in `var/secrets`.
+- Logs: the pipeline code has no logging calls yet, so there is no lifecycle trace through target receipt. No metrics endpoint, no OpenTelemetry. Alerts are a file, not loaded in a live Prometheus. The uncertain-operation alert is not simulated in a test.
+- No service loop calls `reassess_held` yet.
+- Shared checkout: explicit `git add` paths used.
+
+Next: a service loop (assess after promotion, publisher lease renewal, logging calls in the stages), an idle-host rerun of 1M, sparse delta and three-tenant runs, the owner's midPoint decision (B5).
