@@ -244,3 +244,25 @@ Next:
 1. {#assurance-scale}: as-tiers (PERF-01..04: 1k, 10k, 100k rows, try 1M with a stage profile, record hardware limits), as-restore (backup, restore, compare target; STO and SRE-03), as-ops (logs, metrics, alerts, runbooks; SRE-01/02/05, QA-03, SEC-03), as-real-iga (blocked B5, follow the architecture-study workflow in CONTRIBUTING.md).
 2. M3 corrections: more hidden seeds and a new freeze (`scripts/freeze_hidden.py`, dated PLAN.md decision first) for 500 hidden normal days and 25 correlated_org episodes. Integrity recall stays inferred. `src/nullshift/detect`, `impact`, `twin` stay untouched.
 3. Full suite after the e2e and assess tests: 328 passed, 3 skipped (Keycloak down), ruff and mypy clean. Re-run at the end of your work.
+
+
+## M3 corrections (2026-12-03)
+
+State: M3 sample shortfalls closed. Detector files untouched, detector hash equals `docs/evidence/detect/freeze.json` (checked).
+
+| What | Result |
+|---|---|
+| Second hidden draw | 14 configs (7 A, 7 B, 1000 people). `scripts/freeze_hidden_2.py draw`. Seeds in `var/hidden/seeds-2.json` (0600, not in git). Digests appended to `docs/evidence/freeze/fingerprints.json` because `twin/scenario.py::check_frozen` reads only that file |
+| Counts (labels only, before scoring) | 754 normal test days, 1039 fault days, correlated_org 100 episodes (`hidden2-counts.json`) |
+| Hidden run, once over all 14 configs | complete policy at 1 %: 4 of 754 false holds (0.53 %, CP 0.14-1.35 %), 696 of 1039 fault days held (67.0 %, CP 64.0-69.8 %). At 5 %: 42 false holds, 86.0 % recall. correlated_org 98 of 100 |
+| Integrity recall (family 7) | MEASURED on mock faults: 112 of 112 labelled instances stop the seal (CP lower 96.8 %), `tests/sim/test_integrity_measured.py`. Dev seeds also pass |
+
+Findings and limits:
+- The 95 % recall target for the complete policy is NOT met at a 1 % budget (67.0 %). It needs about 24 % normal holds on this set.
+- Reporting bug: run 1 keyed episodes by id only, so episode recall collapsed across configs. I fixed the key and ran the same command a second time. Day-level fields are identical in both files (script check). This is two executions of one configuration. Details in `docs/evidence/detect/README.md` and the PLAN.md addendum.
+- Same author drew and evaluated the seeds. The fingerprints do not blind anyone.
+- Integrity: the 112 instances are not independent trials. Outcome depends on the 5 mock fault kinds. Real HR faults beyond them are not covered.
+- Hidden configs did not influence any detector change (none was made).
+- The old hidden groups A, B and 10k were not run again.
+- Not touched: {#assurance-scale} and the assess re-run caller (other stream).
+- Full suite after these changes: 329 passed, 4 skipped (3 Keycloak down, 1 private-seed integrity run), in 243 s. Checks run: ruff (scripts tests src), mypy. Not run: TLA+ model, mutation script (no change to those areas).

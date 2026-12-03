@@ -1,0 +1,22 @@
+{
+ "reorder": {
+  "stopped": 32,
+  "n": 32
+ },
+ "duplicate_row": {
+  "stopped": 17,
+  "n": 17
+ },
+ "replay_part": {
+  "stopped": 21,
+  "n": 21
+ },
+ "missing_part": {
+  "stopped": 25,
+  "n": 25
+ },
+ "duplicate_conflict": {
+  "stopped": 17,
+  "n": 17
+ }
+}

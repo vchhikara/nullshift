@@ -154,7 +154,7 @@ def main(split: str, out: str, cfgs: list[Config]) -> None:
                 sev[bin_][1] += 1
                 for ep, (kind, d0, _n) in r["ep"].items():
                     if kind in ML_FAMILIES:
-                        cur = eps.setdefault(ep, [kind, d0, None, r["seed"]])
+                        cur = eps.setdefault((r["seed"], ep), [kind, d0, None, r["seed"]])
                         if h and cur[2] is None:
                             cur[2] = r["day"] - d0
             e["day_recall"] = {f: [a, n, cp(a, n)] for f, (a, n) in fam.items()}
