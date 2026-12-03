@@ -40,8 +40,8 @@ tech: PostgreSQL 18.6 without root, Alembic, psycopg 3, TLA+ with TLC
   tech: tests/gov/test_model_conformance.py (the reference model is written by hand to mirror the TLA+ rules, it does not replay TLC traces)
 - [x] Show that the tests fail when a safety rule is broken on purpose {#cp-mutation}
   tech: scripts/mutation_check.py (11 of 11 breakages detected on the last run)
-- [~] Add worker leases and fencing tokens {#cp-leases}
-  tech: lease table, monotonic token (ADR-0004)
+- [x] Add worker leases and fencing tokens {#cp-leases}
+  tech: migrations/versions/0003_delivery.py (lease table, monotonic token, fence check in SQL), tests/safety/test_push_delivery.py::test_expired_or_stale_lease_cannot_commit
   from: roadmap
 - [ ] Write the decision record for urgent access removal {#cp-revoke-adr}
   from: roadmap
@@ -65,12 +65,12 @@ tech: FastAPI, Pydantic, Arrow, Parquet, Polars
 ## Release approved batches to the identity system {#release-delivery}
 needs: [control-plane, ingestion]
 links: [identity-security, review-adapt]
-files: [src/nullshift/control/release.py, src/nullshift/delivery/**, services/mock_iga/**, tests/gov/**, tests/safety/**]
+files: [src/nullshift/control/release.py, src/nullshift/delivery/**, src/nullshift/gateway/**, services/mock_iga/**, migrations/versions/0003_delivery.py, tests/gov/**, tests/safety/**, tests/delfix.py, tests/igafix.py]
 tech: PostgreSQL outbox, pull gateway, push publisher, separate fake IGA with its own record of effects
 - [x] Approve, reject or replace one exact batch {#rd-kernel}
   tech: src/nullshift/control/release.py (tests/gov/test_kernel.py passes)
-- [~] Send approved batches onward from the outbox with operation IDs {#rd-publisher}
-  tech: leases, fencing tokens (ADR-0004, ADR-0009)
+- [x] Send approved batches onward from the outbox with operation IDs {#rd-publisher}
+  tech: src/nullshift/delivery/{publisher,reconciler,target}.py, tests/safety/test_push_delivery.py (23 passed against the separate mock IGA process)
   from: roadmap
 - [~] Offer approved generations to the IGA through a pull endpoint {#rd-pull}
   tech: signed cursors, activation fence (ADR-0009)
