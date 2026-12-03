@@ -21,7 +21,7 @@ Updated: 2026-12-03. Owner wrote START. Milestones M1a and M1b are done. Next: M
 | `uv run pytest tests` | 110 passed (63 in `tests/ing`) on real PostgreSQL and a separate mock HR process |
 | `uv run ruff check scripts tests src` and `uv run mypy` | clean |
 | `TLA_JAR="$PWD/.tools/tla/tla2tools.jar" formal/run.sh` | 75 distinct states, no error. Bug variant still detected. The jar path must be absolute. |
-| `uv run python scripts/mutation_check.py` | 24 of 24 detected (11 old, 13 new ingestion mutations) |
+| `uv run python scripts/mutation_check.py` | 25 of 25 detected (11 old, 14 new ingestion mutations) |
 
 M1b design record: `docs/adr/0010-ingestion-seal-and-canonical-form.md`.
 
@@ -65,3 +65,10 @@ Notes and limits of M1b:
 
 1. M1c: publisher with operation IDs, pull gateway, mock IGA, full safety test list.
 2. Then M2 (twin), M3 (detection), M4 (review), M5 (scale), in `PLAN.md` order.
+
+
+- Publisher must call `verify_sealed` and send only the bytes it returns. Add an end-to-end test: tamper after approve, then zero mock IGA effects.
+- Replace the admin shortcut in `Env.release` (`tests/ing/test_seal.py`) with the real reconciler.
+- Migration 0003 (additive): fix `manifest_guard` (use `IF NOT FOUND THEN RAISE` and `IS DISTINCT FROM`).
+- `TLA_JAR` must be an absolute path.
+- Mutation script takes about 15 min. Run it in the background.
