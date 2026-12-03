@@ -137,8 +137,8 @@ tech: SciPy, statsmodels, scikit-learn
 - [x] Calibrate the combined rule and say "unsure" when history is thin {#det-calibrate}
   tech: bank.combine: max of conservative empirical tail scores of bank, iforest, seasonal and cusum on clean calibration days (rank score, not a probability). Abstain (hold) when history is under 60 days: test_thin_history_abstains_and_abstain_means_hold. Deterministic rules from ingest/integrity.py join as the complete policy in scripts/eval_detect.py
   from: roadmap
-- [ ] Predict the access effects of a batch without touching the IGA {#det-impact}
-  tech: versioned role policy
+- [x] Predict the access effects of a batch without touching the IGA {#det-impact}
+  tech: versioned role policy. src/nullshift/impact/evaluate.py (read-only, stale policy gives no prediction). tests/ml/test_impact.py: predicted create/update/delete set equals the mock IGA ledger effects (own process). Limit: the mock IGA has no role or entitlement model, so role grants and privileged changes are predicted from the policy only and not compared with a target
   from: roadmap
 
 ## Let people review and let the system learn safely {#review-adapt}
