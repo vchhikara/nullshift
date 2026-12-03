@@ -16,7 +16,7 @@ A reviewer sometimes must remove access fast (a leaver, a compromised account) w
 4. Scope: one tenant, one domain, a list of at most N subjects (N set by policy, default 25). A bigger set goes through the normal gate.
 5. The request carries a short expiry (default 15 minutes) and the reviewer principal. Separation of duties: the requester differs from the approver. A policy may require two approvers for privileged subjects.
 6. The ledger oracle test: every revocation effect maps to a revocation record with a principal, and no revocation effect adds or changes access.
-7. Expired unexposed approvals: a release with `expires_at` in the past and status pending can be marked abandoned by `ns_release` through a new function that also moves the domain approved pointer back by one under the domain lock, only while no operation row exists. This lifts the stuck-domain case in ADR-0011. It needs a migration that relaxes `domain_guard`. Not built yet.
+7. Expired unexposed approvals: a release with `expires_at` in the past and status pending can be marked abandoned by `ns_release` through a new function that also moves the domain approved pointer back by one under the domain lock, only while no operation row exists. This lifts the stuck-domain case in ADR-0011. It needs a migration that relaxes `domain_guard`. Not built yet. Warning (reviewer review): the abandoned outbox row still holds generation n+1 under `UNIQUE (tenant, domain, release_generation)`, so a new approval at n+1 would collide. Point 7 must also retire or renumber that row. Do not build it as written.
 
 ## Rejected
 

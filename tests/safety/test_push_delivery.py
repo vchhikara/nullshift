@@ -173,7 +173,9 @@ def test_partial_import_goes_to_manual_recovery(rig: Rig) -> None:
     assert rig.state(b) == "manual_recovery" and rig.pointers() == (1, 0)
     assert len(rig.iga.ledger()["apply_log"]) == 1  # never resent
     # a manual-recovery batch blocks the next release in this domain
-    rig.hr.publish(org(9), page_size=3)
+    b2, d2, v2 = rig.held(org(9))
+    with pytest.raises(Refused):
+        rig.approve(b2, d2, v2)
     clean(rig)
 
 

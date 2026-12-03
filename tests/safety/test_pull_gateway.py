@@ -164,3 +164,20 @@ def test_new_generation_does_not_mix_into_an_open_import(rig: Rig, db: str) -> N
         assert gw.post("/v1/readers/close", "a", params={"cursor": slow}).status_code == 200
         assert gw.pages(slow).status_code == 410  # lease closed
     assert unapproved_effects(rig.world, rig.iga) == []
+
+
+def test_manifest_row_and_manifest_text_must_agree_before_exposure(rig: Rig, db: str) -> None:
+    """The row's canonical digest differs from the sealed manifest text (a stored artifact
+    that exists but was never reviewed). The gateway must not expose it."""
+    b, d, v = rig.held()
+    rig.approve(b, d, v)
+    a = rig.world.admin
+    a.execute("ALTER TABLE batch_manifest DISABLE TRIGGER manifest_append_only")
+    a.execute("UPDATE batch_manifest SET canonical_digest = diff_digest WHERE batch_id=%s", (b,))
+    a.execute("ALTER TABLE batch_manifest ENABLE TRIGGER manifest_append_only")
+    with gateway(db, rig.store.root, {"a": (rig.tenant, rig.domain)}) as gw:
+        assert gw.open(rig.domain).status_code == 404
+    assert rig.state(b) == "approved"
+    assert rig.world.row("SELECT count(*) FROM generation_activation WHERE tenant_id=%s",
+                         rig.tenant) == (0,)
+    assert rig.iga.ledger()["apply_log"] == []

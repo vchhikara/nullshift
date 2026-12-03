@@ -84,8 +84,9 @@ def create_app(connect: Callable[[], psycopg.Connection[Any]], store: ArtifactSt
                         v = cur.fetchone()["v"]  # type: ignore[index]
                     body = verify_view(store, g.tenant, v, v["parts"])
                     with tenant_tx(conn, g.tenant) as cur:
-                        cur.execute("SELECT ns_gw_activate(%s, %s) AS a",
-                                    (nxt, str(uuid5(NS, f"{g.tenant}|{g.target}|{nxt}|pull"))))
+                        cur.execute("SELECT ns_gw_activate(%s, %s, %s) AS a",
+                                    (nxt, str(uuid5(NS, f"{g.tenant}|{g.target}|{nxt}|pull")),
+                                     hashlib.sha256(body).hexdigest()))
                         act = cur.fetchone()["a"]  # type: ignore[index]
                     if hashlib.sha256(body).hexdigest() != act["canonical_digest"]:
                         raise TamperDetected("bytes differ from the activated digest")
@@ -129,7 +130,7 @@ def create_app(connect: Callable[[], psycopg.Connection[Any]], store: ArtifactSt
             body = store.get(g.tenant, info["canonical_digest"])
         except ArtifactError:
             raise HTTPException(500, "artifact check failed") from None
-        lines = body.decode().splitlines()
+        lines = [x.decode() for x in body.split(b"\n")[:-1]]  # not splitlines: U+2028 stays in a row
         part = lines[p["o"]:p["o"] + page_rows]
         end = p["o"] + len(part)
         nxt = cursor(g, {"generation": p["g"], "batch": p["b"]}, p["l"], end) \

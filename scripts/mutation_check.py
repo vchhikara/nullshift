@@ -102,6 +102,10 @@ MUTATIONS = [
      "'canonical_digest', a.canonical_digest, 'row_count', a.row_count) FROM "
      "generation_activation a JOIN reader_lease r ON r.domain_id = a.domain_id "
      "WHERE r.id = p_lease AND a.state = 'active' $$"), ""),
+    ("activation does not compare the verified digest", "sql",
+     ("DO $$ DECLARE d text; BEGIN SELECT pg_get_functiondef("
+     "'ns_gw_activate(uuid,text,text)'::regprocedure) INTO d; EXECUTE replace(d, "
+     "'IF m.canonical_digest IS DISTINCT FROM p_digest THEN', 'IF false THEN'); END $$"), ""),
     ("gateway ignores cursor expiry", "src", 'if p["e"] < time.time():', "if False:",
      "nullshift/gateway/app.py"),
     ("publisher ignores the domain lease", "src", "if fence is None:", "if False:",
@@ -127,8 +131,13 @@ def main() -> int:
         print("baseline suite fails, fix it first")
         return 2
     print("baseline: pass")
-    survived = []
+    survived: list[str] = []
+    ran = 0
+    only = sys.argv[1] if len(sys.argv) > 1 else ""
     for name, kind, a, b, *rest in MUTATIONS:
+        if only not in name:
+            continue
+        ran += 1
         run_env = dict(env)
         extra: list[str] = []
         tmp = None
@@ -158,7 +167,7 @@ def main() -> int:
         print(f"{verdict:9} {name}")
         if code == 0:
             survived.append(name)
-    print(f"{len(MUTATIONS) - len(survived)}/{len(MUTATIONS)} mutations detected")
+    print(f"{ran - len(survived)}/{ran} mutations detected")
     return 1 if survived else 0
 
 

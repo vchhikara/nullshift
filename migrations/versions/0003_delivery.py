@@ -25,7 +25,7 @@ FUNCS = {
     "ns_audit(text, jsonb)": PUB + REC + GW,
     "ns_gw_next(uuid)": GW,
     "ns_gw_view(uuid)": GW,
-    "ns_gw_activate(uuid, text)": GW,
+    "ns_gw_activate(uuid, text, text)": GW,
     "ns_gw_open_reader(uuid, integer)": GW,
     "ns_gw_reader(uuid)": GW,
     "ns_gw_close_reader(uuid)": GW,
@@ -361,7 +361,7 @@ CREATE FUNCTION ns_gw_view(p_batch uuid) RETURNS jsonb
 LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$ SELECT ns_view(p_batch); $$;
 
 -- Activation fence: recheck state, expiry and supersession, then expose (approved -> publishing).
-CREATE FUNCTION ns_gw_activate(p_batch uuid, p_op text) RETURNS jsonb
+CREATE FUNCTION ns_gw_activate(p_batch uuid, p_op text, p_digest text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE b batch%ROWTYPE; dom identity_domain%ROWTYPE; o outbox%ROWTYPE; m batch_manifest%ROWTYPE;
 BEGIN
@@ -376,6 +376,10 @@ BEGIN
   IF o.expires_at <= now() THEN RAISE EXCEPTION 'approval expired'; END IF;
   IF dom.approved_generation <> o.release_generation THEN
     RAISE EXCEPTION 'release is superseded';
+  END IF;
+  -- the bytes the gateway verified must be the bytes the row will serve
+  IF m.canonical_digest IS DISTINCT FROM p_digest THEN
+    RAISE EXCEPTION 'verified payload digest differs from the manifest row';
   END IF;
   UPDATE batch SET state = 'publishing', version = version + 1 WHERE id = b.id;
   UPDATE outbox SET status = 'dispatching' WHERE id = o.id;
@@ -466,7 +470,7 @@ def downgrade() -> None:
     op.execute("""
 DROP POLICY release_decides_held_only ON batch;
 DROP FUNCTION ns_gw_close_reader(uuid), ns_gw_reader(uuid), ns_gw_open_reader(uuid, integer),
-  ns_gw_activate(uuid, text), ns_gw_view(uuid), ns_gw_next(uuid),
+  ns_gw_activate(uuid, text, text), ns_gw_view(uuid), ns_gw_next(uuid),
   ns_reconcile(uuid, bigint, boolean, jsonb, integer), ns_op_finish(uuid, bigint, text, jsonb),
   ns_op_attempt(uuid, bigint), ns_claim_release(uuid, uuid, bigint),
   ns_release_view(uuid, bigint), ns_view(uuid), ns_audit(text, jsonb),

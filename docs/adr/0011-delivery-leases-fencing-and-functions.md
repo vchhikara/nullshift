@@ -25,3 +25,4 @@ Requirements: GOV-03, GOV-04, GOV-08, GOV-09, API-03, API-04, SEC-02
 - An approval that expires before first exposure leaves the domain at `approved_generation = base + 1` with no way forward except manual recovery. ADR-0012 sets the repair path.
 - One lease serves publisher and reconciler. A long send can outlive the lease. The late write is then refused and the operation stays ATTEMPTED, then UNCERTAIN.
 - The artifact store has no access control of its own beyond the tenant directory. Publisher and gateway share the store path in tests.
+- The TLA+ model covers push mode. Pull operations start as UNCERTAIN while the batch is `publishing`, which the model's `OpMatchesState` does not allow. Delivery has no trace-based conformance test yet.

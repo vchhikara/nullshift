@@ -18,7 +18,7 @@ FUNCS = {
     "ns_acquire_lease(uuid, text, integer)": {"ns_publisher", "ns_reconciler"},
     "ns_claim_release(uuid, uuid, bigint)": {"ns_publisher"},
     "ns_reconcile(uuid, bigint, boolean, jsonb, integer)": {"ns_reconciler"},
-    "ns_gw_activate(uuid, text)": {"ns_gateway"},
+    "ns_gw_activate(uuid, text, text)": {"ns_gateway"},
     "ns_fence_ok(uuid, bigint)": set(),
     "ns_tenant()": set(),
     "ns_view(uuid)": set(),

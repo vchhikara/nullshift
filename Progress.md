@@ -81,7 +81,7 @@ Notes and limits of M1b:
 | `uv run pytest tests` | 180 passed (31 in `tests/safety`, 36 in `tests/gov/test_delivery_schema.py`) |
 | `uv run ruff check scripts tests src` and `uv run mypy` | clean |
 | `TLA_JAR="$PWD/.tools/tla/tla2tools.jar" formal/run.sh` | 10980 distinct states, no error. Four bug variants detected (domain check, fencing, readback, resend). |
-| `uv run python -u scripts/mutation_check.py` | 38 of 38 detected (25 old, 13 delivery) |
+| `uv run python -u scripts/mutation_check.py` | 38 of 38 detected (25 old, 13 delivery). After the reviewer fix a 39th (activation digest check) was run alone: detected. |
 
 Design record: `docs/adr/0011-delivery-leases-fencing-and-functions.md`. Urgent revocation (design only): `docs/adr/0012-urgent-revocation.md`.
 
@@ -96,4 +96,11 @@ Not done or not verified in M1c:
 - Real login (OIDC), reviewer roles and tenant-from-token are not built (GOV-07, SEC-02 part). Reverse API Engineer and REA were not used: our own mock contracts need no external tool (same reason as `docs/evidence/m1b-tool-use.md`).
 - No load test. Gateway tests ran with 3 rows per page only.
 
-Hand-over to the next milestone: after `git pull`, run `scripts/pg/pg.sh roles` once. Mutation script needs about 25 minutes now. Start with PLAN.md component {#identity-security}. If Keycloak cannot run rootless, record the exact evidence and build the tenant-from-token and authorization layer against signed test tokens.
+Hand-over to the next milestone: after `git pull`, run `scripts/pg/pg.sh roles` once. Mutation script needs more than 45 minutes now (a name filter works: `uv run python -u scripts/mutation_check.py "<part of name>"`). Start with PLAN.md component {#identity-security}. If Keycloak cannot run rootless, record the exact evidence and build the tenant-from-token and authorization layer against signed test tokens.
+
+Reviewer review of M1c (open items, put first in the next brief):
+1. DONE: `ns_gw_activate` now takes the verified digest and refuses a mismatch before exposure (test `test_manifest_row_and_manifest_text_must_agree_before_exposure`, mutation added).
+2. TODO: the fairness test does not tell rotation from no rotation. After run 1 reconcile tenant A, approve a new batch for A, assert run 2 serves B. Add a mutation `k = 0`. Until then the GOV-04 "rotation" wording is unverified.
+3. TODO: encode model invariants (`OpMatchesState`, `ReconciledOnlyWithEffect`, `NotSentMeansNothingSent`) as SQL checks inside `clean()` in `tests/safety/test_push_delivery.py`. Make model and code agree for pull operations.
+4. TODO: oracle `unapproved_effects` should also require apply time after `decision.decided_at`.
+5. TODO: `test_partial_import_goes_to_manual_recovery` ends with a call and no assertion. Add one.
