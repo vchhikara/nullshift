@@ -131,10 +131,25 @@ def test_ingestion_cannot_create_or_change_released_batches(db: str, world: Worl
                 (t, uuid.uuid4(), d, "1" * 64))
     # Since migration 0002 ingestion and assessment may update batches, but only along their own
     # edge. A held batch is invisible to their UPDATE, so nothing changes (ADR-0010).
+    # `version + 1` keeps the version guard quiet, so only the row policy can stop the update.
     for role in ("ns_ingestion", "ns_assessment"):
         with connect(role, db) as c, tenant_tx(c, t) as cur:
-            cur.execute("UPDATE batch SET state = 'approved' WHERE id = %s", (b,))
+            cur.execute("UPDATE batch SET state = 'approved', version = version + 1"
+                        " WHERE id = %s", (b,))
             assert cur.rowcount == 0
+    receiving, _ = world.batch(t, d, state="receiving")
+    for role, target in (("ns_ingestion", "held"), ("ns_assessment", "held")):
+        with connect(role, db) as c, tenant_tx(c, t) as cur:
+            if role == "ns_assessment":  # receiving is outside assessment's reach
+                cur.execute("UPDATE batch SET state = 'sealed', version = version + 1"
+                            " WHERE id = %s", (receiving,))
+                assert cur.rowcount == 0
+            else:  # ingestion may only seal, never skip to a later state
+                with pytest.raises((psycopg.errors.InsufficientPrivilege,
+                                    psycopg.errors.RaiseException)):
+                    cur.execute("UPDATE batch SET state = %s, version = version + 1"
+                                " WHERE id = %s", (target, receiving))
+    assert world.row("SELECT state FROM batch WHERE id = %s", receiving) == ("receiving",)
     assert world.row("SELECT state, version FROM batch WHERE id = %s", b) == ("held", 0)
     sealed, _ = world.batch(t, d, state="sealed")
     with connect("ns_ingestion", db) as c, tenant_tx(c, t) as cur:  # sealed is out of its reach

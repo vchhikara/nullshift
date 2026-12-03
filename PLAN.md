@@ -11,7 +11,7 @@ tech: markdown records, git
 - [x] Write the author rules and the handoff notes {#boot-rules}
   tech: CONTRIBUTING.md, Progress.md, README.md
 - [x] Record every big design choice {#boot-adrs}
-  tech: docs/adr/0001-batch-first-modular-application.md to docs/adr/0009-pull-and-push-delivery.md
+  tech: docs/adr/0001-batch-first-modular-application.md to docs/adr/0010-ingestion-seal-and-canonical-form.md
 - [x] Record what was checked on this computer and what the reviewer said {#boot-evidence}
 - [x] Outline the threats we defend against {#boot-threats}
   tech: docs/threat-model/outline.md

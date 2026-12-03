@@ -6,6 +6,7 @@ control token.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -157,7 +158,7 @@ def create_app(token: str, control_token: str, source_id: str = "hr-1",
         if st.requests_seen <= f.get("error_first", 0):
             raise HTTPException(503, "injected failure")
         if f.get("slow_ms"):
-            time.sleep(f["slow_ms"] / 1000)
+            await asyncio.sleep(f["slow_ms"] / 1000)
         c = st.unsign(cursor)
         if c["exp"] < time.time():
             raise HTTPException(410, "cursor expired")

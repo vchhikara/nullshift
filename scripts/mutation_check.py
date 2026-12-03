@@ -72,6 +72,8 @@ MUTATIONS = [
      'if r["id"] in seen:', "if False:", "nullshift/ingest/seal.py"),
     ("ingestion may move batches to any state", "sql",
      "DROP POLICY ingestion_seal_only ON batch", ""),
+    ("assessment may move batches to any state", "sql",
+     "DROP POLICY assessment_hold_only ON batch", ""),
 ]
 
 

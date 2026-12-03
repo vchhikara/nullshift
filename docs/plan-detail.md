@@ -16,7 +16,7 @@ Status of every item below is "not started" unless a verified result is listed. 
 
 `docs/adr/0001` batch-first modular app. `0002` PostgreSQL 18. `0003` storage planes. `0004` state machine and TLA+. `0005` OIDC and tenant isolation. `0006` detector bank. `0007` mock targets, real IGA conditional. `0008` Python 3.14 and uv, no container runtime.
 
-`0009` pull and push delivery.
+`0009` pull and push delivery. `0010` seal, canonical form and digests.
 
 Open ADRs to write in M1: urgent revocation path; artifact-store layout; canonical serialization and digest algorithm; migration and role layout.
 
@@ -56,7 +56,7 @@ Acceptance: all M1a tests pass on a clean checkout with the documented commands.
 | Target | Why | Tool | Scope |
 |---|---|---|---|
 | PostgreSQL behavior | RLS, locks, SSI | Official docs (official documentation) and local tests | Done in part (bootstrap probes) |
-| Mock HR and mock IGA contracts | Check our own HTTP contracts match the spec | Reverse API Engineer in a disposable venv, local sandbox only | M1b/M1c |
+| Mock HR and mock IGA contracts | Check our own HTTP contracts match the spec | Amended 2026-12-03: our own contract tests over real HTTP replace a tool run (`docs/evidence/m1b-tool-use.md`) | M1b/M1c |
 | midPoint REST and connector behavior | Real IGA path | REA on the open-source artifacts, rae against a local instance, after license and release check | M5, conditional |
 | Keycloak token and realm behavior | OIDC integration | rae against a local instance, REA for the distribution if needed | M1c |
 
