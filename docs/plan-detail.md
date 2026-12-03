@@ -113,10 +113,10 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | ML-07 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
 | ML-08 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
 | ML-09 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
-| OPSML-01 | M4 | tests/opsml/ | not started |
-| OPSML-02 | M4 | tests/opsml/ | not started |
-| OPSML-03 | M4 | tests/opsml/ | not started |
-| OPSML-04 | M4 | tests/opsml/ | not started |
+| OPSML-01 | M4 | tests/opsml/ | partial: tests/opsml/test_artifact.py (12: JSON pin of seed, trees, calibration, thresholds, versions, detector hash; refit; tamper). Parity is against a direct fit, not the pooled 5-seed report |
+| OPSML-02 | M4 | tests/opsml/ | partial: tests/opsml/test_eligibility.py (37 on real PostgreSQL). Not done: no code produces labels from real review flow beyond the wrapper, no sampling job |
+| OPSML-03 | M4 | tests/opsml/ | partial: tests/opsml/test_adaptation.py, test_lifecycle.py (drift, contamination, bounded adaptation, rollback, freeze). Fixture faults all lie in one 55-day window of one seed. No producer wires a real shadow run to the gate |
+| OPSML-04 | M4 | tests/opsml/ | partial: tests/opsml/test_lifecycle.py (tamper, forged artifact, failed and slow training leave the pointer, approve during training). Memory limit fails at import. No CPU or I/O quota |
 | PERF-01 | M5 | tests/perf/ | not started |
 | PERF-02 | M5 | tests/perf/ | not started |
 | PERF-03 | M5 | tests/perf/ | not started |
@@ -139,7 +139,7 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | SRE-01 | M1 | tests/sre/ | not started |
 | SRE-02 | M5 | tests/sre/ | not started |
 | SRE-03 | M5 | tests/sre/ | not started |
-| SRE-04 | M4 | tests/sre/ | not started |
+| SRE-04 | M4 | tests/sre/ | partial: tests/sre/test_review_ui.py (12: token, scope, pagination, redaction, stale refusal, role buttons, structural checks, synthetic script). Evidence is fixture-built. No assessment producer, no browser login |
 | SRE-05 | M5 | tests/sre/ | not started |
 | STO-01 | M1 | tests/sto/ | not started |
 | STO-02 | M1 | tests/sto/ | partial: tests/ing/test_artifacts.py, test_seal.py. Not done: restore mismatch test, real full-disk test (ENOSPC is injected) |

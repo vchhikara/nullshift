@@ -19,3 +19,6 @@ Status: accepted for the M4 build (2026-12-03). Not reviewed by a named external
 - No browser login flow. The screen takes a bearer token.
 - Shadow windows in tests are development days of one seed (55 days). That proves the mechanism, not a rate.
 - Training limits: `RLIMIT_AS`, a timeout, role connection limit 3 and `statement_timeout` 60 s. No CPU or I/O quota.
+
+- Open gap: the approval check runs in a separate transaction from the kernel approve, and `decision` stores no assessment id. A promotion between the two is not covered. Fix is planned as migration 0007 with a race test.
+- No production producer exists for assessments, evidence or the gate record. Those have test callers only.

@@ -128,3 +128,11 @@ def test_label_contamination_is_caught_by_the_shadow_gate(steady: Scenario, db: 
 def test_gate_needs_enough_normal_days(steady: Scenario) -> None:
     r = compare(steady.champion, steady.champion, steady.shadow[:10])
     assert not r["passed"] and "too few normal days in the shadow window" in r["reasons"]
+
+
+def test_gate_refuses_a_challenger_that_adds_false_holds(steady: Scenario) -> None:
+    """A challenger that holds every day keeps all severe cases but adds false holds."""
+    import dataclasses
+    holder = dataclasses.replace(steady.champion, thresholds={k: -1e9 for k in steady.champion.thresholds})
+    r = compare(steady.champion, holder, steady.shadow)
+    assert not r["passed"] and r["reasons"] == ["challenger adds false holds"], r

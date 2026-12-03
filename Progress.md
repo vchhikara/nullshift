@@ -196,10 +196,12 @@ State: code and tests done. Mutation run for the new rules is mostly NOT done (s
 | `uv run pytest tests/opsml tests/sre tests/sec` | 49 + 12 + sec tests passed (opsml: artifact 12, eligibility 37, adaptation 5, lifecycle 13) |
 | `uv run pytest tests` (full) | 318 passed, 3 skipped (Keycloak down) in 285 s |
 | `uv run ruff check scripts tests src migrations deploy`, `uv run mypy` | clean |
-| Mutations run alone (`NS_MUT_PATHS="tests/opsml tests/sre tests/sec" uv run python -u scripts/mutation_check.py "<filter>"`) | detected 6 of 6 with filter "eligibility" (approver verifies, label delay, label status, batch state, rejected decision, later fault label). The other 29 M4 mutations in `scripts/mutation_check.py` were NOT run. The two old recommendation mutations were retargeted to `ns_review_ok` and were NOT rerun |
+| Mutations run alone (`NS_MUT_PATHS="tests/opsml tests/sre tests/sec" uv run python -u scripts/mutation_check.py "<filter>"`) | detected 6 of 6 with filter "eligibility" (approver verifies, label delay, label status, batch state, rejected decision, later fault label). The other 24 M4 mutations in `scripts/mutation_check.py` were NOT run. The two old recommendation mutations were retargeted to `ns_review_ok` and were NOT rerun |
 
 
 Changed behavior: `authz.recommend` and `authz.approve` now need an assessment id. `reject` needs the reviewer or approver role (a test found that any token role could reject once new roles existed; fixed). New token roles: `verifier`, `model_approver`.
+
+OPEN SAFETY GAP (reviewer, 2026-12-03): the batch decision does not durably bind the model. `auth/release.approve` checks the assessment in one transaction and `kernel.approve` commits in another, so a promotion between them lets an approval land against a stale model. The `decision` row stores no assessment id. Nothing unapproved releases, but the CONTRIBUTING.md invariant on assessment and model versions is not yet true as built. Fix: migration 0007 adds `assessment_id` to `decision` and checks currency inside the kernel transaction with the pointer held, plus a race test (approve against promote). Also open: no production code creates assessments, builds evidence or records the gate (`ns_assessment_add`, `evidence.build`, `registry.record_gate` have only test callers), so `recommend` fails closed for real sealed batches.
 
 Findings and limits (carry these into every claim):
 - Fixture faults exist only in dev days 515-574 of seed 1001. The shadow window is the same 55 days (33 normal, 19 fault). It proves the mechanism, not a rate. Adaptation lowered false holds under a x2.5 volume drift (from 6 to a lower count, see test) and kept all 19 severe cases.
@@ -211,4 +213,4 @@ Findings and limits (carry these into every claim):
 - No UI service entry point (`__main__`), no browser login (PKCE), no model screen. Promotion is a library call with a token.
 - M3 corrections 2 (sample shortfalls, new hidden seeds and freeze) and 3 (integrity recall) are still open: do them in M5.
 
-Next: 1) run the 35 M4 mutations in the background by filter and fix survivors, 2) full `uv run pytest tests`, 3) commit and push, 4) {#assurance-scale}: as-tiers (PERF-01..04), as-restore (STO/SRE-03), as-ops (SRE-01/02/05, QA-03, SEC-03), as-real-iga (blocked B5, record evidence), 5) hidden seeds and new freeze (`scripts/freeze_hidden.py`, dated decision).
+Next: 0) close the open safety gap above and add a minimal assessment producer, shadow-to-gate function and one end-to-end test over mock HR (seal, assess, screen recommend and approve, publish, ledger effect), 1) run the 24 unrun M4 mutations and the 2 retargeted ones by filter and fix survivors, 2) full `uv run pytest tests`, 3) commit and push, 4) {#assurance-scale}: as-tiers (PERF-01..04), as-restore (STO/SRE-03), as-ops (SRE-01/02/05, QA-03, SEC-03), as-real-iga (blocked B5, record evidence), 5) hidden seeds and new freeze (`scripts/freeze_hidden.py`, dated decision).

@@ -153,8 +153,12 @@ tech: server-rendered UI (HTMX candidate), isolated training login
   tech: migrations/versions/0006_review_adapt.py (view training_eligible, role ns_training), src/nullshift/training/eligibility.py, tests/opsml/test_eligibility.py (37 passed incl. 22 denial tests), test_adaptation.py (drift, contamination, bounded adaptation)
   from: roadmap
 - [x] Test new models beside the old one, promote, and roll back {#rev-promote}
-  tech: src/nullshift/training/{artifact,shadow,registry,runner}.py pin forest seed, tree count, calibration rows, thresholds and versions inside a JSON artifact (M3 correction 1 closed), src/nullshift/auth/models.py, tests/opsml/test_artifact.py (12), test_lifecycle.py (13). Of the 35 new mutations only 6 were run (all detected), see Progress.md
+  tech: src/nullshift/training/{artifact,shadow,registry,runner}.py pin forest seed, tree count, calibration rows, thresholds and versions inside a JSON artifact (M3 correction 1 closed), src/nullshift/auth/models.py, tests/opsml/test_artifact.py (12), test_lifecycle.py (13). Evidence is fixture-built: no assessment producer and no shadow-to-gate function exist yet. Of the 30 new mutations only 6 were run (all detected), see Progress.md
   from: roadmap
+- [ ] Bind each batch decision to its assessment and model inside one transaction {#rev-bind}
+  tech: migration 0007 adds decision.assessment_id, currency check inside the kernel transaction, race test approve against promote
+- [ ] Create assessments at the hold point and wire the shadow run to the gate {#rev-wire}
+  tech: assessment producer, shadow-to-record_gate function, end-to-end test over mock HR
 
 ## Prove it holds up under load and failure {#assurance-scale}
 needs: [release-delivery, review-adapt]
