@@ -124,14 +124,18 @@ needs: [twin]
 links: [release-delivery, review-adapt]
 files: [src/nullshift/detect/**, src/nullshift/impact/**, tests/ml/**]
 tech: SciPy, statsmodels, scikit-learn
-- [~] Build count and rate checks and plain fixed-threshold rivals {#det-baselines}
+- [x] Build count and rate checks and plain fixed-threshold rivals {#det-baselines}
+  tech: src/nullshift/detect/{features,bank}.py: count, rate, seasonal robust (context median/MAD with floor), designation rate. scripts/eval_detect.py at matched budgets 0.5/1/2/5 percent from clean calibration days. tests/ml/test_detect.py (golden counts, causality, rank saturation, zero MAD). Dev numbers in docs/evidence/detect/
   from: roadmap
-- [ ] Build checks for category moves, org links and slow drift {#det-sequence}
+- [x] Build checks for category moves, org links and slow drift {#det-sequence}
+  tech: Extractor: smoothed rare category moves frozen after day 514, org-link feature n_cross_mgr, unseen categories, concentration; Stream: CUSUM on log change volume with reset after alarm; orphan and cycle as per-day deltas. test_cusum_resets_after_alarm_and_detects_slow_drift
   tech: CUSUM or EWMA, smoothed transitions
   from: roadmap
-- [ ] Build the Isolation Forest rival {#det-iforest}
+- [x] Build the Isolation Forest rival {#det-iforest}
+  tech: bank.fit: sklearn IsolationForest (200 trees, seed fixed) on the same causal features and the same budgets
   from: roadmap
-- [ ] Calibrate the combined rule and say "unsure" when history is thin {#det-calibrate}
+- [x] Calibrate the combined rule and say "unsure" when history is thin {#det-calibrate}
+  tech: bank.combine: max of conservative empirical tail scores of bank, iforest, seasonal and cusum on clean calibration days (rank score, not a probability). Abstain (hold) when history is under 60 days: test_thin_history_abstains_and_abstain_means_hold. Deterministic rules from ingest/integrity.py join as the complete policy in scripts/eval_detect.py
   from: roadmap
 - [ ] Predict the access effects of a batch without touching the IGA {#det-impact}
   tech: versioned role policy
