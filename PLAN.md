@@ -72,11 +72,11 @@ tech: PostgreSQL outbox, pull gateway, push publisher, separate fake IGA with it
 - [x] Send approved batches onward from the outbox with operation IDs {#rd-publisher}
   tech: src/nullshift/delivery/{publisher,reconciler,target}.py, tests/safety/test_push_delivery.py (23 passed against the separate mock IGA process)
   from: roadmap
-- [~] Offer approved generations to the IGA through a pull endpoint {#rd-pull}
-  tech: signed cursors, activation fence (ADR-0009)
+- [x] Offer approved generations to the IGA through a pull endpoint {#rd-pull}
+  tech: src/nullshift/gateway/ (own process, ns_gateway role), tests/safety/test_pull_gateway.py (8 passed: approved-only, activation fence, tamper, signed cursors, pinned generation)
   from: roadmap
-- [~] Run a fake IGA with its own ledger and injected faults {#rd-mock-iga}
-  tech: separate process and storage
+- [x] Run a fake IGA with its own ledger and injected faults {#rd-mock-iga}
+  tech: services/mock_iga/ (own process, own SQLite ledger, push and pull, 6 fault kinds, oracle endpoint with its own credential), tests/igafix.py
   from: roadmap
 - [~] Pass the full list of safety cases with zero unapproved effects {#rd-matrix}
   tech: independent effect oracle, positive control, mutation checks
