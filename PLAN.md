@@ -43,8 +43,8 @@ tech: PostgreSQL 18.6 without root, Alembic, psycopg 3, TLA+ with TLC
 - [x] Add worker leases and fencing tokens {#cp-leases}
   tech: migrations/versions/0003_delivery.py (lease table, monotonic token, fence check in SQL), tests/safety/test_push_delivery.py::test_expired_or_stale_lease_cannot_commit
   from: roadmap
-- [ ] Write the decision record for urgent access removal {#cp-revoke-adr}
-  from: roadmap
+- [x] Write the decision record for urgent access removal {#cp-revoke-adr}
+  tech: docs/adr/0012-urgent-revocation.md (design only, no code)
 
 ## Take in and seal HR batches {#ingestion}
 needs: [control-plane]
