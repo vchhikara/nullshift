@@ -32,6 +32,8 @@ Assets: the release decision, the sealed payload, the audit log, the tenant boun
 | T18 | Supply chain: vulnerable or hostile dependency | locked versions with hashes, advisory scan, SBOM | `docs/evidence/supply/` | built. Scan finds no known flaw today. Scan must be repeated before a release |
 | T19 | Recommendation replay: an old recommendation reused for a new batch | recommendation names batch, version and digest, and has a maximum age | `test_stale_recommendation_is_denied` | verified |
 | T20 | Two approvers collude | not prevented. Quorum policy is not built (GOV-07 quorum part) | none | planned (M4) |
+| T21 | CSRF: another site makes the browser post a decision or sign-out | per-session CSRF token in a hidden field, constant-time compare on every cookie POST (Python screen and Rust UI), SameSite=Lax cookie, Bearer requests never use the cookie | `tests/sre/test_browser_login.py` (Python), `ui-rs/ns-ui/tests/live.rs` (wrong token gives 403, nothing sent), mutation of the compare in `ns-ui` fails the test | verified for both screens. The token lives in the page HTML, so script injection would defeat it. CSP forbids script |
+| T22 | Session fixation: attacker plants a session cookie before sign-in | a new random id at every sign-in, unknown ids are never accepted, login state is single use and bound to the browser cookie | `ui-rs/ns-ui/tests/live.rs` (planted cookie redirects to sign-in, replayed callback gives 401, other browser's state gives 401), Python session tests | verified. Sessions live in process memory, so they do not survive a restart. No refresh token |
 
 ## Reviewer log
 

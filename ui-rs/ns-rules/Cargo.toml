@@ -1,0 +1,10 @@
+[package]
+name = "ns-rules"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rune = { version = "0.14.2", default-features = false, features = ["std", "alloc"] }

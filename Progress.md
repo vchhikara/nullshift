@@ -1,6 +1,6 @@
 # Progress.md
 
-Updated: 2026-12-03. Milestones M1a to M5 are built and pushed. Stock IGA test (B5) and the 1M-row run stay blocked. Added after M5: one-command launcher, browser sign-in (OIDC code flow with PKCE) and JSON routes for a UI client. Open: the Rust Rune UI (`ui-rs/`, PLAN.md {#rev-rune-ui}), a service loop, lease renewal.
+Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. Stock IGA test (B5) and the 1M-row run stay blocked. Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api`, and the Rust Rune UI (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui}). Open: a service loop, lease renewal.
 
 ## Verified on 2026-12-03 (commands run from the repo root)
 
