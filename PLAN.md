@@ -40,7 +40,7 @@ tech: PostgreSQL 18.6 without root, Alembic, psycopg 3, TLA+ with TLC
   tech: tests/gov/test_model_conformance.py (the reference model is written by hand to mirror the TLA+ rules, it does not replay TLC traces)
 - [x] Show that the tests fail when a safety rule is broken on purpose {#cp-mutation}
   tech: scripts/mutation_check.py (11 of 11 breakages detected on the last run)
-- [ ] Add worker leases and fencing tokens {#cp-leases}
+- [~] Add worker leases and fencing tokens {#cp-leases}
   tech: lease table, monotonic token (ADR-0004)
   from: roadmap
 - [ ] Write the decision record for urgent access removal {#cp-revoke-adr}
@@ -69,16 +69,16 @@ files: [src/nullshift/control/release.py, src/nullshift/delivery/**, services/mo
 tech: PostgreSQL outbox, pull gateway, push publisher, separate fake IGA with its own record of effects
 - [x] Approve, reject or replace one exact batch {#rd-kernel}
   tech: src/nullshift/control/release.py (tests/gov/test_kernel.py passes)
-- [ ] Send approved batches onward from the outbox with operation IDs {#rd-publisher}
+- [~] Send approved batches onward from the outbox with operation IDs {#rd-publisher}
   tech: leases, fencing tokens (ADR-0004, ADR-0009)
   from: roadmap
-- [ ] Offer approved generations to the IGA through a pull endpoint {#rd-pull}
+- [~] Offer approved generations to the IGA through a pull endpoint {#rd-pull}
   tech: signed cursors, activation fence (ADR-0009)
   from: roadmap
-- [ ] Run a fake IGA with its own ledger and injected faults {#rd-mock-iga}
+- [~] Run a fake IGA with its own ledger and injected faults {#rd-mock-iga}
   tech: separate process and storage
   from: roadmap
-- [ ] Pass the full list of safety cases with zero unapproved effects {#rd-matrix}
+- [~] Pass the full list of safety cases with zero unapproved effects {#rd-matrix}
   tech: independent effect oracle, positive control, mutation checks
   from: roadmap
 
@@ -162,6 +162,8 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
   from: roadmap
 
 ## decisions
+
+- 2026-12-03 M1c design (ADR-0011). Publisher, reconciler and gateway have no direct write rights on batch, operation, outbox or domain pointers. They call `SECURITY DEFINER` functions (owner `ns_owner`, still under forced row security). Each function checks the fencing token in SQL. The publisher still cannot `SELECT` batch. A release view function returns the manifest only for batches with an outbox row. `ns_release` is limited to the edge held -> approved, rejected, superseded by a restrictive policy (closes a direct-publication bypass found in review). The reconciler loses its direct right to move `reconciled_generation`. New role `ns_gateway` (created by `scripts/pg/pg.sh roles`). Operation IDs are uuid5 of (tenant, target, release, action). Only an authenticated 200 receipt or a readback sets CONFIRMED. A crash after ATTEMPTED becomes UNCERTAIN at the next claim. No automatic resend after UNCERTAIN. An unexposed approval that expires leaves the domain stuck until manual recovery (revocation ADR covers this).
 
 - 2026-12-03 M1b design: canonical form is NDJSON, `candidate_digest` is the manifest digest, ingestion may seal and assessment may hold through row policies, approve needs a clean manifest. Details in `docs/adr/0010-ingestion-seal-and-canonical-form.md`. Migration 0002 is additive.
 

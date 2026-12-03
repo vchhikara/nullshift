@@ -8,7 +8,7 @@ from psycopg_pool import ConnectionPool
 from conftest import World, connect, dsn
 from nullshift.control.release import tenant_tx
 
-RUNTIME = ["ns_ingestion", "ns_assessment", "ns_release", "ns_publisher", "ns_reconciler"]
+RUNTIME = ["ns_ingestion", "ns_assessment", "ns_release", "ns_publisher", "ns_reconciler", "ns_gateway"]
 
 
 def test_no_tenant_context_sees_nothing(db: str, world: World) -> None:

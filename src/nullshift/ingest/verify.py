@@ -23,16 +23,26 @@ class TamperDetected(Exception):
 
 
 def verify_sealed(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
-                  batch_id: UUID) -> bytes:
-    """Return the canonical candidate bytes, or raise TamperDetected."""
+                  batch_id: UUID, fence: int | None = None) -> bytes:
+    """Return the canonical candidate bytes, or raise TamperDetected.
+
+    With a fencing token the manifest comes from the approved-only release view, which is the
+    only read the publisher role has. Without one the caller needs direct read rights.
+    """
     with tenant_tx(conn, tenant) as cur:
-        cur.execute(
-            "SELECT b.candidate_digest, m.manifest_text, m.manifest_digest FROM batch b"
-            " JOIN batch_manifest m ON m.batch_id = b.id WHERE b.id = %s", (batch_id,))
-        row = cur.fetchone()
-        cur.execute("SELECT seq, digest FROM batch_part WHERE batch_id = %s ORDER BY seq",
-                    (batch_id,))
-        parts = cur.fetchall()
+        if fence is not None:
+            cur.execute("SELECT ns_release_view(%s, %s) AS v", (batch_id, fence))
+            v = cur.fetchone()
+            assert v is not None
+            row, parts = v["v"], v["v"]["parts"]
+        else:
+            cur.execute(
+                "SELECT b.candidate_digest, m.manifest_text, m.manifest_digest FROM batch b"
+                " JOIN batch_manifest m ON m.batch_id = b.id WHERE b.id = %s", (batch_id,))
+            row = cur.fetchone()
+            cur.execute("SELECT seq, digest FROM batch_part WHERE batch_id = %s ORDER BY seq",
+                        (batch_id,))
+            parts = cur.fetchall()
     if row is None:
         raise TamperDetected("no manifest for batch")
     text = row["manifest_text"].encode()

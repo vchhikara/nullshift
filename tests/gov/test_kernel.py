@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from conftest import World, connect
-from nullshift.control.release import Refused, approve, reject, supersede, tenant_tx
+from nullshift.control.release import Refused, approve, reject, supersede
 
 
 def counts(world: World, tenant: uuid.UUID, batch: uuid.UUID) -> dict[str, Any]:
@@ -142,7 +142,7 @@ def test_dependent_batch_waits_for_reconciliation(db: str, world: World) -> None
         approve(c, t, b1, 0, g1, "r1")
         with pytest.raises(Refused):  # predecessor released but not reconciled
             approve(c, t, b2, 0, g2, "r1")
-    with connect("ns_reconciler", db) as c, tenant_tx(c, t) as cur:
-        cur.execute("UPDATE identity_domain SET reconciled_generation = 1 WHERE id = %s", (d,))
+    world.admin.execute("UPDATE identity_domain SET reconciled_generation = 1 WHERE id = %s",
+                        (d,))  # setup shortcut: the real reconciler is in tests/safety
     with connect("ns_release", db) as c:
         assert approve(c, t, b2, 0, g2, "r1") == 2

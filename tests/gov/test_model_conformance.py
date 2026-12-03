@@ -9,7 +9,7 @@ from hypothesis import settings
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
 
 from conftest import World, connect
-from nullshift.control.release import Refused, approve, reject, supersede, tenant_tx
+from nullshift.control.release import Refused, approve, reject, supersede
 
 BASES = [0, 0, 1]  # two batches share a base (write skew), one depends on the first release
 
@@ -63,9 +63,9 @@ def make(db: str) -> type[RuleBasedStateMachine]:
 
         @rule()
         def do_reconcile(self) -> None:
-            with tenant_tx(self.rec, self.t) as cur:
-                cur.execute("UPDATE identity_domain SET reconciled_generation = %s WHERE id = %s",
-                            (self.approved, self.d))
+            # Setup shortcut: the real reconciler is tested in tests/safety (ADR-0011).
+            self.w.admin.execute("UPDATE identity_domain SET reconciled_generation = %s"
+                                 " WHERE id = %s", (self.approved, self.d))
             self.reconciled = self.approved
 
         @invariant()

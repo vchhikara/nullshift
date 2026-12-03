@@ -9,8 +9,11 @@ import pytest
 
 from conftest import World, connect
 from hrfix import MockHr, org, row
+from igafix import MockIga
 from nullshift.artifacts import FileArtifactStore
 from nullshift.control.release import Refused, approve, tenant_tx
+from nullshift.delivery.publisher import Publisher
+from nullshift.delivery.reconciler import Reconciler
 from nullshift.ingest import errors as E
 from nullshift.ingest.canon import parse_ndjson
 from nullshift.ingest.hr_client import Limits
@@ -19,8 +22,8 @@ from nullshift.ingest.verify import TamperDetected, verify_sealed
 
 
 class Env:
-    def __init__(self, db: str, world: World, hr: MockHr, root: Path) -> None:
-        self.db, self.world, self.hr = db, world, hr
+    def __init__(self, db: str, world: World, hr: MockHr, root: Path, iga: MockIga) -> None:
+        self.db, self.world, self.hr, self.iga = db, world, hr, iga
         self.tenant = world.tenant()
         self.domain = world.domain(self.tenant)
         self.source = world.source(self.tenant, self.domain)
@@ -33,13 +36,17 @@ class Env:
             return seal(c, store or self.store, self.tenant, self.domain, self.source, "hr-1", f)
 
     def release(self, batch: uuid.UUID, digest: str) -> int:
-        """Hold, approve and mark reconciled (the reconciler arrives in M1c)."""
+        """Hold, approve, publish to the mock IGA and reconcile by readback (real components)."""
         with connect("ns_assessment", self.db) as c:
             v = hold_for_review(c, self.tenant, batch)
         with connect("ns_release", self.db) as c:
             g = approve(c, self.tenant, batch, v, digest, "rev")
-        self.world.admin.execute("UPDATE identity_domain SET reconciled_generation=%s"
-                                 " WHERE id=%s", (g, self.domain))
+        pub = Publisher(lambda: connect("ns_publisher", self.db), self.store,
+                        self.iga.client("push"), "iga-1", "env")
+        assert pub.run_once([self.tenant]).confirmed == 1
+        rec = Reconciler(lambda: connect("ns_reconciler", self.db), self.iga.client("readback"),
+                         "env-rec")
+        assert rec.run_once([self.tenant]).reconciled == 1
         return g
 
     def count(self, table: str) -> int:
@@ -48,8 +55,8 @@ class Env:
 
 
 @pytest.fixture
-def env(db: str, world: World, hr: MockHr, tmp_path: Path) -> Env:
-    return Env(db, world, hr, tmp_path / "art")
+def env(db: str, world: World, hr: MockHr, tmp_path: Path, iga: MockIga) -> Env:
+    return Env(db, world, hr, tmp_path / "art", iga)
 
 
 def test_positive_control_seal_hold_approve(env: Env) -> None:
@@ -60,14 +67,14 @@ def test_positive_control_seal_hold_approve(env: Env) -> None:
                          s.batch_id) == ("sealed", 1, s.manifest_digest)
     assert env.count("batch_part") == 3
     assert env.release(s.batch_id, s.manifest_digest) == 1
-    assert env.world.row("SELECT state FROM batch WHERE id=%s", s.batch_id) == ("approved",)
+    assert env.world.row("SELECT state FROM batch WHERE id=%s", s.batch_id) == ("reconciled",)
 
 
 def test_sealing_is_deterministic_across_tenants_and_stores(env: Env, db: str, world: World,
                                                             tmp_path: Path) -> None:
     env.hr.publish(org(8), page_size=3)
     a = env.seal()
-    other = Env(db, world, env.hr, tmp_path / "art2")
+    other = Env(db, world, env.hr, tmp_path / "art2", env.iga)
     b = other.seal()
     ma = world.row("SELECT raw_digest, canonical_digest, diff_digest FROM batch_manifest"
                    " WHERE batch_id=%s", a.batch_id)

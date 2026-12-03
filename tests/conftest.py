@@ -11,7 +11,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
-pytest_plugins = ["hrfix"]  # mock HR process fixture
+pytest_plugins = ["hrfix", "igafix"]  # mock HR and mock IGA process fixtures
 
 ROOT = Path(__file__).resolve().parent.parent
 SECRETS = Path(os.environ.get("NS_SECRETS", ROOT / "var" / "secrets"))

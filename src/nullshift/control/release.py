@@ -42,7 +42,8 @@ def _lock(cur: psycopg.Cursor[DictRow], batch_id: UUID) -> tuple[DictRow, DictRo
     domain = cur.fetchone()
     cur.execute("SELECT * FROM batch WHERE id = %s FOR UPDATE", (batch_id,))
     batch = cur.fetchone()
-    assert domain is not None and batch is not None
+    if domain is None or batch is None:  # row policy hides a batch that is not held
+        raise Refused("stale: batch is not held")
     return batch, domain
 
 
