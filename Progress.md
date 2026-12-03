@@ -214,3 +214,30 @@ Findings and limits (carry these into every claim):
 - M3 corrections 2 (sample shortfalls, new hidden seeds and freeze) and 3 (integrity recall) are still open: do them in M5.
 
 Next: 0) close the open safety gap above and add a minimal assessment producer, shadow-to-gate function and one end-to-end test over mock HR (seal, assess, screen recommend and approve, publish, ledger effect), 1) run the 24 unrun M4 mutations and the 2 retargeted ones by filter and fix survivors, 2) full `uv run pytest tests`, 3) commit and push, 4) {#assurance-scale}: as-tiers (PERF-01..04), as-restore (STO/SRE-03), as-ops (SRE-01/02/05, QA-03, SEC-03), as-real-iga (blocked B5, record evidence), 5) hidden seeds and new freeze (`scripts/freeze_hidden.py`, dated decision).
+
+
+## M5a results: decision binds the model, assessment step wired (2026-12-03, repo root)
+
+State: {#rev-bind} and {#rev-wire} are done and pushed (commit a8c2cbe). Mutation run for M4 is in progress (see Next). Keycloak test, {#assurance-scale} and M3 corrections are NOT started.
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests` (before the e2e file existed) | 324 passed, 3 skipped (Keycloak down) in 222 s |
+| `uv run pytest tests/safety/test_assessed_release.py` | 3 passed (seal, assess, recommend, approve, publish, ledger effect; no champion means no assessment; gate records result) |
+| `uv run pytest tests/gov/test_decision_binds_model.py` | 5 passed |
+| `uv run ruff check scripts tests src migrations deploy`, `uv run mypy` | clean |
+| New mutations (filter "decision trigger") | detected: no lock on the pointer, trigger dropped, champion compare removed. A fourth mutation (trigger reads the pointer without tenant filter) SURVIVED and was removed from the list: row security already limits the read to the token tenant, so the filter is defense in depth and no test can observe it |
+
+Built: migration 0007 (`decision.assessment_id`, check that an approve names one, trigger `ns_decision_bind` that locks `model_pointer FOR SHARE` and compares the assessment model, batch, version, digest, feature and policy version with the locked champion). `kernel.approve` and `auth.approve` pass the assessment id. `src/nullshift/review/assess.py` (`hold_and_assess`: holds a sealed batch, scores it with the champion, stores evidence through `ns_assessment_add`), `src/nullshift/training/gate.py` (`run_gate`: shadow compare, then `record_gate`). Tests fixtures now create assessments (`World.assessment` copies versions from the champion artifact).
+
+Limits (carry into claims):
+- The many-round race cannot see commit order. The two interleave tests (approve held open blocks promote, promote held open blocks approve) are the proof of the lock. The mutation that drops `FOR SHARE` is detected.
+- The TLA+ model has no model pointer, so it was not changed. The model binding is proven by tests only, not by model checking.
+- A direct decision insert by the superuser needs `app.tenant` set, because the trigger reads the pointer under row security.
+- `hold_and_assess` builds features from the base rows only (no earlier days), so history-based features (rare category moves) are weaker than in the twin runs. No plan records come from the HR client, so `plans` is empty. The assessment is advice. Every batch still waits for a human.
+- No production caller yet runs `hold_and_assess` or `run_gate` from a service loop. They are library calls with a test caller (the e2e test).
+
+Next:
+1. Collect the M4 mutation results. Two background streams were started: `/tmp/scratch` (13 source mutations) and `res_sql.txt` (13 SQL mutations). Each ends with `DONE`. If the files are gone, rerun with `runmut.sh` logic: `NS_MUT_PATHS="tests/opsml tests/sre tests/sec tests/gov" uv run python -u scripts/mutation_check.py "<name>"`. Fix survivors by improving tests. Record the result here.
+2. Start Keycloak (command above in this file) and run `uv run pytest tests/sec/test_keycloak.py` once.
+3. {#assurance-scale}: as-tiers (PERF-01..04), as-restore, as-ops, as-real-iga. 4. M3 corrections (more hidden seeds, new freeze, integrity recall).
