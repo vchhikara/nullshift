@@ -8,7 +8,11 @@ Rules:
   The key stays in the process. Category values (department, title) are shown as they are.
 - Lists are paginated (`PAGE` rows). Pages are accessible by structure: lang, landmarks, one h1,
   captions, header scopes, labels, real buttons, no positive tabindex.
-Limit: no browser login flow. Callers send `Authorization: Bearer <access token>`.
+- Two ways in. `Authorization: Bearer <access token>` (scripts, the Rust UI, `/api`). Or a browser
+  session from the OIDC code flow with PKCE (`session.py`). Both end in the same verified Principal.
+  A request that carries a Bearer header never uses the cookie. A cookie request needs the CSRF token.
+- `/api/*` is JSON, Bearer only, same checks and same refusals as the pages.
+Limits: sessions live in the process. No refresh token: when the access token ends, the person signs in again.
 """
 from __future__ import annotations
 
@@ -21,40 +25,75 @@ from urllib.parse import parse_qs
 from uuid import UUID
 
 import psycopg
-from fastapi import FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from nullshift.auth import release as authz
 from nullshift.auth.tokens import Principal, TokenVerifier, Unauthenticated
 from nullshift.control.release import Refused, tenant_tx
+from nullshift.review.session import LOGIN_COOKIE, SESSION_COOKIE, Session, Sessions
 
 PAGE = 25
 Conn = Callable[[], psycopg.Connection[Any]]
 
 
-def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes) -> FastAPI:
+CSS = ("a.skip{position:absolute;left:-999px}a.skip:focus{position:static}"
+       "body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:0 auto;padding:1rem;color:#1b1f23}"
+       "header{display:flex;gap:1rem;align-items:center;border-bottom:1px solid #d0d7de;padding-bottom:.5rem}"
+       "header form{margin:0 0 0 auto}table{border-collapse:collapse;width:100%;margin:.5rem 0 1rem}"
+       "caption{text-align:left;font-weight:600;padding:.25rem 0}th,td{border:1px solid #d0d7de;"
+       "padding:.3rem .5rem;text-align:left}thead th{background:#f3f4f6}code{word-break:break-all}"
+       "button{font:inherit;padding:.4rem .9rem;margin:.25rem .5rem .25rem 0;cursor:pointer}"
+       "a{color:#0b5cad}a:focus-visible,button:focus-visible{outline:3px solid #0b5cad;outline-offset:2px}"
+       "form[action$=approve] button{background:#1a7f37;color:#fff;border:1px solid #1a7f37}"
+       "form[action$=reject] button{background:#fff;color:#a40e26;border:1px solid #a40e26}")
+CSP = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+
+
+def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
+               login: Sessions | None = None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
-    def who(authorization: str | None) -> Principal:
-        if not authorization or not authorization.lower().startswith("bearer "):
+    @app.middleware("http")
+    async def headers(request: Request, call_next: Callable[[Request], Any]) -> Response:
+        r: Response = await call_next(request)
+        r.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                          "Referrer-Policy": "no-referrer", "Content-Security-Policy": CSP,
+                          "X-Frame-Options": "DENY"})
+        return r
+
+    def who(request: Request, bearer_only: bool = False) -> tuple[Principal, Session | None]:
+        authorization = request.headers.get("authorization")
+        sess: Session | None = None
+        if authorization:  # a Bearer header means the cookie is never read
+            if not authorization.lower().startswith("bearer "):
+                raise HTTPException(401, "bearer token required")
+            try:
+                p = verifier.verify(authorization[7:].strip())
+            except Unauthenticated as e:
+                raise HTTPException(401, "invalid token") from e
+        elif login and not bearer_only and (sess := login.get(request.cookies.get(SESSION_COOKIE))):
+            p = sess.principal
+        elif login and not bearer_only and "text/html" in request.headers.get("accept", ""):
+            raise HTTPException(303, "sign in", headers={"Location": "/login"})
+        else:
             raise HTTPException(401, "bearer token required")
-        try:
-            p = verifier.verify(authorization[7:].strip())
-        except Unauthenticated as e:
-            raise HTTPException(401, "invalid token") from e
         if not p.roles & {"reviewer", "approver"}:
             raise HTTPException(403, "reviewer or approver role required")
-        return p
+        return p, sess
 
     def ps(p: Principal, ident: str) -> str:
         return "emp-" + hmac.new(pepper, f"{p.tenant}|{ident}".encode(), hashlib.sha256).hexdigest()[:8]
 
-    def page(title: str, body: str, status: int = 200) -> HTMLResponse:
+    def page(title: str, body: str, status: int = 200, sess: Session | None = None) -> HTMLResponse:
+        out = (f'<form method="post" action="/logout"><input type="hidden" name="csrf" value="{sess.csrf}">'
+               f'<button type="submit" aria-label="Sign out {escape(sess.principal.name)}">Sign out</button>'
+               f"</form>") if sess else ""
         html = (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
                 f'<meta name="viewport" content="width=device-width, initial-scale=1">'
-                f"<title>{escape(title)} - NullShift review</title></head><body>"
-                f'<a href="#main">Skip to main content</a>'
-                f'<header><nav aria-label="Primary"><a href="/batches">Held batches</a></nav></header>'
+                f"<title>{escape(title)} - NullShift review</title><style>{CSS}</style></head><body>"
+                f'<a class="skip" href="#main">Skip to main content</a>'
+                f'<header><nav aria-label="Primary"><a href="/batches">Held batches</a></nav>{out}</header>'
                 f'<main id="main"><h1>{escape(title)}</h1>{body}</main></body></html>')
         return HTMLResponse(html, status_code=status)
 
@@ -64,10 +103,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes) -> FastAPI
         nxt = f' <a href="{path}?page={n + 1}{extra}">Next page</a>' if n < pages else ""
         return f'<nav aria-label="Pages"><p>{prev}Page {n} of {pages}{nxt}</p></nav>'
 
-    @app.get("/batches", response_class=HTMLResponse)
-    def batches(page_no: int = Query(1, alias="page"), authorization: str | None = Header(default=None)) -> HTMLResponse:
-        p = who(authorization)
-        n = max(1, page_no)
+    def held(p: Principal, n: int) -> tuple[list[dict[str, Any]], int]:
         with connect() as conn, tenant_tx(conn, p.tenant) as cur:
             cur.execute("SELECT count(*) AS n FROM batch WHERE state = 'held' AND domain_id = ANY(%s)",
                         (list(p.domains),))
@@ -77,27 +113,9 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes) -> FastAPI
                         "WHERE b.state = 'held' AND b.domain_id = ANY(%s) "
                         "ORDER BY b.created_at, b.id LIMIT %s OFFSET %s",
                         (list(p.domains), PAGE, (n - 1) * PAGE))
-            rows = cur.fetchall()
-        body = "".join(
-            f'<tr><th scope="row"><a href="/batches/{r["id"]}">{str(r["id"])[:8]}</a></th>'
-            f'<td>{r["version"]}</td><td>{escape(str(r["created_at"])[:19])}</td>'
-            f'<td>{r["row_count"]}</td><td>{r["blocking_violations"]}</td></tr>' for r in rows)
-        return page("Held batches", f'<table><caption>Batches waiting for a decision</caption><thead><tr>'
-                    f'<th scope="col">Batch</th><th scope="col">Version</th><th scope="col">Sealed</th>'
-                    f'<th scope="col">Rows</th><th scope="col">Blocking violations</th></tr></thead>'
-                    f"<tbody>{body}</tbody></table>" + nav("/batches", n, total))
+            return cur.fetchall(), total
 
-    def table(caption: str, head: list[str], rows: list[list[str]]) -> str:
-        h = "".join(f'<th scope="col">{escape(c)}</th>' for c in head)
-        b = "".join("<tr>" + f'<th scope="row">{r[0]}</th>' + "".join(f"<td>{c}</td>" for c in r[1:])
-                    + "</tr>" for r in rows)
-        return f"<table><caption>{escape(caption)}</caption><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table>"
-
-    @app.get("/batches/{batch_id}", response_class=HTMLResponse)
-    def detail(batch_id: UUID, page_no: int = Query(1, alias="page"),
-               authorization: str | None = Header(default=None)) -> HTMLResponse:
-        p = who(authorization)
-        n = max(1, page_no)
+    def load(p: Principal, batch_id: UUID) -> tuple[dict[str, Any], dict[str, Any] | None, list[Any]]:
         with connect() as conn, tenant_tx(conn, p.tenant) as cur:
             cur.execute("SELECT * FROM batch WHERE id = %s AND domain_id = ANY(%s)",
                         (batch_id, list(p.domains)))
@@ -108,23 +126,11 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes) -> FastAPI
                         "ORDER BY id DESC LIMIT 1", (batch_id,))
             a = cur.fetchone()
             cur.execute("SELECT ns_batch_history(%s) AS h", (batch_id,))
-            hist = cur.fetchone()["h"]  # type: ignore[index]
-        s = [(f"<section aria-labelledby='s1'><h2 id='s1'>Summary</h2><p>State {escape(b['state'])}, "
-              f"version {b['version']}, digest <code>{b['candidate_digest']}</code>.</p></section>")]
-        if a is None:
-            s.append("<p>No assessment exists for this batch. A decision is not possible.</p>")
-        else:
-            ev = a["evidence"]
-            s.append(_evidence(ev, p, n, ps, table, nav, batch_id))
-            s.append(_forms(b, a["id"], p))
-        s.append("<section aria-labelledby='s9'><h2 id='s9'>History</h2>" + table(
-            "Decisions and audit entries", ["When", "Who", "Event"],
-            [[escape(str(h["at"])[:19]), escape(h["actor"]), escape(h["event"])] for h in hist]) + "</section>")
-        return page(f"Batch {str(batch_id)[:8]}", "".join(s))
+            return b, a, cur.fetchone()["h"]  # type: ignore[index]
 
-    async def decide(request: Request, batch_id: UUID, action: str, version: int,
-                     digest: str, assessment: int, authorization: str | None) -> HTMLResponse:
-        p = who(authorization)
+    def decide(p: Principal, batch_id: UUID, action: str, version: int, digest: str,
+               assessment: int) -> str | None:
+        """Run one decision through the authorized release calls. Return the refusal text or None."""
         try:
             with connect() as conn:
                 if action == "recommend":
@@ -136,36 +142,184 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes) -> FastAPI
                 else:
                     raise HTTPException(400, "unknown action")
         except Refused as e:  # Forbidden is a Refused. State is unchanged.
-            return page("Decision refused", f"<p>{escape(str(e))}. Nothing changed. "
-                        f'<a href="/batches/{batch_id}">Open the batch again</a>.</p>', 409)
-        return page("Decision recorded", f'<p>{escape(action)} recorded for version {version}. '
-                    f'<a href="/batches">Back to the list</a>.</p>')
+            return str(e)
+        return None
+
+    # ---- sign in and out -------------------------------------------------------------------
+    if login:
+        secure = login.cfg.redirect_uri.startswith("https://")
+
+        def cookie(r: Response, name: str, value: str, age: int) -> None:
+            r.set_cookie(name, value, max_age=age, httponly=True, samesite="lax", secure=secure, path="/")
+
+        @app.get("/login")
+        def sign_in() -> Response:
+            url, ck = login.begin()
+            r = RedirectResponse(url, 303)
+            cookie(r, LOGIN_COOKIE, ck, 300)
+            return r
+
+        @app.get("/auth/callback", response_class=HTMLResponse)
+        def callback(request: Request, code: str = "", state: str = "") -> Response:
+            try:
+                if not code or not state:
+                    raise ValueError("the provider sent no code")
+                sid, _ = login.finish(request.cookies.get(LOGIN_COOKIE), state, code)
+            except ValueError as e:
+                bad = page("Sign in failed", f"<p>{escape(str(e))}. <a href=\"/login\">Try again</a>.</p>", 401)
+                bad.delete_cookie(LOGIN_COOKIE, path="/")
+                return bad
+            r = RedirectResponse("/batches", 303)
+            r.delete_cookie(LOGIN_COOKIE, path="/")
+            cookie(r, SESSION_COOKIE, sid, 900)
+            return r
+
+        @app.post("/logout")
+        async def sign_out(request: Request) -> Response:
+            ck = request.cookies.get(SESSION_COOKIE)
+            s = login.get(ck)
+            if s is None:
+                return RedirectResponse("/login", 303)
+            form = parse_qs((await request.body()).decode())
+            if not hmac.compare_digest(form.get("csrf", [""])[0], s.csrf):
+                raise HTTPException(403, "csrf token missing or wrong")
+            login.drop(ck)
+            r = RedirectResponse(login.cfg.logout_url, 303)
+            r.delete_cookie(SESSION_COOKIE, path="/")
+            return r
+
+        @app.get("/signed-out", response_class=HTMLResponse)
+        def signed_out() -> HTMLResponse:
+            return page("Signed out", '<p>You are signed out. <a href="/login">Sign in again</a>.</p>')
+
+    # ---- pages -----------------------------------------------------------------------------
+    @app.get("/", response_class=HTMLResponse)
+    def home() -> Response:
+        return RedirectResponse("/batches", 303)
+
+    @app.get("/batches", response_class=HTMLResponse)
+    def batches(request: Request, page_no: int = Query(1, alias="page")) -> HTMLResponse:
+        p, sess = who(request)
+        n = max(1, page_no)
+        rows, total = held(p, n)
+        body = "".join(
+            f'<tr><th scope="row"><a href="/batches/{r["id"]}">{str(r["id"])[:8]}</a></th>'
+            f'<td>{r["version"]}</td><td>{escape(str(r["created_at"])[:19])}</td>'
+            f'<td>{r["row_count"]}</td><td>{r["blocking_violations"]}</td></tr>' for r in rows)
+        return page("Held batches", f'<table><caption>Batches waiting for a decision</caption><thead><tr>'
+                    f'<th scope="col">Batch</th><th scope="col">Version</th><th scope="col">Sealed</th>'
+                    f'<th scope="col">Rows</th><th scope="col">Blocking violations</th></tr></thead>'
+                    f"<tbody>{body}</tbody></table>" + nav("/batches", n, total), sess=sess)
+
+    def table(caption: str, head: list[str], rows: list[list[str]]) -> str:
+        h = "".join(f'<th scope="col">{escape(c)}</th>' for c in head)
+        b = "".join("<tr>" + f'<th scope="row">{r[0]}</th>' + "".join(f"<td>{c}</td>" for c in r[1:])
+                    + "</tr>" for r in rows)
+        return f"<table><caption>{escape(caption)}</caption><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table>"
+
+    @app.get("/batches/{batch_id}", response_class=HTMLResponse)
+    def detail(request: Request, batch_id: UUID, page_no: int = Query(1, alias="page")) -> HTMLResponse:
+        p, sess = who(request)
+        n = max(1, page_no)
+        b, a, hist = load(p, batch_id)
+        s = [(f"<section aria-labelledby='s1'><h2 id='s1'>Summary</h2><p>State {escape(b['state'])}, "
+              f"version {b['version']}, digest <code>{b['candidate_digest']}</code>."
+              f"{' <a href=#s8>Go to the decision</a>.' if a else ''}</p></section>")]
+        if a is None:
+            s.append("<p>No assessment exists for this batch. A decision is not possible.</p>")
+        else:
+            s.append(_evidence(a["evidence"], p, n, ps, table, nav, batch_id))
+            s.append(_forms(b, a["id"], p, sess.csrf if sess else None))
+        s.append("<section aria-labelledby='s9'><h2 id='s9'>History</h2>" + table(
+            "Decisions and audit entries", ["When", "Who", "Event"],
+            [[escape(str(h["at"])[:19]), escape(h["actor"]), escape(h["event"])] for h in hist]) + "</section>")
+        return page(f"Batch {str(batch_id)[:8]}", "".join(s), sess=sess)
 
     @app.post("/batches/{batch_id}/{action}", response_class=HTMLResponse)
-    async def post(request: Request, batch_id: UUID, action: str,
-                   authorization: str | None = Header(default=None)) -> HTMLResponse:
+    async def post(request: Request, batch_id: UUID, action: str) -> HTMLResponse:
+        p, sess = who(request)
         # Plain form body, parsed here: no multipart dependency is needed.
         form = parse_qs((await request.body()).decode(), strict_parsing=False)
+        if sess is not None and not hmac.compare_digest(form.get("csrf", [""])[0], sess.csrf):
+            raise HTTPException(403, "csrf token missing or wrong")
         try:
             version, digest = int(form["version"][0]), form["digest"][0]
             assessment = int(form.get("assessment", ["0"])[0])
         except (KeyError, ValueError, IndexError) as e:
             raise HTTPException(400, "version, digest and assessment are required") from e
-        return await decide(request, batch_id, action, version, digest, assessment, authorization)
+        if (why := decide(p, batch_id, action, version, digest, assessment)) is not None:
+            return page("Decision refused", f"<p>{escape(why)}. Nothing changed. "
+                        f'<a href="/batches/{batch_id}">Open the batch again</a>.</p>', 409, sess)
+        return page("Decision recorded", f'<p>{escape(action)} recorded for version {version}. '
+                    f'<a href="/batches">Back to the list</a>.</p>', sess=sess)
+
+    # ---- JSON for the Rust UI (Bearer only, same checks) ---------------------------------------
+    @app.get("/api/batches")
+    def api_list(request: Request, page_no: int = Query(1, alias="page")) -> JSONResponse:
+        p, _ = who(request, bearer_only=True)
+        n = max(1, page_no)
+        rows, total = held(p, n)
+        return JSONResponse({"page": n, "pages": max(1, -(-total // PAGE)), "total": total, "rows": [
+            {"id": str(r["id"]), "version": r["version"], "sealed": str(r["created_at"])[:19],
+             "rows": r["row_count"], "blocking": r["blocking_violations"]} for r in rows]})
+
+    @app.get("/api/batches/{batch_id}")
+    def api_detail(request: Request, batch_id: UUID, page_no: int = Query(1, alias="page")) -> JSONResponse:
+        p, _ = who(request, bearer_only=True)
+        n = max(1, page_no)
+        b, a, hist = load(p, batch_id)
+        lo = (n - 1) * PAGE
+        out: dict[str, Any] = {
+            "id": str(b["id"]), "state": b["state"], "version": b["version"],
+            "digest": b["candidate_digest"], "page": n, "assessment": None, "actions": [],
+            "history": [{"at": str(h["at"])[:19], "actor": h["actor"], "event": h["event"]} for h in hist]}
+        if a is not None:
+            ev = a["evidence"]
+            effects, ch = ev["impact"].get("effects", []), ev["changes"]
+            out["assessment"] = {
+                "id": a["id"], "score": ev["score"], "threshold": ev["threshold"], "budget": ev["budget"],
+                "observed": [{"measure": k, "observed": ev["features"].get(k, 0), "median": v["median"],
+                              "p95": v["p95"]} for k, v in ev["expected"].items()],
+                "reasons": ev["reasons"], "uncertainty": ev["uncertainty"],
+                "impact": {"effects_total": len(effects),
+                           "privileged_grants": len(ev["impact"].get("privileged_grants", [])),
+                           "role_changes": len(ev["impact"].get("role_changes", [])),
+                           "effects": [{"identity": ps(p, i), "action": x} for i, x in effects[lo:lo + PAGE]]},
+                "plans": ev["authorization"]["plans"],
+                "changes_total": len(ch),
+                "changes": [{"identity": ps(p, c["id"]), "fields": c["fields"]} for c in ch[lo:lo + PAGE]]}
+            if b["state"] == "held":
+                out["actions"] = [x for x, roles in _ACTIONS if p.roles & roles]
+        return JSONResponse(out)
+
+    @app.post("/api/batches/{batch_id}/{action}")
+    async def api_decide(request: Request, batch_id: UUID, action: str) -> JSONResponse:
+        p, _ = who(request, bearer_only=True)
+        try:
+            j = await request.json()
+            version, digest, assessment = int(j["version"]), str(j["digest"]), int(j.get("assessment", 0))
+        except (KeyError, ValueError, TypeError) as e:
+            raise HTTPException(400, "version, digest and assessment are required") from e
+        if (why := decide(p, batch_id, action, version, digest, assessment)) is not None:
+            return JSONResponse({"ok": False, "error": why}, status_code=409)
+        return JSONResponse({"ok": True, "action": action, "version": version})
 
     return app
 
 
-def _forms(b: dict[str, Any], assessment: int, p: Principal) -> str:
-    hidden = (f'<input type="hidden" name="version" value="{b["version"]}">'
+_ACTIONS = (("recommend", {"reviewer"}), ("approve", {"approver"}), ("reject", {"reviewer", "approver"}))
+
+
+def _forms(b: dict[str, Any], assessment: int, p: Principal, csrf: str | None = None) -> str:
+    hidden = ((f'<input type="hidden" name="csrf" value="{csrf}">' if csrf else "")
+              + f'<input type="hidden" name="version" value="{b["version"]}">'
               f'<input type="hidden" name="digest" value="{b["candidate_digest"]}">'
               f'<input type="hidden" name="assessment" value="{assessment}">')
     if b["state"] != "held":
         return "<p>This batch is no longer held. No decision is possible.</p>"
     out = [("<section aria-labelledby='s8'><h2 id='s8'>Decision</h2>"
             "<p>A decision applies to exactly this version, digest and assessment.</p>")]
-    for action, roles in (("recommend", {"reviewer"}), ("approve", {"approver"}),
-                          ("reject", {"reviewer", "approver"})):
+    for action, roles in _ACTIONS:
         if p.roles & roles:
             out.append(f'<form method="post" action="/batches/{b["id"]}/{action}">{hidden}'
                        f'<button type="submit">{action.capitalize()} this batch</button></form>')

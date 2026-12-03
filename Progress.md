@@ -1,6 +1,6 @@
 # Progress.md
 
-Updated: 2026-12-03. Owner wrote START. Milestones M1a, M1b and M1c are done. Next: identity-security (OIDC), then M2 twin, M3 detection, M4 review, M5 scale.
+Updated: 2026-12-03. Milestones M1a to M5 are built and pushed. Stock IGA test (B5) and the 1M-row run stay blocked. Added after M5: one-command launcher, browser sign-in (OIDC code flow with PKCE) and JSON routes for a UI client. Open: the Rust Rune UI (`ui-rs/`, PLAN.md {#rev-rune-ui}), a service loop, lease renewal.
 
 ## Verified on 2026-12-03 (commands run from the repo root)
 
@@ -297,3 +297,25 @@ Limits and skipped checks (carry into claims):
 - Shared checkout: explicit `git add` paths used.
 
 Next: a service loop (assess after promotion, publisher lease renewal, logging calls in the stages), an idle-host rerun of 1M, sparse delta and three-tenant runs, the owner's midPoint decision (B5).
+
+
+## Launcher and browser sign-in (2026-12-03, work after M5)
+
+State: Job 1 (launcher) and Job 2 (browser sign-in) are done. Job 3 (Rust Rune UI) is NOT started. It is the next work period's task (brief in the hand-over below).
+
+| Command | Result |
+|---|---|
+| `scripts/dev.sh start` then `status` | database, Keycloak and review app all up. `/login` sent a real browser to the Keycloak page |
+| `uv run pytest tests` (full) | 360 passed, 1 skipped, 1 failed (my new CSRF test counted audit rows of all tenants). I scoped it to one tenant. `tests/sre` rerun: 37 passed. The full suite was not rerun after that one-line test fix |
+| `uv run pytest tests/sre/test_browser_keycloak.py` | 1 passed against real Keycloak (real PKCE code flow, real token, logout, code reuse refused) |
+| `uv run ruff check scripts tests src migrations deploy benchmarks`, `uv run mypy` | clean |
+| `detect-secrets scan` on new files | no findings |
+
+Built: `src/nullshift/review/session.py` (PKCE, signed cookies, session table), `src/nullshift/review/app.py` (cookie or Bearer, CSRF on cookie POST, security headers, style, `/api/batches`, `/api/batches/{id}`, `POST /api/batches/{id}/{action}` Bearer only), `src/nullshift/review/__main__.py`, `scripts/dev.sh`, `scripts/dev_seed.py`, `runbooks/review-launch.md`, client `nullshift-ui` in `deploy/oidc/setup_realm.py` (redirect URIs for 8400 `/auth/callback` and 8500 `/callback`). Decisions are in PLAN.md (dated 2026-12-03).
+
+Limits (carry into claims):
+- Sessions live in process memory. A restart signs everyone out. No refresh token. Dev-mode Keycloak: HTTP, no TLS.
+- The Keycloak tests rebuild the realm, so run `scripts/dev.sh start` again after them.
+- I could not read the generated Keycloak password (permission rule), so I did not sign in to the real Keycloak page by hand. The screens were checked on a throwaway copy with a fake provider (`docs/evidence/review-ui-look.md`). No human study, no WCAG audit.
+- The threat model file has no new row for the browser session (T13 text still applies). Add rows for CSRF and fixation in the next pass.
+

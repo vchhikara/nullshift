@@ -84,7 +84,7 @@ tech: PostgreSQL outbox, pull gateway, push publisher, separate fake IGA with it
 ## Keep tenants and people apart {#identity-security}
 needs: [control-plane]
 links: [release-delivery, assurance-scale]
-files: [src/nullshift/auth/**, deploy/oidc/**, tests/sec/**, docs/threat-model/**]
+files: [src/nullshift/auth/**, src/nullshift/review/session.py, deploy/oidc/**, tests/sec/**, docs/threat-model/**]
 tech: OIDC (Keycloak candidate), row-level security, SBOM
 - [x] Give each process its own database login with only the rights it needs {#sec-roles}
   tech: scripts/pg/pg.sh (roles), GRANT lines in migrations/versions/0001_control_plane.py, tests/sto/test_isolation.py
@@ -101,6 +101,8 @@ tech: OIDC (Keycloak candidate), row-level security, SBOM
 - [x] Lock dependencies, record licenses, scan for known flaws {#sec-supply}
   tech: docs/evidence/supply/ (uv lock check, pip-audit 2.10.1: no known flaws in 44 pinned packages, CycloneDX SBOM, licenses; LGPL psycopg noted)
   from: roadmap
+- [x] Let reviewers sign in with a browser login {#sec-browser-login}
+  tech: OIDC authorization code flow with PKCE against local Keycloak, signed HttpOnly session cookie, CSRF token on decision forms. Files src/nullshift/review/session.py, app.py, deploy/oidc/setup_realm.py. Tests: tests/sre/test_browser_login.py (16 passed: expired, wrong audience, wrong issuer, no tenant, forged key, missing role, state, replay, CSRF, fixation, logout, session expiry, Bearer wins, /api) and tests/sre/test_browser_keycloak.py (1 passed against real Keycloak). Look: docs/evidence/review-ui-look.md. Limits: sessions in process memory, no refresh token, dev-mode HTTP
 
 ## Make a fake company to test with {#twin}
 needs: [ingestion]
@@ -147,7 +149,7 @@ tech: SciPy, statsmodels, scikit-learn
 ## Let people review and let the system learn safely {#review-adapt}
 needs: [detection, release-delivery]
 links: [identity-security]
-files: [src/nullshift/review/**, src/nullshift/training/**, src/nullshift/auth/models.py, migrations/versions/0006_review_adapt.py, migrations/versions/0007_decision_binds_model.py, tests/opsml/**, tests/sre/**, tests/gov/test_decision_binds_model.py, tests/safety/test_assessed_release.py]
+files: [scripts/dev.sh, scripts/dev_seed.py, runbooks/review-launch.md, ui-rs/**, src/nullshift/review/**, src/nullshift/training/**, src/nullshift/auth/models.py, migrations/versions/0006_review_adapt.py, migrations/versions/0007_decision_binds_model.py, tests/opsml/**, tests/sre/**, tests/gov/test_decision_binds_model.py, tests/safety/test_assessed_release.py]
 tech: server-rendered UI (HTMX candidate), isolated training login
 - [x] Show reviewers the evidence and take an exact-payload decision {#rev-ui}
   tech: src/nullshift/review/{app,evidence}.py, tests/sre/test_review_ui.py (12 passed on real PostgreSQL: token and scope, pagination, redaction, stale refusal, role buttons, structural accessibility checks, synthetic 5-request review script). No browser login flow, not a WCAG audit, no human study
@@ -164,6 +166,10 @@ tech: server-rendered UI (HTMX candidate), isolated training login
   tech: src/nullshift/review/assess.py (hold_and_assess, assess for a re-run after a promotion), src/nullshift/training/gate.py (run_gate), tests/safety/test_assessed_release.py (4 passed: stale assessment after promotion then a new one approves, seal, assess, recommend, approve, publish, ledger effect over separate mock HR and IGA processes)
 - [x] Re-score every held batch of a tenant after a promotion or rollback {#rev-reassess}
   tech: src/nullshift/review/assess.py (reassess_held), tests/safety/test_assessed_release.py (2 new tests, 6 passed: promotion and rollback re-score held batches only, a failing batch is reported and stays held). Still no service loop calls it
+- [x] Start the database, login provider and review screen with one command {#rev-launch}
+  tech: scripts/dev.sh (start, stop, status; ran start, all three services answered), src/nullshift/review/__main__.py, scripts/dev_seed.py (30 demo batches), runbooks/review-launch.md
+- [ ] Offer a Rust desktop-style UI that scripts its row rules in Rune {#rev-rune-ui}
+  tech: ui-rs/ (Cargo workspace), crate rune, client of the review JSON API, ADR 0014
 
 ## Prove it holds up under load and failure {#assurance-scale}
 needs: [release-delivery, review-adapt]
@@ -184,6 +190,8 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
   from: roadmap
 
 ## decisions
+
+- 2026-12-03 browser login and launcher (owner request, before code). (1) Login: authorization code flow with PKCE (S256) against the local Keycloak, public client `nullshift-ui`, exact redirect URI. The review app exchanges the code, verifies the access token with the existing `TokenVerifier` (issuer, audience, expiry, signature, RS256), and builds the `Principal` from that token only. Tenant, domains and roles never come from a form, cookie or query. (2) Session: server-side table in the process (random 256-bit id, HMAC-signed cookie, HttpOnly, SameSite=Lax, Path=/, lifetime the smaller of 15 min and the token expiry). A new id is minted at every login, so a cookie planted before login is never accepted (fixation). Logout deletes the row, clears the cookie and ends the Keycloak session. A restart ends all sessions. (3) CSRF: a per-session token in a hidden field, compared in constant time on every cookie-authenticated POST. A request with an `Authorization: Bearer` header skips it (no ambient credential). The bearer path stays unchanged. (4) The UI gets no release right: decisions still call `nullshift.auth.release`. (5) Launcher `scripts/dev.sh` refuses root, writes secrets only under `var/secrets` (0600), seeds a fixed dev tenant and fixture batches into a database `nullshift_dev` through the owner login, and listens on 127.0.0.1 only. The seed writes fixture rows with the superuser, as the test fixtures do. It is a demo, not a release path. (6) The Rust Rune UI needs a machine-readable API, so the review app gets read-only JSON routes under `/api` plus a JSON decision route (same checks, same bearer path).
 
 - 2026-12-03 M5 design, addendum (written after the runs, to match the record). (1) The M5 decision says the limits stay at their defaults. The HR client timeout was set to 60 s (default 5 s) so a 5,000-row page does not time out. Size limits stayed at the defaults. (2) The memory guard is MemAvailable under 1.5 GiB (the decision says 1 GiB) and an RSS sum of 8 GiB. It protects other stream on this shared host. It is stricter than section 9, so a stop can happen before the section 9 condition. (3) The tiers ran more than once while the instrumentation changed. The README lists the repeats and claims no percentile. (4) A `--drill` option times backup and restore of the same run, as the RPO and RTO measurement promised in the decision.
 
