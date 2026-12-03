@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from nullshift.ingest.integrity import Rules, check
-from nullshift.twin import faults, freeze
+from nullshift.twin import freeze
 from nullshift.twin.config import SPLITS, calendar, make, split_of
 from nullshift.twin.scenario import Refused, run_digest, simulate, write_run
 
@@ -49,8 +49,12 @@ def test_headcount_changes_and_weekends_are_quiet(run1001):
     wk = [len(d.changes) for d, _ in run1001[:364] if calendar(d.day)["off"]]
     bd = [len(d.changes) for d, _ in run1001[:364] if not calendar(d.day)["off"]]
     assert np.mean(wk) < 0.3 * np.mean(bd)
-    me = [len(d.changes) for d, _ in run1001[:364] if calendar(d.day)["month_end"]]
-    assert np.mean(me) > 1.5 * np.mean(bd)
+    def leavers(d):
+        return sum(1 for r in d.changes.values() if r and r["status"] == "terminated")
+    me = [leavers(d) for d, _ in run1001[:364] if calendar(d.day)["month_end"]]
+    other = [leavers(d) for d, _ in run1001[:364] if not calendar(d.day)["off"]
+             and not calendar(d.day)["month_end"]]
+    assert np.mean(me) > 1.5 * np.mean(other)  # payroll cycle
 
 
 def test_splits_cover_730_days_without_gap():
@@ -88,17 +92,86 @@ def test_fault_persists_until_repair_and_truth_is_unchanged():
     assert checked >= 3 and kept_n >= 0.8 * tot > 0  # still wrong the next day
 
 
-def test_every_fault_family_and_legit_kind_appears_over_dev_seeds():
-    c = collections.Counter()
+def _window_counts():
+    c, normal, prof = collections.Counter(), 0, collections.defaultdict(list)
     for s in (1001, 1002, 1003, 1004, 1005):
-        for _, labs in simulate(make(s)):
+        for d, labs in simulate(make(s)):
+            if d.day < SPLITS["test"][0]:
+                continue
+            normal += not any(lab.cls in ("fault", "legit") for lab in labs)
             for lab in labs:
                 c[(lab.cls, lab.kind)] += 1
+                if "profile" in lab.extra:
+                    prof[lab.kind].append(lab.extra["profile"])
+    return c, normal, prof
+
+
+@pytest.fixture(scope="module")
+def window():
+    return _window_counts()
+
+
+def test_test_window_has_enough_cases_on_dev_seeds(window):
+    c, normal, _ = window
     for fam in ("bulk_designation", "correlated_org", "privileged_exposure", "mass_status",
                 "graph_corruption", "gradual", "integrity", "mapping_change"):
         assert c[("fault", fam)] >= 25, (fam, c[("fault", fam)])
+    assert sum(v for (cl, k), v in c.items() if cl == "fault") >= 200
+    assert normal / 5 * 7 >= 500, normal  # projected to 7 hidden seeds
     for k in ("reorg", "title_revision", "promotion_burst", "relocation", "acquisition"):
         assert c[("legit", k)] >= 3, (k, c[("legit", k)])
+
+
+PAIRS = (("reorg", "correlated_org"), ("promotion_burst", "bulk_designation"),
+         ("promotion_burst", "privileged_exposure"), ("title_revision", "mapping_change"))
+
+
+def test_matched_pairs_have_the_same_observable_shape(window):
+    """Same changed fields, title family equal to department family, role policy kept."""
+    _, _, prof = window
+    for legit, fault in PAIRS:
+        for kind in (legit, fault):
+            assert prof[kind], kind
+            assert all(p["policy_ok"] for p in prof[kind]), kind
+            share = [p["family_match"] for p in prof[kind] if p["family_match"] is not None]
+            assert sum(share) / len(share) >= 0.97, (kind, sum(share) / len(share))
+        fl = {f for p in prof[legit] for f in p["fields"]}
+        ff = {f for p in prof[fault] for f in p["fields"]}
+        assert ff <= fl | {"manager_id"} and fl <= ff | {"department", "privileged", "manager_id"}, \
+            (legit, fault, fl, ff)
+    assert {f for p in prof["mapping_change"] for f in p["fields"]} == {"title"}
+    assert {f for p in prof["title_revision"] for f in p["fields"]} == {"title"}
+
+
+def test_legit_changes_keep_the_truth_graph_valid_on_every_seed():
+    from nullshift.twin.config import SPLITS as _S  # noqa: F401
+    from nullshift.twin.org import Org
+    from nullshift.twin.scenario import streams
+    for seed in (1001, 1002, 1003, 1004, 1005):
+        cfg = make(seed, population=500)
+        s = streams(seed)
+        org = Org(cfg, s[0], s[1], s[2])
+        rng = np.random.default_rng(seed)
+        for day in range(60):
+            org.step(day)
+        for n, kind in enumerate(("reorg", "title_revision", "promotion_burst", "relocation",
+                                  "acquisition") * 3):
+            org.legit(kind, rng, 100 + n)
+            org.step(100 + n)
+            assert [v for v in check(org.rows, Rules()) if v["blocking"]] == [], (seed, kind)
+            for i, r in org.rows.items():
+                if r["status"] == "active" and r["manager_id"]:
+                    assert org.latent[r["manager_id"]]["grade"] > org.latent[i]["grade"], (kind, i)
+                    assert org.rows[r["manager_id"]]["status"] == "active"
+            for d, h in org.heads.items():
+                assert org.rows[h]["department"] == d, (kind, d)
+
+
+def test_fault_free_run_has_no_blocking_violation_on_working_days():
+    for seed in (1001, 1002):
+        for d, _ in simulate(make(seed, fault_rate=0.0)):
+            if d.day % 7 == 0:
+                assert [v for v in check(d.rows) if v["blocking"]] == [], (seed, d.day)
 
 
 def test_faults_corrupt_observed_graph_and_privilege():
@@ -108,26 +181,6 @@ def test_faults_corrupt_observed_graph_and_privilege():
             if lab.kind == "graph_corruption":
                 seen |= {v["code"] for v in check(d.rows) if v["blocking"]}
     assert seen & {"dangling_manager", "self_manager", "manager_cycle"}
-
-
-def test_matched_pair_same_distribution_for_legit_and_fault():
-    """cohort_remap serves both. Compare size and destination spread over many draws."""
-    from nullshift.twin.org import Org
-    from nullshift.twin.scenario import streams
-    cfg = make(1001)
-    org = Org(cfg, *streams(1001)[:3])
-    rng_a, rng_b = np.random.default_rng(5), np.random.default_rng(6)
-    sa, sb = [], []
-    for rng, out in ((rng_a, sa), (rng_b, sb)):
-        for _ in range(300):
-            k = faults.cohort_size(rng, 1000)
-            eff = faults.cohort_remap(org.rows, rng, k, sorted(org.heads), org.managers_by_dept())
-            out.append(len(eff))
-    from scipy.stats import ks_2samp
-    assert ks_2samp(sa, sb).pvalue > 0.01
-    # both classes call the same function (structural proof of equal observables)
-    src = (TWIN / "org.py").read_text() + (TWIN / "scenario.py").read_text()
-    assert src.count("cohort_remap(") == 2
 
 
 def test_plan_records_exist_only_for_legit_changes(run1001):
@@ -171,7 +224,8 @@ def test_hidden_seed_without_committed_fingerprint_is_refused():
 
 def test_freeze_file_is_valid_and_generator_is_unchanged_since_freeze():
     fp = json.loads(freeze.FP.read_text())
-    assert len(fp["configs"]) >= 5 and all(len(c) == 64 for c in fp["configs"])
+    assert len(fp["configs"]) >= 7 and all(len(c) == 64 for c in fp["configs"])
     assert set(fp["variants"]) == {"A", "B"} and 10000 in fp["tenant_sizes"]
     assert fp["splits"] == {k: list(v) for k, v in SPLITS.items()}
     assert fp["generator_sha256"] == freeze.generator_hash(), "generator changed after the freeze"
+    assert fp["numpy"] == np.__version__, "NumPy changed: streams may differ"

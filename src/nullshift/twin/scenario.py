@@ -17,7 +17,8 @@ import numpy as np
 from . import faults
 from .config import DEV_SEEDS, Config, date_of, split_of
 from .feed import ObservedDay
-from .org import Org, role_policy
+from .org import Org
+from .policy import parse, privileged, role_policy
 from .truth import FAULT_FAMILIES, LEGIT_KINDS, Label, ids_digest
 
 MOCK_FAULTS = ("duplicate_row", "missing_part", "duplicate_conflict", "replay_part", "reorder")
@@ -69,6 +70,7 @@ def simulate(cfg: Config) -> Iterator[tuple[ObservedDay, list[Label]]]:
         lp = cfg.legit_rate * {"train": 0.3, "calibration": 0.0}.get(sp, 1.0)
         if legit_rng.random() < lp:
             kind = str(legit_rng.choice(LEGIT_KINDS, p=[0.3, 0.2, 0.25, 0.15, 0.1]))
+            pre = dict(org.rows)
             extra, ids = org.legit(kind, legit_rng, day)
             tch.update(extra)
             serial += 1
@@ -77,8 +79,11 @@ def simulate(cfg: Config) -> Iterator[tuple[ObservedDay, list[Label]]]:
                 plans.append({"plan_id": f"P{serial:05d}", "day": day, "kind": kind,
                               "scope_digest": ids_digest(ids), "size": len(ids),
                               "authorized_by": "hr-governance"})
+            fl = {f for i, new in extra.items() if new and i in pre for f in new
+                  if pre[i][f] != new[f]}
             labels.append(Label(day, "legit", kind, f"L{serial:05d}", len(ids), ids_digest(ids),
-                                evidence=ev))
+                                evidence=ev, extra={"profile": profile(
+                                    {**org.rows}, ids, fl, org.dept_family)}))
         # follow truth
         changes: dict[str, dict[str, Any] | None] = {}
         for i, new in tch.items():
@@ -125,15 +130,18 @@ def simulate(cfg: Config) -> Iterator[tuple[ObservedDay, list[Label]]]:
                 serial += 1
                 ep = f"F{serial:05d}"
                 k = faults.cohort_size(corr, cfg.population)
-                eff = _make(fam, obs, org, corr, k)
+                eff = _make(fam, obs, org, corr, k, day)
                 mock = str(corr.choice(MOCK_FAULTS)) if fam == "integrity" else None
+                fl = {f for v in eff.values() for f in v}
                 ids = apply_fault(eff, ep)
                 if fam != "integrity" and not ids:
                     continue
-                rep = day + 1 + int(corr.geometric(1 / 8)) if corr.random() > 0.15 else -1
-                episodes[ep] = {"repair": rep}
+                if fam != "integrity":  # an integrity fault has no rows to repair
+                    rep = day + 1 + int(corr.geometric(1 / 8)) if corr.random() > 0.15 else -1
+                    episodes[ep] = {"repair": rep}
                 labels.append(Label(day, "fault", fam, ep, len(ids), ids_digest(ids),
-                                    mock_fault=mock))
+                                    mock_fault=mock,
+                                    extra={"profile": profile(obs, ids, fl, org.dept_family)}))
                 for i in ids:
                     changes[i] = obs[i]
             if gradual is None and corr.random() < cfg.fault_rate:
@@ -142,7 +150,8 @@ def simulate(cfg: Config) -> Iterator[tuple[ObservedDay, list[Label]]]:
                            "ids": set(), "peak": max(2, faults.cohort_size(corr, cfg.population) // 4)}
             if gradual is not None:
                 n = gradual["peak"] * (day - gradual["start"] + 1) // gradual["len"]
-                ids = apply_fault(faults.wrong_titles(obs, corr, max(1, n)), gradual["ep"])
+                ids = apply_fault(faults.wrong_designation(obs, corr, max(1, n), org.managers_by_dept(),
+                                                           org.title), gradual["ep"])
                 gradual["ids"] |= set(ids)
                 for i in ids:
                     changes[i] = obs[i]
@@ -156,21 +165,34 @@ def simulate(cfg: Config) -> Iterator[tuple[ObservedDay, list[Label]]]:
                            changes, plans), labels)
 
 
-def _make(fam: str, obs: dict[str, Any], org: Org, rng: np.random.Generator, k: int,
+def _make(fam: str, obs: dict[str, Any], org: Org, rng: np.random.Generator, k: int, day: int,
           ) -> faults.Effect:
+    mg = org.managers_by_dept()
     if fam == "bulk_designation":
-        return faults.wrong_titles(obs, rng, k)
+        return faults.wrong_designation(obs, rng, k, mg, org.title)
     if fam == "correlated_org":
-        return faults.cohort_remap(obs, rng, k, sorted(org.heads), org.managers_by_dept())
+        return faults.cohort_remap(obs, rng, k, mg, org.dept_family, org.title)
     if fam == "privileged_exposure":
-        return faults.privilege_flip(obs, rng, k)
+        return faults.privilege_flip(obs, rng, k, mg, org.title)
     if fam == "mass_status":
         return faults.mass_status(obs, rng, k)
     if fam == "graph_corruption":
         return faults.graph_break(obs, rng, max(2, k // 10))
     if fam == "mapping_change":
-        return faults.mapping_change(obs, rng, k)
+        tgt = faults.rename_target(obs, rng)
+        return faults.rename(obs, tgt[0], tgt[1], day) if tgt else {}
     return {}  # integrity: no row effect, the transport is faulted in the mock source
+
+
+def profile(rows: dict[str, Any], ids: list[str], fields: set[str],
+            dept_family: dict[str, str]) -> dict[str, Any]:
+    """Observable shape of a change: which fields moved and how many rows keep title family
+    equal to department family. Used to prove matched pairs look alike."""
+    live = [rows[i] for i in ids if i in rows and rows[i]["status"] == "active"]
+    ok = [r for r in live if (p := parse(r["title"])) and p[0] == dept_family.get(r["department"])]
+    return {"fields": sorted(fields), "family_match": len(ok) / len(live) if live else None,
+            "policy_ok": all(r["privileged"] == privileged(*(parse(r["title"]) or ("", 0)))
+                             for r in live)}
 
 
 def run_digest(cfg: Config) -> str:

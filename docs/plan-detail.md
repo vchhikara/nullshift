@@ -132,8 +132,8 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | SEC-05 | M5 | docs/evidence/supply/ | partial: lock check, pip-audit (no known flaws), SBOM, licenses. No container scan (no containers). Rerun before release |
 | SEC-06 | M1 | tests/sec/ | partial: tests/sto/test_isolation.py (append-only) |
 | SIM-01 | M2 | tests/sim/ | partial: tests/sim/test_twin.py (graph invariants each day, headcount change, calendar, persistence, determinism). Not done: dynamic role/entitlement targets, 10k and 100k tiers run |
-| SIM-02 | M2 | tests/sim/ | partial: 8 families, 5 legit kinds, matched pairs by shared function, truth apart, mock HR integrity faults (test_twin.py, test_twin_e2e.py). Not done: concurrency/partial target delivery family, legit changes without a matched observable twin for acquisition |
-| SIM-03 | M2 | tests/sim/ | partial: splits, dev seeds 1001-1005, 5 hidden configs (2 variants, 10k held out) fingerprinted in docs/evidence/freeze/, guard refuses unfrozen seeds, generator hash test. Same author draws and evaluates: no blinding |
+| SIM-02 | M2 | tests/sim/ | partial: 8 families, 5 legit kinds, matched pairs by shared function, truth apart, mock HR integrity faults (test_twin.py, test_twin_e2e.py). Not done: concurrency/partial target delivery family, no legitimate twin for mass status, graph corruption and acquisition |
+| SIM-03 | M2 | tests/sim/ | partial: splits, dev seeds 1001-1005, 7 hidden configs (variants A and B are parameter variants, 10k held out) fingerprinted in docs/evidence/freeze/, guard refuses unfrozen seeds, generator hash test. Same author draws and evaluates: no blinding |
 | SIM-04 | M3 | tests/sim/ | not started |
 | SIM-05 | M3 | tests/sim/ | not started |
 | SRE-01 | M1 | tests/sre/ | not started |

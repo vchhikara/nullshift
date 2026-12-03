@@ -29,8 +29,8 @@ class Config:
     leave_rate: float = 0.0007
     move_rate: float = 0.0004
     promo_rate: float = 0.0003
-    fault_rate: float = 0.04  # per family per day, development and test only
-    legit_rate: float = 0.03  # per day
+    fault_rate: float = 0.05  # per family per day, development and test only
+    legit_rate: float = 0.06  # per day
     span: float = 14.0  # soft cap on direct reports
     version: str = "twin-1"
 

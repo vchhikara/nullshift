@@ -1,5 +1,6 @@
 {
- "generator_sha256": "fbad86d57ca36206d9cdaeb000f1c4775af6e05f8b6c22ec3e85c1b9f527d989",
+ "generator_sha256": "96c7f13746394d1221e1264d034b896e0f443155fee662e773a5114142283d5c",
+ "numpy": "2.5.5",
  "splits": {
   "train": [
    0,
@@ -28,11 +29,13 @@
  ],
  "held_out_tenant_size": 10000,
  "configs": [
-  "1cabf6ea9a1abc4128593e736626f45a71281e9f34a23b60abc6ff57b25f1c90",
-  "3d55d3f83da120370130be03af3e0ef6b0ddcc5ac2be8bba087f8be00147ae92",
-  "42567e8fc1a27a357cc3edd55425ca5a2e033cb72e4a375e9ef21040ebe666ce",
-  "67eb39387e36be1af53573ce3051f8697f6123bc1d7789caf2bb7d2597d586a3",
-  "cb3114b15b3d8f0a87b210dbacfaca27110f819e191f7d34e3f77f625d300d12"
+  "16c6d69dce47f59c8cd830123c30f7b6e2e1ad8d6d2cd31e78569f4c71f3c53e",
+  "3fd51da3b040cddcc583115f07af82b1f77ecd6efd30e4dfc6869712c9303d79",
+  "591c806f5be6d1b6e927634d1fcf4387dcc6802f922c5ab1d3234ba34c243d5f",
+  "89c730f4bb9710504b531fabbcfbdca9caa7c932970751eae3e0970a98cefa6b",
+  "9473432b0832c16d5f0337c7e3cebc9bf8a10faf71e9649e93d48a174aae367a",
+  "ad0ea75461a50cf89be1f4199d4514299a2249ed16ba341c0ecaddac131e8f1d",
+  "f513fc9dd63a06f6979ce59eaf7d4d43b47bc26eb023fef687318482ad97fd97"
  ],
  "note": "Same author drew and will evaluate the seeds. Fingerprints prove no change after outcomes. They do not blind anyone."
 }

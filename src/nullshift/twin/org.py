@@ -11,23 +11,12 @@ import numpy as np
 
 from . import faults
 from .config import FAMILIES, Config, calendar
+from .policy import parse, privileged, role_policy  # noqa: F401
 
 Row = dict[str, Any]
 ROOT_GRADE, HEAD_GRADE = 6, 5
 GRADE_P = (0.35, 0.30, 0.20, 0.15)
 LOCATIONS = ("north", "south", "east", "west")
-POLICY_VERSION = "roles-1"
-
-
-def privileged(family: str, grade: int) -> bool:
-    """Role policy: which designations carry privileged access."""
-    return (family == "Ops" and grade >= 3) or (family == "Finance" and grade >= 4) or grade >= 5
-
-
-def role_policy() -> dict[str, Any]:
-    return {"version": POLICY_VERSION, "rules": [
-        {"family": "Ops", "min_grade": 3}, {"family": "Finance", "min_grade": 4},
-        {"family": "*", "min_grade": 5}]}
 
 
 class Org:
@@ -172,20 +161,29 @@ class Org:
                   privileged=privileged(lat["family"], lat["grade"]),
                   manager_id=self.pick_manager(dept, lat["grade"]))
 
-    def _promote(self, ch: dict[str, Row | None]) -> bool:
+    def _apply(self, i: str, f: dict[str, Any], ch: dict[str, Row | None]) -> None:
+        lat = self.latent[i]
+        p = parse(f.get("title"))
+        if p:
+            lat["family"], lat["grade"] = p
+        if "department" in f:
+            lat["family"] = self.dept_family[f["department"]]
+        self._set(i, ch, **f)
+
+    def _promote(self, ch: dict[str, Row | None], rng: np.random.Generator | None = None) -> bool:
+        rng = rng or self.routine
         c = [i for i in self._active_ids() if self.latent[i]["grade"] < 4]
         if not c:
             return False
-        i = str(self.routine.choice(c))
+        i = str(rng.choice(c))
         g = self.latent[i]["grade"] + 1
-        m = self.rows[i]["manager_id"]
-        if m is None or self.latent[m]["grade"] <= g:
-            m = self.pick_manager(self.rows[i]["department"] or "D01", g)
         if any(self.latent[r]["grade"] >= g for r in self.reports[i]):
             return False
-        self._regrade(i, g, ch)
-        if m != self.rows[i]["manager_id"]:
-            self._set(i, ch, manager_id=m)
+        eff = faults.regrade(self.rows, rng, [i], self.managers_by_dept(), self.title)
+        m = eff.get(i, {}).get("manager_id", self.rows[i]["manager_id"])
+        if i not in eff or m is None or self.latent[m]["grade"] <= g:
+            return False
+        self._apply(i, eff[i], ch)
         return True
 
     # --- legitimate exceptional changes (applied to truth) --------------------------------
@@ -193,31 +191,28 @@ class Org:
               ) -> tuple[dict[str, Row | None], list[str]]:
         ch: dict[str, Row | None] = {}
         k = faults.cohort_size(rng, self.cfg.population)
+        ids: list[str] = []
         if kind == "reorg":
-            eff = faults.cohort_remap(self.rows, rng, k, sorted(self.heads),
-                                      self.managers_by_dept())
+            eff = faults.cohort_remap(self.rows, rng, k, self.managers_by_dept(),
+                                      self.dept_family, self.title)
             for i, f in eff.items():
-                lat = self.latent[i]
-                lat["family"] = self.dept_family[f["department"]]
-                self._set(i, ch, **f, title=self.title(lat["family"], lat["grade"]),
-                          privileged=privileged(lat["family"], lat["grade"]))
+                self._apply(i, f, ch)
             ids = list(eff)
         elif kind == "title_revision":
-            fam, g = str(rng.choice(FAMILIES)), int(rng.integers(1, 5))
-            self.title_names[(fam, g)] = f"{fam} L{g}-rev{day}"
-            ids = [i for i, lat in sorted(self.latent.items())
-                   if lat["family"] == fam and lat["grade"] == g]
-            for i in ids:
-                self._set(i, ch, title=self.title(fam, g))
+            tgt = faults.rename_target(self.rows, rng)
+            if tgt:
+                self.title_names[tgt] = f"{tgt[0]} L{tgt[1]}-rev{day}"
+                eff = faults.rename(self.rows, tgt[0], tgt[1], day)
+                for i, f in eff.items():
+                    self._apply(i, f, ch)
+                ids = list(eff)
         elif kind == "promotion_burst":
-            ids = []
             for _ in range(max(3, k // 3)):
-                if self._promote(ch):
-                    ids.append(next(reversed(ch)))
+                before = set(ch)
+                if self._promote(ch, rng):
+                    ids += sorted(set(ch) - before) or [list(ch)[-1]]
         elif kind == "relocation":  # latent only: no observed field changes
-            pick = faults._active(self.rows)
-            rng.shuffle(pick)
-            ids = pick[:k]
+            ids = faults._pick(self.rows, rng, faults.active(self.rows), k)
             for i in ids:
                 self.latent[i]["location"] = str(rng.choice(LOCATIONS))
         else:  # acquisition: a new department and many new identities

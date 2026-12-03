@@ -132,20 +132,26 @@ Next: PLAN.md component {#twin} (M2): `docs/plan-detail.md` sections 9 and 10 (f
 
 ## M2 results: synthetic twin (2026-12-03, repo root)
 
+The first freeze was void: the reviewer found separable matched pairs and a head-move bug. I fixed the generator, deleted the first fingerprints (no hidden outcome had been seen) and froze again. Decision is in PLAN.md.
+
 | Command | Result |
 |---|---|
-| `uv run pytest tests` | 225 passed, 3 skipped (Keycloak down). 17 new tests in `tests/sim/` |
+| `uv run pytest tests/sim` | 19 passed (see full run below) |
 | `uv run ruff check scripts tests src migrations deploy`, `uv run mypy` | clean |
-| `uv run python scripts/freeze_hidden.py` | drew 5 hidden configs, wrote `docs/evidence/freeze/fingerprints.json` and `var/hidden/seeds.json` (0600) |
+| `uv run python scripts/freeze_hidden.py` | 7 hidden configs, `docs/evidence/freeze/fingerprints.json`, `var/hidden/seeds.json` (0600) |
+| 10k tenant, 730 days, one run | 70 s wall time |
 
-Built: `src/nullshift/twin/` (config, org, faults, feed, truth, scenario, freeze), `scripts/freeze_hidden.py`, `tests/sim/`. NumPy and SciPy added to `pyproject.toml`.
+Built: `src/nullshift/twin/` (config, policy, org, faults, feed, truth, scenario, freeze), `scripts/freeze_hidden.py`, `tests/sim/`. NumPy and SciPy added. Rates: `fault_rate` 0.05 per family per day, `legit_rate` 0.06.
 
 Not done or not verified in M2:
 - `docs/evidence/supply/` (pip-audit, SBOM) not rerun after adding numpy and scipy.
-- The hidden seeds live only in `var/hidden/` of this checkout. A new clone cannot run the hidden configs until the owner copies that file. The same author drew and will evaluate them, so the fingerprints give no blinding.
-- No test runs a hidden config (seeds are not in the repo). I ran the first hidden config by hand for one day to confirm the guard accepts it.
-- Generator is frozen now. Any change to `src/nullshift/twin/` (except `freeze.py`) fails the generator hash test. A change after outcomes needs a dated entry here and a new freeze.
-- 10k and 100k tiers were not generated. Family counts were checked only on dev seeds at 1000 people.
-- Concurrency and partial target delivery fault family is covered by M1c tests, not by the twin.
+- Seeds exist only in `var/hidden/` of this checkout (not in git). The same author drew them and will evaluate them. The fingerprints prove no change after outcomes, nothing more.
+- No test runs a hidden config. I ran the first hidden config for one day by hand.
+- Any edit under `src/nullshift/twin/` (except `freeze.py`) fails the generator hash test. A change needs a dated entry and a new freeze.
+- Integrity faults (family 7) have labels with a `mock_fault` name. A harness must set that fault on the mock HR. The twin does not do it.
+- Variant B only changes rates and span. It is not an independently designed generator.
+- No legitimate twin for mass status, graph corruption and acquisition. Gradual episodes have no profile.
+- Counts were checked on dev seeds only (days 575-729, 1000 people). Hidden counts are projected, not measured.
+- 100k tier not generated.
 
 Next: PLAN.md component {#detection} (M3): `src/nullshift/detect/`, `src/nullshift/impact/`, `tests/ml/`.

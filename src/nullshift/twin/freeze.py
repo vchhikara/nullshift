@@ -10,12 +10,15 @@ import json
 import secrets
 from pathlib import Path
 
+import numpy as np
+
 from .config import SPLITS, Config, make
 
 ROOT = Path(__file__).resolve().parents[3]
 FP = ROOT / "docs/evidence/freeze/fingerprints.json"
 SEEDS = ROOT / "var/hidden/seeds.json"
-PLAN = (("A", 1000), ("B", 1000), ("A", 1000), ("B", 1000), ("A", 10000))  # last one: 10k tenant
+PLAN = (("A", 1000), ("B", 1000), ("A", 1000), ("B", 1000), ("A", 1000), ("B", 1000),
+        ("A", 10000))  # last one: 10k tenant
 
 
 def generator_hash() -> str:
@@ -30,7 +33,7 @@ def freeze() -> list[Config]:
     """Draw the seeds once. Refuse to run again."""
     if FP.exists() or SEEDS.exists():
         raise FileExistsError("hidden seeds are already frozen")
-    seeds = [secrets.randbelow(900_000) + 100_000 for _ in PLAN]
+    seeds = [secrets.randbits(64) for _ in PLAN]
     cfgs = [make(s, v, n) for s, (v, n) in zip(seeds, PLAN, strict=True)]
     SEEDS.parent.mkdir(parents=True, exist_ok=True)
     SEEDS.write_text(json.dumps([{"seed": s, "variant": v, "population": n}
@@ -38,7 +41,7 @@ def freeze() -> list[Config]:
     SEEDS.chmod(0o600)
     FP.parent.mkdir(parents=True, exist_ok=True)
     FP.write_text(json.dumps({
-        "generator_sha256": generator_hash(), "splits": SPLITS,
+        "generator_sha256": generator_hash(), "numpy": np.__version__, "splits": SPLITS,
         "variants": sorted({v for v, _ in PLAN}), "tenant_sizes": sorted({n for _, n in PLAN}),
         "held_out_tenant_size": 10000, "configs": sorted(c.digest() for c in cfgs),
         "note": "Same author drew and will evaluate the seeds. Fingerprints prove no change after "
