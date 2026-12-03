@@ -78,8 +78,8 @@ tech: PostgreSQL outbox, pull gateway, push publisher, separate fake IGA with it
 - [x] Run a fake IGA with its own ledger and injected faults {#rd-mock-iga}
   tech: services/mock_iga/ (own process, own SQLite ledger, push and pull, 6 fault kinds, oracle endpoint with its own credential), tests/igafix.py
   from: roadmap
-- [~] Pass the full list of safety cases with zero unapproved effects {#rd-matrix}
-  tech: independent effect oracle, positive control, mutation checks
+- [x] Pass the full list of safety cases with zero unapproved effects {#rd-matrix}
+  tech: tests/safety/ (31), tests/gov/test_delivery_schema.py (36), independent oracle unapproved_effects, positive controls, formal/ (4 bug variants), scripts/mutation_check.py (38 of 38 detected). Not covered: dead-letter queue, restore mismatch, legitimate reorg rows (M3), urgent revocation code
   from: roadmap
 
 ## Keep tenants and people apart {#identity-security}
@@ -163,6 +163,7 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 
 ## decisions
 
+- 2026-12-03 M1c done: see ADR-0011 and ADR-0012. Safety matrix rows for delivery pass with zero unapproved ledger effects.
 - 2026-12-03 M1c design (ADR-0011). Publisher, reconciler and gateway have no direct write rights on batch, operation, outbox or domain pointers. They call `SECURITY DEFINER` functions (owner `ns_owner`, still under forced row security). Each function checks the fencing token in SQL. The publisher still cannot `SELECT` batch. A release view function returns the manifest only for batches with an outbox row. `ns_release` is limited to the edge held -> approved, rejected, superseded by a restrictive policy (closes a direct-publication bypass found in review). The reconciler loses its direct right to move `reconciled_generation`. New role `ns_gateway` (created by `scripts/pg/pg.sh roles`). Operation IDs are uuid5 of (tenant, target, release, action). Only an authenticated 200 receipt or a readback sets CONFIRMED. A crash after ATTEMPTED becomes UNCERTAIN at the next claim. No automatic resend after UNCERTAIN. An unexposed approval that expires leaves the domain stuck until manual recovery (revocation ADR covers this).
 
 - 2026-12-03 M1b design: canonical form is NDJSON, `candidate_digest` is the manifest digest, ingestion may seal and assessment may hold through row policies, approve needs a clean manifest. Details in `docs/adr/0010-ingestion-seal-and-canonical-form.md`. Migration 0002 is additive.

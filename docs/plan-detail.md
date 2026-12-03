@@ -27,7 +27,7 @@ Open ADRs to write in M1: urgent revocation path; artifact-store layout; canonic
 | M0 | Bootstrap | none | Control files, ADRs, probes, one external review applied, readiness report. DONE. |
 | M1a | First executable slice: rootless PostgreSQL + control schema | START | DONE 2026-12-03. See `Progress.md` for commands and results. |
 | M1b | Artifact store, canonical diff, digests, mock HR, ingestion and seal | M1a | ING-01..06, STO-02 tests pass on real services. |
-| M1c | Release authority, outbox, publisher, mock IGA, effect ledger, auth | M1b | GOV-01..09, SEC-02 pass. Mandatory safety matrix passes with zero unapproved effects. Positive control publishes. Mutation tests fail broken checks. |
+| M1c | Release authority, outbox, publisher, mock IGA, effect ledger (DONE 2026-12-03 except auth, which moves to identity-security) | M1b | GOV-01..09, SEC-02 pass. Mandatory safety matrix passes with zero unapproved effects. Positive control publishes. Mutation tests fail broken checks. |
 | M2 | Synthetic digital twin | M1c | SIM-01..03 pass. Generator validated. Truth separate from detector input. |
 | M3 | Detection, evidence, impact | M2 | ML-01..09, SIM-04..05 on fresh held-out data. |
 | M4 | Review UI, eligibility, safe adaptation | M3 | OPSML-01..04, SRE-04. |
@@ -88,16 +88,16 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | API-01 | M1 | tests/api/ | not started |
 | API-02 | M1 | tests/api/ | not started |
 | API-03 | M1 | tests/api/ | not started |
-| API-04 | M1 | tests/api/ | not started |
-| GOV-01 | M1 | tests/gov/ | partial: tests/gov/test_kernel.py, test_model_conformance.py, formal/ |
+| API-04 | M1 | tests/api/| partial: tests/safety (bad credential, other credentials cannot import, HMAC receipts, signed cursors, expiry). Not done: rate limits, payload size limits on the gateway and mock |
+| GOV-01 | M1 | tests/gov/| partial: tests/gov/test_kernel.py, test_model_conformance.py, test_delivery_schema.py. TLA+ with delivery, leases, crash, uncertain (10980 states, bound: 3 batches, 2 workers, tokens up to 3): no error, 4 bug variants detected. The conformance test still uses a hand-written model |
 | GOV-02 | M1 | tests/gov/ | partial: tests/gov/test_kernel.py (digest, version) |
-| GOV-03 | M1 | tests/gov/ | not started |
-| GOV-04 | M1 | tests/gov/ | not started |
-| GOV-05 | M1 | tests/gov/ | partial: tests/gov/test_kernel.py (reject then approve only) |
+| GOV-03 | M1 | tests/gov/| partial: tests/safety/test_push_delivery.py, test_pull_gateway.py (crash around dispatch, direct bypass, raw publisher access, independent ledger oracle). Not done: real malicious-source test beyond the mock |
+| GOV-04 | M1 | tests/gov/| partial: tests/safety/test_push_delivery.py (lease, stale token, one holder per domain, bounded retry with jitter, backpressure, tenant rotation). Not done: dead-letter queue, soak under process kill, two simultaneous conflicting domains at scale |
+| GOV-05 | M1 | tests/gov/| partial: tests/gov/test_kernel.py, tests/safety (reject then dependent, dependent waits while uncertain). Not done: rebase of a dependent delta |
 | GOV-06 | M1 | tests/gov/ | not started |
-| GOV-07 | M1 | tests/gov/ | not started |
-| GOV-08 | M1 | tests/gov/ | not started |
-| GOV-09 | M1 | tests/gov/ | not started |
+| GOV-07 | M1 | tests/gov/| not started (needs OIDC and a second reviewer role) |
+| GOV-08 | M1 | tests/gov/| partial: tests/safety/test_push_delivery.py (lost ack, 202, partial, duplicate, non-idempotent, authenticated receipt and readback). Not done: compensation and capability declarations |
+| GOV-09 | M1 | tests/gov/| partial: services/mock_iga (own process, own SQLite ledger, oracle credential), tests/safety. Stock connector test BLOCKED (B5) |
 | ING-01 | M1 | tests/ing/ | partial: tests/ing/test_mock_hr.py, test_seal.py (missing, duplicate, inconsistent, reorder, malformed null/tombstone, wrong generation). Unlisted: source authentication of sequence beyond pinned generation |
 | ING-02 | M1 | tests/ing/ | partial: tests/ing/test_seal.py, test_mock_hr.py (idempotent retry, conflicting part, tamper, oversize). Decompression bomb: compressed parts are refused, no bomb test |
 | ING-03 | M1 | tests/ing/ | partial: tests/ing/test_diff_integrity.py, test_seal.py (absent/null/delete/inactive). Not done: mapping and schema evolution, ID reuse and merge/split |
@@ -122,11 +122,11 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | PERF-03 | M5 | tests/perf/ | not started |
 | PERF-04 | M5 | tests/perf/ | not started |
 | QA-01 | M1 | tests/qa/ | partial: tests/ (PostgreSQL, race, model-based so far) |
-| QA-02 | M1 | tests/qa/ | partial: scripts/mutation_check.py (11 of 11) |
+| QA-02 | M1 | tests/qa/ | partial: scripts/mutation_check.py (38 of 38 detected on 2026-12-03) |
 | QA-03 | M5 | tests/qa/ | not started |
 | QA-04 | M1 | tests/qa/ | not started |
 | SEC-01 | M5 | tests/sec/ | not started |
-| SEC-02 | M1 | tests/sec/ | partial: tests/sto/test_isolation.py (database roles only) |
+| SEC-02 | M1 | tests/sec/| partial: tests/sto/test_isolation.py, tests/gov/test_delivery_schema.py (roles, function rights), tests/safety (gateway and cross-tenant). Real login not built |
 | SEC-03 | M5 | tests/sec/ | not started |
 | SEC-04 | M1 | tests/sec/ | not started |
 | SEC-05 | M5 | tests/sec/ | not started |

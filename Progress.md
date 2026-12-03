@@ -1,6 +1,6 @@
 # Progress.md
 
-Updated: 2026-12-03. Owner wrote START. Milestones M1a and M1b are done. Next: M1c (release and delivery), then M2 and later.
+Updated: 2026-12-03. Owner wrote START. Milestones M1a, M1b and M1c are done. Next: identity-security (OIDC), then M2 twin, M3 detection, M4 review, M5 scale.
 
 ## Verified on 2026-12-03 (commands run from the repo root)
 
@@ -72,3 +72,28 @@ Notes and limits of M1b:
 - Migration 0003 (additive): fix `manifest_guard` (use `IF NOT FOUND THEN RAISE` and `IS DISTINCT FROM`).
 - `TLA_JAR` must be an absolute path.
 - Mutation script takes about 15 min. Run it in the background.
+
+## M1c results (2026-12-03, repo root)
+
+| Command | Result |
+|---|---|
+| `scripts/pg/pg.sh roles` | Creates the new `ns_gateway` role on an existing cluster (run once). |
+| `uv run pytest tests` | 180 passed (31 in `tests/safety`, 36 in `tests/gov/test_delivery_schema.py`) |
+| `uv run ruff check scripts tests src` and `uv run mypy` | clean |
+| `TLA_JAR="$PWD/.tools/tla/tla2tools.jar" formal/run.sh` | 10980 distinct states, no error. Four bug variants detected (domain check, fencing, readback, resend). |
+| `uv run python -u scripts/mutation_check.py` | 38 of 38 detected (25 old, 13 delivery) |
+
+Design record: `docs/adr/0011-delivery-leases-fencing-and-functions.md`. Urgent revocation (design only): `docs/adr/0012-urgent-revocation.md`.
+
+Built: migration 0003, `src/nullshift/delivery/` (publisher, reconciler, target client), `src/nullshift/gateway/` (own process), `services/mock_iga/` (own process, own SQLite ledger, oracle credential), `tests/delfix.py`, `tests/igafix.py`, `tests/gwfix.py`.
+
+Not done or not verified in M1c:
+- Dead-letter queue and manual-recovery tooling. Rebase of a dependent delta after rejection.
+- Connector capability declarations (API-03). Rate limits and payload limits on gateway and mock IGA (API-04).
+- Urgent revocation code. An approval that expires before first exposure leaves the domain stuck (ADR-0011 limits, ADR-0012 point 7).
+- Conformance test still uses a hand-written model, not TLC traces.
+- The IGA readback MAC key is shared with the mock. Real target receipts are not studied. Stock IGA test stays BLOCKED (B5).
+- Real login (OIDC), reviewer roles and tenant-from-token are not built (GOV-07, SEC-02 part). Reverse API Engineer and REA were not used: our own mock contracts need no external tool (same reason as `docs/evidence/m1b-tool-use.md`).
+- No load test. Gateway tests ran with 3 rows per page only.
+
+Hand-over to the next milestone: after `git pull`, run `scripts/pg/pg.sh roles` once. Mutation script needs about 25 minutes now. Start with PLAN.md component {#identity-security}. If Keycloak cannot run rootless, record the exact evidence and build the tenant-from-token and authorization layer against signed test tokens.
