@@ -1,0 +1,14 @@
+{
+ "detector_hash": "a722806eb62edb9678c4a70ed4009bc4036cab9d02dc3fc16f9c0242b6b665e7",
+ "git_head_before": "6271cda5618cdd2654e6b52813b33426f1cba5cc",
+ "files": [
+  "src/nullshift/detect/__init__.py",
+  "src/nullshift/detect/bank.py",
+  "src/nullshift/detect/features.py",
+  "src/nullshift/detect/plans.py",
+  "src/nullshift/impact/__init__.py",
+  "src/nullshift/impact/evaluate.py",
+  "src/nullshift/twin/policy.py"
+ ],
+ "note": "frozen before any test-split or hidden run"
+}
