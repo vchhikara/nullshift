@@ -74,6 +74,45 @@ MUTATIONS = [
      "DROP POLICY ingestion_seal_only ON batch", ""),
     ("assessment may move batches to any state", "sql",
      "DROP POLICY assessment_hold_only ON batch", ""),
+    # --- delivery (M1c) ---
+    ("publisher skips the ATTEMPTED record", "src",
+     'self._fn(conn, tenant, "SELECT ns_op_attempt(%s, %s)", oid, fence)  # committed', "pass",
+     "nullshift/delivery/publisher.py"),
+    ("ambiguous failure is treated as not sent (blind retry)", "src",
+     "raise Ambiguous(type(e).__name__) from e", "raise NotSent(str(e)) from e",
+     "nullshift/delivery/target.py"),
+    ("fencing token is not checked", "sql",
+     ("CREATE OR REPLACE FUNCTION ns_fence_ok(p_domain uuid, p_fence bigint) RETURNS void "
+     "LANGUAGE sql SECURITY DEFINER AS 'SELECT 1'"), ""),
+    ("reconciler advances without readback proof", "src",
+     'applied = (rb.state == "complete" and rb.digest == r["payload_digest"]',
+     'applied = True or (rb.state == "complete" and rb.digest == r["payload_digest"]',
+     "nullshift/delivery/reconciler.py"),
+    ("reconciler ignores an unauthentic readback", "src",
+     "if rb is None:  # unreachable or unauthentic: change nothing", "if False:",
+     "nullshift/delivery/reconciler.py"),
+    ("gateway skips the activation recheck", "src",
+     ('body = verify_view(store, g.tenant, v, v["parts"])',
+      'if hashlib.sha256(body).hexdigest() != act["canonical_digest"]:'),
+     ('body = b""', "if False:"), "nullshift/gateway/app.py"),
+    ("gateway serves the current generation instead of the pinned one", "sql",
+     ("CREATE OR REPLACE FUNCTION ns_gw_reader(p_lease uuid) RETURNS jsonb LANGUAGE sql "
+     "SECURITY DEFINER SET search_path = public, pg_temp AS $$ SELECT jsonb_build_object("
+     "'generation', a.release_generation, 'batch', a.batch_id, 'domain', a.domain_id, "
+     "'canonical_digest', a.canonical_digest, 'row_count', a.row_count) FROM "
+     "generation_activation a JOIN reader_lease r ON r.domain_id = a.domain_id "
+     "WHERE r.id = p_lease AND a.state = 'active' $$"), ""),
+    ("gateway ignores cursor expiry", "src", 'if p["e"] < time.time():', "if False:",
+     "nullshift/gateway/app.py"),
+    ("publisher ignores the domain lease", "src", "if fence is None:", "if False:",
+     "nullshift/delivery/publisher.py"),
+    ("release role may publish directly", "sql",
+     "DROP POLICY release_decides_held_only ON batch", ""),
+    ("reconciler may move the pointer directly", "sql",
+     "GRANT UPDATE (reconciled_generation) ON identity_domain TO ns_reconciler", ""),
+    ("gateway may read batches", "sql", "GRANT SELECT ON batch TO ns_gateway", ""),
+    ("publisher may write operations directly", "sql",
+     "GRANT UPDATE ON operation TO ns_publisher", ""),
 ]
 
 

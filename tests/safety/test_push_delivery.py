@@ -407,3 +407,25 @@ def test_cross_tenant_pool_reuse_and_fence_scope(db: str, world: World, hr: Mock
     p = a.publisher().run_once([a.tenant, b.tenant])
     assert (p.confirmed, p.locked) == (1, 1)  # A is locked by the other holder, B is sent
     assert unapproved_effects(world, iga) == [] and len(iga.ledger()['apply_log']) == 1
+
+
+def test_backpressure_and_tenant_fairness(db: str, world: World, hr: MockHr, iga: MockIga,
+                                          tmp_path: Path) -> None:
+    """A budget of one release per run: the queue overload never releases more, and the
+    rotating start serves every tenant in turn."""
+    rigs = [Rig(db, world, hr, iga, tmp_path / "art") for _ in range(3)]
+    for r in rigs:
+        b, d, v = r.held()
+        r.approve(b, d, v)
+    tenants = [r.tenant for r in rigs]
+    pub = rigs[0].publisher(budget=1)
+    served = []
+    for _ in range(3):
+        rep = pub.run_once(tenants)
+        assert rep.confirmed == 1
+        served.append(sum(len(iga.ledger()["apply_log"]) for _ in [0]))
+    assert served == [1, 2, 3]
+    assert pub.run_once(tenants).confirmed == 0
+    for r in rigs:
+        assert r.reconciler().run_once([r.tenant]).reconciled == 1
+    assert unapproved_effects(world, iga) == []
