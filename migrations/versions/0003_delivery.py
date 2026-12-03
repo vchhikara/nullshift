@@ -455,7 +455,7 @@ CREATE POLICY release_decides_held_only ON batch AS RESTRICTIVE FOR UPDATE TO ns
 GRANT SELECT ON operation, effect_receipt, lease TO ns_publisher, ns_reconciler;
 GRANT SELECT ON operation, effect_receipt TO ns_release;
 GRANT SELECT ON generation_activation TO ns_gateway;
-GRANT SELECT ON outbox TO ns_gateway, ns_reconciler;
+GRANT SELECT ON outbox TO ns_reconciler;
 """)
     for sig, roles in FUNCS.items():
         op.execute(f"REVOKE ALL ON FUNCTION {sig} FROM PUBLIC")

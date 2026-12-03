@@ -43,6 +43,11 @@ def verify_sealed(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: U
             cur.execute("SELECT seq, digest FROM batch_part WHERE batch_id = %s ORDER BY seq",
                         (batch_id,))
             parts = cur.fetchall()
+    return verify_view(store, tenant, row, parts)
+
+
+def verify_view(store: ArtifactStore, tenant: UUID, row: Any, parts: Any) -> bytes:
+    """Check a manifest row, its part list and every artifact. Return the canonical bytes."""
     if row is None:
         raise TamperDetected("no manifest for batch")
     text = row["manifest_text"].encode()

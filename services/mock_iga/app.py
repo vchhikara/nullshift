@@ -188,7 +188,7 @@ def create_app(db_path: str, push: str, readback: str, oracle: str, control: str
         info = r.json()
         sid = uuid.uuid4().hex
         sessions[sid] = {"gateway": a["gateway"], "h": h, "domain": a["domain"], "info": info,
-                         "next": info["cursor"], "lines": [], "done": False}
+                         "next": info["cursor"], "last": info["cursor"], "lines": [], "done": False}
         return {"ok": True, "session": sid, "generation": info["generation"]}
 
     @app.post("/_control/pull/continue")
@@ -199,6 +199,7 @@ def create_app(db_path: str, push: str, readback: str, oracle: str, control: str
         left = a.get("pages")
         async with httpx.AsyncClient(timeout=5) as c:
             while s["next"] and (left is None or left > 0):
+                s["last"] = s["next"]
                 r = await c.get(f"{s['gateway']}/v1/pages", params={"cursor": s["next"]},
                                 headers=s["h"])
                 if r.status_code != 200:
@@ -214,6 +215,9 @@ def create_app(db_path: str, push: str, readback: str, oracle: str, control: str
                 op = f"pull-{a['session']}"
                 res = apply(op, s["domain"], s["info"]["generation"], body, "pull")
                 s["done"] = True
+                async with httpx.AsyncClient(timeout=5) as c2:  # release the reader lease
+                    await c2.post(f"{s['gateway']}/v1/readers/close",
+                                  params={"cursor": s["last"]}, headers=s["h"])
                 return {"ok": True, "done": True, "digest": res["digest"]}
         return {"ok": True, "done": s["done"], "lines": len(s["lines"])}
 
