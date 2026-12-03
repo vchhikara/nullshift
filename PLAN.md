@@ -17,7 +17,6 @@ tech: markdown records, git
   tech: docs/threat-model/outline.md
 - [x] Fix the test targets and numbers before any test runs {#boot-scope}
   tech: docs/plan-detail.md sections 8 and 9
-- [ ] Get a named external review of the design choices {#boot-review}
 
 ## Keep release decisions safe in the database {#control-plane}
 needs: [bootstrap]
@@ -216,5 +215,5 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 - No `[!]` tasks. I found no evidence for any other item, so every other item stays `[ ]`.
 - `{#cp-conformance}` is `[x]` with a limit. The reference model is hand-written. It does not replay TLC traces. A later task may replace it.
 - The M1a scope narrowed from the old plan: the first migration holds tenant, domain, batch, decision, outbox and audit tables. Manifest, lease and receipt tables come with later components. This is why `{#cp-leases}` is open.
-- `{#boot-review}` has no `from:` line. The owner has not asked for it.
+- 2026-12-03: The owner removed `{#boot-review}` (named external review). Reason: the reviewer tool was used at every milestone and each result is recorded under `docs/review/`. The task and its card entry are gone. The bootstrap component keeps its five finished tasks.
 - Components stay at 9. Formal modeling lives in `{#control-plane}`. Observability and performance live in `{#assurance-scale}`.
