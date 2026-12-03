@@ -23,7 +23,7 @@ from uuid import UUID, uuid5
 import psycopg
 from fastapi import FastAPI, Header, HTTPException, Query
 
-from nullshift.artifacts import ArtifactStore
+from nullshift.artifacts import ArtifactError, ArtifactStore
 from nullshift.control.release import tenant_tx
 from nullshift.delivery.publisher import NS
 from nullshift.ingest.verify import TamperDetected, verify_view
@@ -127,7 +127,7 @@ def create_app(connect: Callable[[], psycopg.Connection[Any]], store: ArtifactSt
             p, info = check(g, cursor_, conn)
         try:
             body = store.get(g.tenant, info["canonical_digest"])
-        except Exception:
+        except ArtifactError:
             raise HTTPException(500, "artifact check failed") from None
         lines = body.decode().splitlines()
         part = lines[p["o"]:p["o"] + page_rows]
