@@ -185,3 +185,30 @@ Not done or not verified in M3:
 - Detector tuning used development days of the same 5 dev seeds that later supplied the test split. Hidden configs are the only fresh holdout.
 
 Next: M4 {#review-adapt} (`src/nullshift/review/**`, `src/nullshift/training/**`, `tests/opsml/`), then M5 {#assurance-scale}.
+
+## M4 results: review and safe adaptation (2026-12-03, repo root)
+
+State: code and tests done. Mutation run for the new rules is mostly NOT done (see below).
+
+| Command | Result |
+|---|---|
+| `scripts/pg/pg.sh roles` (once, creates `ns_training` and its limits) | done |
+| `uv run pytest tests/opsml tests/sre tests/sec` | 49 + 12 + sec tests passed (opsml: artifact 12, eligibility 37, adaptation 5, lifecycle 13) |
+| `uv run pytest tests` (full) | 318 passed, 3 skipped (Keycloak down) in 285 s |
+| `uv run ruff check scripts tests src migrations deploy`, `uv run mypy` | clean |
+| Mutations run alone (`NS_MUT_PATHS="tests/opsml tests/sre tests/sec" uv run python -u scripts/mutation_check.py "<filter>"`) | detected 6 of 6 with filter "eligibility" (approver verifies, label delay, label status, batch state, rejected decision, later fault label). The other 29 M4 mutations in `scripts/mutation_check.py` were NOT run. The two old recommendation mutations were retargeted to `ns_review_ok` and were NOT rerun |
+
+
+Changed behavior: `authz.recommend` and `authz.approve` now need an assessment id. `reject` needs the reviewer or approver role (a test found that any token role could reject once new roles existed; fixed). New token roles: `verifier`, `model_approver`.
+
+Findings and limits (carry these into every claim):
+- Fixture faults exist only in dev days 515-574 of seed 1001. The shadow window is the same 55 days (33 normal, 19 fault). It proves the mechanism, not a rate. Adaptation lowered false holds under a x2.5 volume drift (from 6 to a lower count, see test) and kept all 19 severe cases.
+- Mislabelled fault days that reach the calibration set cut severe recall from 19 to 1 or 0. The gate caught this. Persistent-corruption exclusion is proven in the database view. The challenger check for it is weak because all faults lie in the evaluation window.
+- Clean days from the evaluation window added to calibration also lowered recall (14 of 19), so the gate can refuse a clean challenger. Eligible days used in tests stop before day 515.
+- The artifact is per tenant. It cannot reproduce the pooled 5-seed thresholds of `test-report.json` (the evaluator fits one forest per seed). I test parity against a direct fit with the same inputs.
+- Memory-limit test fails at library import (OpenBLAS cannot allocate at 150 MB). It shows the limit bites, not a mid-training out-of-memory. No CPU or I/O quota. A training run during an approve is shown by a thread test (the approve ran while training was alive).
+- The Keycloak test file was edited for the assessment argument. It was skipped (Keycloak down), so that edit is unrun.
+- No UI service entry point (`__main__`), no browser login (PKCE), no model screen. Promotion is a library call with a token.
+- M3 corrections 2 (sample shortfalls, new hidden seeds and freeze) and 3 (integrity recall) are still open: do them in M5.
+
+Next: 1) run the 35 M4 mutations in the background by filter and fix survivors, 2) full `uv run pytest tests`, 3) commit and push, 4) {#assurance-scale}: as-tiers (PERF-01..04), as-restore (STO/SRE-03), as-ops (SRE-01/02/05, QA-03, SEC-03), as-real-iga (blocked B5, record evidence), 5) hidden seeds and new freeze (`scripts/freeze_hidden.py`, dated decision).

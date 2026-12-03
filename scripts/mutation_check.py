@@ -12,6 +12,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REL = "nullshift/control/release.py"
 
+
+def fn_replace(sig: str, old: str, new: str) -> str:
+    """SQL that rewrites one stored function with `old` replaced by `new`."""
+    return ("DO $$ DECLARE d text; BEGIN SELECT pg_get_functiondef('" + sig + "'::regprocedure) INTO d; "
+            "IF position(" + repr(old).replace('"', "'") + " in d) = 0 THEN RAISE EXCEPTION 'mutation text not found'; END IF; "
+            "EXECUTE replace(d, " + repr(old).replace('"', "'") + ", " + repr(new).replace('"', "'") + "); END $$")
+
+
+def view_without(old: str, new: str = "") -> str:
+    """SQL that recreates the training_eligible view from the migration text with `old` replaced."""
+    text = (ROOT / "migrations/versions/0006_review_adapt.py").read_text()
+    sql = text[text.index("CREATE VIEW training_eligible"):]
+    sql = sql[:sql.index(";") + 1]
+    assert old in sql, old
+    return ("DROP VIEW training_eligible; " + sql.replace(old, new, 1)
+            + " GRANT SELECT ON training_eligible TO ns_training;")
+
+
 # (name, kind, a, b[, file]): source mutations replace text `a` with `b` in `file`
 # (default release.py, path relative to src/).
 # SQL mutations run statement `a` against the fresh test database before tests start;
@@ -121,31 +139,86 @@ MUTATIONS = [
      "GRANT UPDATE ON operation TO ns_publisher", ""),
     # --- identity (M1d) ---
     ("recommendation check ignores who recommended (self-approval)", "sql",
-     ("CREATE OR REPLACE FUNCTION ns_has_recommendation(p_batch uuid, p_version integer, "
-      "p_digest text, p_not_by text, p_max_age integer) RETURNS boolean LANGUAGE sql STABLE "
-      "SECURITY DEFINER SET search_path = public, pg_temp AS $$ SELECT EXISTS (SELECT 1 FROM "
-      "audit_log WHERE event = 'review_recommend' AND detail->>'batch' = p_batch::text AND "
-      "(detail->>'version')::int = p_version AND detail->>'digest' = p_digest AND "
-      "detail->>'verdict' = 'approve' AND at > now() - make_interval(secs => p_max_age)); $$"),
-     ""),
+     fn_replace("ns_review_ok(bigint,uuid,integer,text,text,integer)", "actor <> p_not_by", "true"), ""),
     ("recommendation check ignores age (stale approval)", "sql",
-     ("CREATE OR REPLACE FUNCTION ns_has_recommendation(p_batch uuid, p_version integer, "
-      "p_digest text, p_not_by text, p_max_age integer) RETURNS boolean LANGUAGE sql STABLE "
-      "SECURITY DEFINER SET search_path = public, pg_temp AS $$ SELECT EXISTS (SELECT 1 FROM "
-      "audit_log WHERE event = 'review_recommend' AND actor <> p_not_by AND "
-      "detail->>'batch' = p_batch::text AND (detail->>'version')::int = p_version AND "
-      "detail->>'digest' = p_digest AND detail->>'verdict' = 'approve'); $$"), ""),
+     fn_replace("ns_review_ok(bigint,uuid,integer,text,text,integer)",
+                "AND at > now() - make_interval(secs => p_max_age)", ""), ""),
     ("token scope is not checked", "src", "row[\"domain_id\"] not in p.domains", "False",
      "nullshift/auth/release.py"),
     ("approve does not need the approver role", "src", '"approver" in p.roles', "True",
      "nullshift/auth/release.py"),
     ("token audience is not checked", "src", '"aud"]}', '"aud"], "verify_aud": False}',
      "nullshift/auth/tokens.py"),
+    # --- review and adaptation (M4) ---
+    ("assessment is not tied to the current model", "sql",
+     fn_replace("ns_assessment_current(bigint,uuid,integer,text)",
+                "JOIN model_pointer p ON p.champion_id = a.model_id", "JOIN model_pointer p ON true"), ""),
+    ("approval ignores which assessment was recommended", "sql",
+     fn_replace("ns_review_ok(bigint,uuid,integer,text,text,integer)",
+                "AND (detail->>'assessment')::bigint = p_assessment", ""), ""),
+    ("assessment ignores batch version and digest", "sql",
+     fn_replace("ns_assessment_current(bigint,uuid,integer,text)",
+                "AND a.candidate_digest = p_digest", ""), ""),
+    ("promotion lets the proposer promote", "sql",
+     fn_replace("ns_model_promote(uuid,integer,text)", "IF m.proposer = p_actor THEN", "IF false THEN"), ""),
+    ("promotion ignores the pointer generation", "sql",
+     fn_replace("ns_model_promote(uuid,integer,text)", "IF ptr.generation <> p_expected_gen THEN",
+                "IF false THEN"), ""),
+    ("promotion ignores the shadow gate", "sql",
+     fn_replace("ns_model_promote(uuid,integer,text)", "m.state <> 'shadow_passed'", "false"), ""),
+    ("promotion ignores freeze", "sql",
+     fn_replace("ns_model_promote(uuid,integer,text)", "IF ptr.frozen THEN", "IF false THEN"), ""),
+    ("rollback accepts a model that was never champion", "sql",
+     fn_replace("ns_model_rollback(uuid,integer,text)", "IF NOT EXISTS (SELECT 1 FROM model_event",
+                "IF false AND NOT EXISTS (SELECT 1 FROM model_event"), ""),
+    ("eligibility lets the approver verify", "sql", view_without("AND l.verifier <> d.reviewer"), ""),
+    ("eligibility ignores the label delay", "sql",
+     view_without("AND now() - d.decided_at >= coalesce(p.label_delay, interval '7 days')"), ""),
+    ("eligibility accepts any label status", "sql", view_without("AND l.status = 'verified_clean'"), ""),
+    ("eligibility accepts any batch state", "sql",
+     view_without("WHERE b.state IN ('approved', 'publishing', 'reconciled')", "WHERE true"), ""),
+    ("eligibility accepts rejected decisions", "sql",
+     view_without("AND d.verdict = 'approve'"), ""),
+    ("eligibility ignores later fault labels", "sql",
+     view_without("ORDER BY l.id DESC LIMIT 1", "ORDER BY l.id ASC LIMIT 1"), ""),
+    ("a model may label data", "sql",
+     "ALTER TABLE training_label DROP CONSTRAINT training_label_method_check", ""),
+    ("training login may read batches", "sql", "GRANT SELECT ON batch TO ns_training", ""),
+    ("training login may move the pointer", "sql", "GRANT UPDATE ON model_pointer TO ns_training", ""),
+    ("artifact load skips the digest check", "src",
+     "if hashlib.sha256(data).hexdigest() != digest:", "if False:", "nullshift/training/artifact.py"),
+    ("artifact load skips the refit comparison", "src",
+     'if not same or list(th) != list(d["thresholds"]):', "if False:", "nullshift/training/artifact.py"),
+    ("artifact load skips the anchor check", "src",
+     'if _anchor_digest(train, cal, d["anchor_n"], d["anchor_cal_n"]) != d["anchor_digest"]:',
+     "if False:", "nullshift/training/artifact.py"),
+    ("adaptation cap is ignored", "src", "cap = int(max_fraction * len(anchor))", "cap = len(eligible)",
+     "nullshift/training/eligibility.py"),
+    ("shadow gate ignores lost severe cases", "src",
+     'if n["fault_held"] < c["fault_held"]:', "if False:", "nullshift/training/shadow.py"),
+    ("shadow gate ignores added false holds", "src",
+     'if n["false_holds"] > c["false_holds"]:', "if False:", "nullshift/training/shadow.py"),
+    ("training has no memory limit", "src",
+     "resource.setrlimit(resource.RLIMIT_AS, (mem_bytes, mem_bytes))", "pass",
+     "nullshift/training/runner.py"),
+    ("training has no time limit", "src", "timeout=timeout,", "timeout=None,",
+     "nullshift/training/runner.py"),
+    ("reject needs no batch role", "src", 'bool(p.roles & {"reviewer", "approver"})', "bool(p.roles)",
+     "nullshift/auth/release.py"),
+    ("model actions need no model role", "src", "if role not in p.roles:", "if False:",
+     "nullshift/auth/models.py"),
+    ("labels need no verifier role", "src", '"verifier" in p.roles', "True", "nullshift/auth/models.py"),
+    ("screen shows raw employee ids", "src", 'escape(ps(p, c["id"]))', 'escape(c["id"])',
+     "nullshift/review/app.py"),
+    ("screen ignores the token domains", "src",
+     '"SELECT * FROM batch WHERE id = %s AND domain_id = ANY(%s)"',
+     '"SELECT * FROM batch WHERE id = %s AND (%s::uuid[] IS NOT NULL)"', "nullshift/review/app.py"),
 ]
 
 
 def pytest(extra: list[str], env: dict[str, str]) -> int:
-    cmd = [sys.executable, "-m", "pytest", "tests", "-q", "-x", "-p", "no:cacheprovider", *extra]
+    paths = os.environ.get("NS_MUT_PATHS", "tests").split()  # narrow the suite for a quick run
+    cmd = [sys.executable, "-m", "pytest", *paths, "-q", "-x", "-p", "no:cacheprovider", *extra]
     return subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, check=False).returncode
 
 

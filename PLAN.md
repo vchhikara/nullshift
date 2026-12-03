@@ -146,12 +146,14 @@ needs: [detection, release-delivery]
 links: [identity-security]
 files: [src/nullshift/review/**, src/nullshift/training/**, src/nullshift/auth/models.py, migrations/versions/0006_review_adapt.py, tests/opsml/**, tests/sre/**]
 tech: server-rendered UI (HTMX candidate), isolated training login
-- [ ] Show reviewers the evidence and take an exact-payload decision {#rev-ui}
+- [x] Show reviewers the evidence and take an exact-payload decision {#rev-ui}
+  tech: src/nullshift/review/{app,evidence}.py, tests/sre/test_review_ui.py (12 passed on real PostgreSQL: token and scope, pagination, redaction, stale refusal, role buttons, structural accessibility checks, synthetic 5-request review script). No browser login flow, not a WCAG audit, no human study
   from: roadmap
-- [~] Train only on checked, approved data {#rev-eligibility}
+- [x] Train only on checked, approved data {#rev-eligibility}
+  tech: migrations/versions/0006_review_adapt.py (view training_eligible, role ns_training), src/nullshift/training/eligibility.py, tests/opsml/test_eligibility.py (37 passed incl. 22 denial tests), test_adaptation.py (drift, contamination, bounded adaptation)
   from: roadmap
-- [ ] Test new models beside the old one, promote, and roll back {#rev-promote}
-  tech: also pin every fit parameter (forest seed, thresholds, calibration set) inside the registered model artifact, outside any evaluator script
+- [x] Test new models beside the old one, promote, and roll back {#rev-promote}
+  tech: src/nullshift/training/{artifact,shadow,registry,runner}.py pin forest seed, tree count, calibration rows, thresholds and versions inside a JSON artifact (M3 correction 1 closed), src/nullshift/auth/models.py, tests/opsml/test_artifact.py (12), test_lifecycle.py (13). Of the 35 new mutations only 6 were run (all detected), see Progress.md
   from: roadmap
 
 ## Prove it holds up under load and failure {#assurance-scale}
