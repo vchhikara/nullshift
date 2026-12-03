@@ -1,0 +1,12 @@
+[Unit]
+Description=NullShift backup (database dump, then artifacts)
+After=nullshift-postgres.service
+Requires=nullshift-postgres.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/nullshift/env
+WorkingDirectory=@ROOT@
+ExecStart="@ROOT@/.venv/bin/python" -m nullshift.ops backup
+NoNewPrivileges=yes
+PrivateTmp=yes

@@ -1,0 +1,21 @@
+[Unit]
+Description=NullShift review UI (Rust, port 8500)
+After=nullshift-review.service
+Wants=nullshift-review.service
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/nullshift/env
+ExecStart="@ROOT@/ui-rs/target/release/ns-ui"
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+MemoryMax=256M
+TasksMax=300
+
+[Install]
+WantedBy=default.target

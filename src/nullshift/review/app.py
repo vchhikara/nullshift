@@ -19,6 +19,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
+import logging
+import re
+import time
+import uuid
 from collections.abc import Callable
 from html import escape
 from typing import Any
@@ -35,7 +40,43 @@ from nullshift.control.release import Refused, tenant_tx
 from nullshift.review.session import LOGIN_COOKIE, SESSION_COOKIE, Session, Sessions
 
 PAGE = 25
+MAX_PAGE = 1_000_000  # a larger page number is clamped: it could not be a real page and would overflow the OFFSET
+MAX_BODY = 64 * 1024
+INT32, INT64 = 2**31 - 1, 2**63 - 1
+DIGEST = re.compile(r"[0-9a-f]{64}")
 Conn = Callable[[], psycopg.Connection[Any]]
+log = logging.getLogger("nullshift.review")
+
+
+def check_decision(version: Any, digest: Any, assessment: Any) -> tuple[int, str, int]:
+    """Validate the three values of a decision at the edge. Raise ValueError with a plain reason."""
+    for name, v in (("version", version), ("assessment", assessment)):
+        if isinstance(v, bool) or not isinstance(v, (int, str)):
+            raise ValueError(f"{name} must be a whole number")  # noqa: TRY004 - one error type for the caller
+    try:
+        ver, ass = int(version), int(assessment)
+    except ValueError as e:
+        raise ValueError("version and assessment must be whole numbers") from e
+    if not 0 <= ver <= INT32:
+        raise ValueError("version is out of range")
+    if not 0 <= ass <= INT64:
+        raise ValueError("assessment is out of range")
+    if not isinstance(digest, str) or not DIGEST.fullmatch(digest):
+        raise ValueError("digest must be 64 lowercase hex characters")
+    return ver, digest, ass
+
+
+async def read_body(request: Request, limit: int) -> bytes:
+    """Read the body up to `limit` bytes. A longer body gets 413 before it is held in memory."""
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise HTTPException(413, "request body too large")
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf += chunk
+        if len(buf) > limit:
+            raise HTTPException(413, "request body too large")
+    return bytes(buf)
 
 
 CSS = ("a.skip{position:absolute;left:-999px}a.skip:focus{position:static}"
@@ -52,16 +93,44 @@ CSP = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; ba
 
 
 def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
-               login: Sessions | None = None) -> FastAPI:
+               login: Sessions | None = None, max_body: int = MAX_BODY) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    secure_site = bool(login and login.cfg.redirect_uri.startswith("https://"))
 
     @app.middleware("http")
     async def headers(request: Request, call_next: Callable[[Request], Any]) -> Response:
-        r: Response = await call_next(request)
+        rid, t0 = uuid.uuid4().hex[:16], time.perf_counter()
+        try:
+            r: Response = await call_next(request)
+        except Exception as e:  # noqa: BLE001 - last resort: log the type only, answer with a plain 500
+            log.error("unhandled error", extra={"fields": {"request_id": rid, "path": request.url.path,
+                                                           "error": type(e).__name__}})
+            r = JSONResponse({"detail": "internal error"}, status_code=500)
         r.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
                           "Referrer-Policy": "no-referrer", "Content-Security-Policy": CSP,
-                          "X-Frame-Options": "DENY"})
+                          "X-Frame-Options": "DENY", "X-Request-Id": rid})
+        if secure_site:
+            r.headers["Strict-Transport-Security"] = "max-age=31536000"
+        # One line per request. No query, no cookie, no body: nothing secret can reach the log.
+        log.info("request", extra={"fields": {"request_id": rid, "method": request.method,
+                                              "path": request.url.path, "status": r.status_code,
+                                              "ms": round((time.perf_counter() - t0) * 1000, 1)}})
         return r
+
+    # ---- health (no sign-in, no tenant data) -------------------------------------------------
+    @app.get("/healthz")
+    def healthz() -> JSONResponse:
+        return JSONResponse({"status": "ok"})
+
+    @app.get("/readyz")
+    def readyz() -> JSONResponse:
+        try:
+            with connect() as conn:
+                conn.execute("SELECT 1")
+        except psycopg.Error:
+            return JSONResponse({"status": "not ready", "why": "database"}, status_code=503)
+        return JSONResponse({"status": "ready"})
 
     def who(request: Request, bearer_only: bool = False) -> tuple[Principal, Session | None]:
         authorization = request.headers.get("authorization")
@@ -183,7 +252,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
             s = login.get(ck)
             if s is None:
                 return RedirectResponse("/login", 303)
-            form = parse_qs((await request.body()).decode())
+            form = _form(await read_body(request, max_body))
             if not hmac.compare_digest(form.get("csrf", [""])[0], s.csrf):
                 raise HTTPException(403, "csrf token missing or wrong")
             login.drop(ck)
@@ -203,7 +272,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
     @app.get("/batches", response_class=HTMLResponse)
     def batches(request: Request, page_no: int = Query(1, alias="page")) -> HTMLResponse:
         p, sess = who(request)
-        n = max(1, page_no)
+        n = min(max(1, page_no), MAX_PAGE)
         rows, total = held(p, n)
         body = "".join(
             f'<tr><th scope="row"><a href="/batches/{r["id"]}">{str(r["id"])[:8]}</a></th>'
@@ -223,7 +292,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
     @app.get("/batches/{batch_id}", response_class=HTMLResponse)
     def detail(request: Request, batch_id: UUID, page_no: int = Query(1, alias="page")) -> HTMLResponse:
         p, sess = who(request)
-        n = max(1, page_no)
+        n = min(max(1, page_no), MAX_PAGE)
         b, a, hist = load(p, batch_id)
         s = [(f"<section aria-labelledby='s1'><h2 id='s1'>Summary</h2><p>State {escape(b['state'])}, "
               f"version {b['version']}, digest <code>{b['candidate_digest']}</code>."
@@ -242,14 +311,14 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
     async def post(request: Request, batch_id: UUID, action: str) -> HTMLResponse:
         p, sess = who(request)
         # Plain form body, parsed here: no multipart dependency is needed.
-        form = parse_qs((await request.body()).decode(), strict_parsing=False)
+        form = _form(await read_body(request, max_body))
         if sess is not None and not hmac.compare_digest(form.get("csrf", [""])[0], sess.csrf):
             raise HTTPException(403, "csrf token missing or wrong")
         try:
-            version, digest = int(form["version"][0]), form["digest"][0]
-            assessment = int(form.get("assessment", ["0"])[0])
+            version, digest, assessment = check_decision(
+                form["version"][0], form["digest"][0], form.get("assessment", ["0"])[0])
         except (KeyError, ValueError, IndexError) as e:
-            raise HTTPException(400, "version, digest and assessment are required") from e
+            raise HTTPException(400, f"version, digest and assessment are required and valid ({e})") from e
         if (why := decide(p, batch_id, action, version, digest, assessment)) is not None:
             return page("Decision refused", f"<p>{escape(why)}. Nothing changed. "
                         f'<a href="/batches/{batch_id}">Open the batch again</a>.</p>', 409, sess)
@@ -261,7 +330,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
     def api_list(request: Request, page_no: int = Query(1, alias="page"),
                  state: str = Query("held", pattern="^(held|all)$")) -> JSONResponse:
         p, _ = who(request, bearer_only=True)
-        n = max(1, page_no)
+        n = min(max(1, page_no), MAX_PAGE)
         rows, total = held(p, n, state == "all")
         return JSONResponse({"page": n, "pages": max(1, -(-total // PAGE)), "total": total, "rows": [
             {"id": str(r["id"]), "version": r["version"], "state": r["state"], "sealed": str(r["created_at"])[:19],
@@ -271,7 +340,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
     def api_log(request: Request, page_no: int = Query(1, alias="page")) -> JSONResponse:
         """Decisions on batches in the caller's domains, newest first."""
         p, _ = who(request, bearer_only=True)
-        n = max(1, page_no)
+        n = min(max(1, page_no), MAX_PAGE)
         with connect() as conn, tenant_tx(conn, p.tenant) as cur:
             cur.execute("SELECT count(*) AS n FROM decision d JOIN batch b ON b.id = d.batch_id "
                         "WHERE b.domain_id = ANY(%s)", (list(p.domains),))
@@ -289,7 +358,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
     @app.get("/api/batches/{batch_id}")
     def api_detail(request: Request, batch_id: UUID, page_no: int = Query(1, alias="page")) -> JSONResponse:
         p, _ = who(request, bearer_only=True)
-        n = max(1, page_no)
+        n = min(max(1, page_no), MAX_PAGE)
         b, a, hist = load(p, batch_id)
         lo = (n - 1) * PAGE
         out: dict[str, Any] = {
@@ -320,15 +389,22 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
     async def api_decide(request: Request, batch_id: UUID, action: str) -> JSONResponse:
         p, _ = who(request, bearer_only=True)
         try:
-            j = await request.json()
-            version, digest, assessment = int(j["version"]), str(j["digest"]), int(j.get("assessment", 0))
-        except (KeyError, ValueError, TypeError) as e:
-            raise HTTPException(400, "version, digest and assessment are required") from e
+            j = json.loads(await read_body(request, max_body))
+            version, digest, assessment = check_decision(j["version"], j["digest"], j.get("assessment", 0))
+        except (KeyError, ValueError, TypeError, RecursionError, AttributeError) as e:
+            raise HTTPException(400, "version, digest and assessment are required and valid") from e
         if (why := decide(p, batch_id, action, version, digest, assessment)) is not None:
             return JSONResponse({"ok": False, "error": why}, status_code=409)
         return JSONResponse({"ok": True, "action": action, "version": version})
 
     return app
+
+
+def _form(raw: bytes) -> dict[str, list[str]]:
+    try:
+        return parse_qs(raw.decode(), strict_parsing=False)
+    except UnicodeDecodeError as e:
+        raise HTTPException(400, "the form must be UTF-8 text") from e
 
 
 _ACTIONS = (("recommend", {"reviewer"}), ("approve", {"approver"}), ("reject", {"reviewer", "approver"}))

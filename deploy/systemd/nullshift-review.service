@@ -1,0 +1,24 @@
+[Unit]
+Description=NullShift review app (Python, port 8400)
+After=nullshift-postgres.service
+Requires=nullshift-postgres.service
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/nullshift/env
+WorkingDirectory=@ROOT@
+ExecStart="@ROOT@/.venv/bin/python" -m nullshift.review
+Restart=on-failure
+RestartSec=3
+# SIGTERM stops uvicorn after the requests in progress.
+TimeoutStopSec=20
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths="@ROOT@/var"
+MemoryMax=512M
+TasksMax=200
+
+[Install]
+WantedBy=default.target

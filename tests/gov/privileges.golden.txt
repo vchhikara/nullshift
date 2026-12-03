@@ -1,0 +1,175 @@
+table ns_assessment assessment: SELECT
+table ns_assessment audit_log: INSERT
+table ns_assessment batch: SELECT UPDATE(state,version)
+table ns_assessment batch_manifest: SELECT
+table ns_assessment batch_part: SELECT
+table ns_assessment decision: SELECT
+table ns_assessment identity_domain: SELECT
+table ns_assessment model_artifact: SELECT
+table ns_assessment model_event: SELECT
+table ns_assessment model_pointer: SELECT
+table ns_assessment source: SELECT
+table ns_assessment tenant: SELECT
+table ns_assessment training_label: SELECT
+function ns_assessment append_only_guard()
+function ns_assessment batch_guard()
+function ns_assessment domain_guard()
+function ns_assessment forbid_mutation()
+function ns_assessment lease_guard()
+function ns_assessment manifest_guard()
+function ns_assessment model_guard()
+function ns_assessment ns_assessment_add(p_batch uuid, p_version integer, p_digest text, p_model uuid, p_evidence jsonb)
+function ns_assessment ns_assessment_current(p_assessment bigint, p_batch uuid, p_version integer, p_digest text)
+function ns_assessment ns_cur_tenant()
+function ns_assessment ns_model_gate(p_model uuid, p_passed boolean, p_gate_digest text)
+function ns_assessment operation_guard()
+table ns_backup alembic_version: SELECT
+table ns_backup assessment: SELECT
+table ns_backup audit_log: SELECT
+table ns_backup batch: SELECT
+table ns_backup batch_manifest: SELECT
+table ns_backup batch_part: SELECT
+table ns_backup decision: SELECT
+table ns_backup effect_receipt: SELECT
+table ns_backup generation_activation: SELECT
+table ns_backup identity_domain: SELECT
+table ns_backup lease: SELECT
+table ns_backup model_artifact: SELECT
+table ns_backup model_event: SELECT
+table ns_backup model_pointer: SELECT
+table ns_backup operation: SELECT
+table ns_backup outbox: SELECT
+table ns_backup reader_lease: SELECT
+table ns_backup source: SELECT
+table ns_backup tenant: SELECT
+table ns_backup training_eligible: SELECT
+table ns_backup training_label: SELECT
+table ns_backup training_policy: SELECT
+function ns_backup append_only_guard()
+function ns_backup batch_guard()
+function ns_backup domain_guard()
+function ns_backup forbid_mutation()
+function ns_backup lease_guard()
+function ns_backup manifest_guard()
+function ns_backup model_guard()
+function ns_backup operation_guard()
+table ns_gateway generation_activation: SELECT
+function ns_gateway append_only_guard()
+function ns_gateway batch_guard()
+function ns_gateway domain_guard()
+function ns_gateway forbid_mutation()
+function ns_gateway lease_guard()
+function ns_gateway manifest_guard()
+function ns_gateway model_guard()
+function ns_gateway ns_audit(p_event text, p_detail jsonb)
+function ns_gateway ns_gw_activate(p_batch uuid, p_op text, p_digest text)
+function ns_gateway ns_gw_close_reader(p_lease uuid)
+function ns_gateway ns_gw_next(p_domain uuid)
+function ns_gateway ns_gw_open_reader(p_domain uuid, p_ttl integer)
+function ns_gateway ns_gw_reader(p_lease uuid)
+function ns_gateway ns_gw_view(p_batch uuid)
+function ns_gateway operation_guard()
+table ns_ingestion audit_log: INSERT
+table ns_ingestion batch: SELECT,INSERT UPDATE(state,version)
+table ns_ingestion batch_manifest: SELECT,INSERT
+table ns_ingestion batch_part: SELECT,INSERT
+table ns_ingestion identity_domain: SELECT
+table ns_ingestion outbox: SELECT
+table ns_ingestion source: SELECT
+table ns_ingestion tenant: SELECT
+function ns_ingestion append_only_guard()
+function ns_ingestion batch_guard()
+function ns_ingestion domain_guard()
+function ns_ingestion forbid_mutation()
+function ns_ingestion lease_guard()
+function ns_ingestion manifest_guard()
+function ns_ingestion model_guard()
+function ns_ingestion operation_guard()
+table ns_publisher effect_receipt: SELECT
+table ns_publisher lease: SELECT
+table ns_publisher operation: SELECT
+table ns_publisher outbox: SELECT
+function ns_publisher append_only_guard()
+function ns_publisher batch_guard()
+function ns_publisher domain_guard()
+function ns_publisher forbid_mutation()
+function ns_publisher lease_guard()
+function ns_publisher manifest_guard()
+function ns_publisher model_guard()
+function ns_publisher ns_acquire_lease(p_domain uuid, p_holder text, p_ttl integer)
+function ns_publisher ns_audit(p_event text, p_detail jsonb)
+function ns_publisher ns_claim_release(p_batch uuid, p_op uuid, p_fence bigint)
+function ns_publisher ns_drop_lease(p_domain uuid, p_fence bigint)
+function ns_publisher ns_op_attempt(p_op uuid, p_fence bigint)
+function ns_publisher ns_op_finish(p_op uuid, p_fence bigint, p_state text, p_receipt jsonb)
+function ns_publisher ns_release_view(p_batch uuid, p_fence bigint)
+function ns_publisher operation_guard()
+table ns_reconciler audit_log: INSERT
+table ns_reconciler batch: SELECT
+table ns_reconciler batch_manifest: SELECT
+table ns_reconciler batch_part: SELECT
+table ns_reconciler effect_receipt: SELECT
+table ns_reconciler identity_domain: SELECT
+table ns_reconciler lease: SELECT
+table ns_reconciler operation: SELECT
+table ns_reconciler outbox: SELECT
+table ns_reconciler source: SELECT
+table ns_reconciler tenant: SELECT
+function ns_reconciler append_only_guard()
+function ns_reconciler batch_guard()
+function ns_reconciler domain_guard()
+function ns_reconciler forbid_mutation()
+function ns_reconciler lease_guard()
+function ns_reconciler manifest_guard()
+function ns_reconciler model_guard()
+function ns_reconciler ns_acquire_lease(p_domain uuid, p_holder text, p_ttl integer)
+function ns_reconciler ns_audit(p_event text, p_detail jsonb)
+function ns_reconciler ns_drop_lease(p_domain uuid, p_fence bigint)
+function ns_reconciler ns_reconcile(p_op uuid, p_fence bigint, p_applied boolean, p_receipt jsonb, p_manual_after integer)
+function ns_reconciler operation_guard()
+table ns_release assessment: SELECT
+table ns_release audit_log: INSERT
+table ns_release batch: SELECT UPDATE(state,version)
+table ns_release batch_manifest: SELECT
+table ns_release batch_part: SELECT
+table ns_release decision: SELECT,INSERT
+table ns_release effect_receipt: SELECT
+table ns_release identity_domain: SELECT UPDATE(approved_generation)
+table ns_release model_artifact: SELECT
+table ns_release model_event: SELECT
+table ns_release model_pointer: SELECT
+table ns_release operation: SELECT
+table ns_release outbox: SELECT,INSERT
+table ns_release source: SELECT
+table ns_release tenant: SELECT
+table ns_release training_label: SELECT
+function ns_release append_only_guard()
+function ns_release batch_guard()
+function ns_release domain_guard()
+function ns_release forbid_mutation()
+function ns_release lease_guard()
+function ns_release manifest_guard()
+function ns_release model_guard()
+function ns_release ns_assessment_current(p_assessment bigint, p_batch uuid, p_version integer, p_digest text)
+function ns_release ns_batch_history(p_batch uuid)
+function ns_release ns_cur_tenant()
+function ns_release ns_has_recommendation(p_batch uuid, p_version integer, p_digest text, p_not_by text, p_max_age integer)
+function ns_release ns_label_add(p_batch uuid, p_status text, p_method text, p_verifier text)
+function ns_release ns_model_bootstrap(p_model uuid, p_actor text)
+function ns_release ns_model_freeze(p_on boolean, p_actor text)
+function ns_release ns_model_promote(p_model uuid, p_expected_gen integer, p_actor text)
+function ns_release ns_model_rollback(p_model uuid, p_expected_gen integer, p_actor text)
+function ns_release ns_review_ok(p_assessment bigint, p_batch uuid, p_version integer, p_digest text, p_not_by text, p_max_age integer)
+function ns_release operation_guard()
+table ns_training tenant: SELECT
+table ns_training training_eligible: SELECT
+function ns_training append_only_guard()
+function ns_training batch_guard()
+function ns_training domain_guard()
+function ns_training forbid_mutation()
+function ns_training lease_guard()
+function ns_training manifest_guard()
+function ns_training model_guard()
+function ns_training ns_cur_tenant()
+function ns_training ns_model_register(p_digest text, p_feature text, p_policy text, p_proposer text)
+function ns_training operation_guard()

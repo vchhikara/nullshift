@@ -162,7 +162,7 @@ def test_buttons_follow_roles(ui: UI) -> None:
     app = ui.client.get(f"/batches/{b}", headers=ui.h("alan", "approver")).text
     assert "Recommend this batch" in rev and "Approve this batch" not in rev and "Reject this batch" in rev
     assert "Approve this batch" in app and "Recommend this batch" not in app
-    r = ui.client.post(f"/batches/{b}/approve", content=ui.form(b, "x" * 64, 1), headers=ui.h("rita", "reviewer"))
+    r = ui.client.post(f"/batches/{b}/approve", content=ui.form(b, "e" * 64, 1), headers=ui.h("rita", "reviewer"))
     assert r.status_code == 409
 
 

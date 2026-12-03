@@ -13,6 +13,7 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use ns_rules::Rules;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tiny_http::{Header, Method, Request, Response, Server};
@@ -32,6 +33,10 @@ pub struct Config {
     pub rules: Option<String>,
     /// Longest session in seconds. The token expiry can shorten it.
     pub max_session_secs: u64,
+    /// True when browsers reach this UI over https (a TLS proxy in front). Adds Secure and HSTS.
+    pub secure: bool,
+    /// Most requests handled at once. More get 503 at once, so a flood cannot exhaust threads.
+    pub max_conn: usize,
 }
 
 impl Config {
@@ -47,6 +52,8 @@ impl Config {
             realm: format!("{}/realms/nullshift", kc.trim_end_matches('/')),
             rules: std::env::var("NS_UI_RULES").ok(),
             max_session_secs: 900,
+            secure: e("NS_UI_SECURE", "0") == "1",
+            max_conn: e("NS_UI_MAX_CONN", "64").parse().unwrap_or(64).clamp(1, 4096),
         })
     }
 }
@@ -167,6 +174,13 @@ impl Reply {
             headers: vec![("Content-Type".into(), "text/html; charset=utf-8".into())],
         }
     }
+    fn text(status: u16, body: &str) -> Reply {
+        Reply {
+            status,
+            body: body.into(),
+            headers: vec![("Content-Type".into(), "text/plain; charset=utf-8".into())],
+        }
+    }
     fn go(to: &str) -> Reply {
         Reply {
             status: 303,
@@ -180,8 +194,9 @@ impl Reply {
     }
 }
 
-fn cookie(name: &str, value: &str, age: u64) -> String {
-    format!("{name}={value}; Max-Age={age}; Path=/; HttpOnly; SameSite=Lax")
+fn cookie(name: &str, value: &str, age: u64, secure: bool) -> String {
+    let s = if secure { "; Secure" } else { "" };
+    format!("{name}={value}; Max-Age={age}; Path=/; HttpOnly; SameSite=Lax{s}")
 }
 
 fn sorry(status: u16, title: &str, text: &str) -> Reply {
@@ -228,7 +243,7 @@ impl App {
             self.cfg.realm,
             enc(&self.redirect())
         );
-        Reply::go(&url).with("Set-Cookie", cookie(LOGIN, &state, 300))
+        Reply::go(&url).with("Set-Cookie", cookie(LOGIN, &state, 300, self.cfg.secure))
     }
 
     fn redirect(&self) -> String {
@@ -279,10 +294,14 @@ impl App {
             csrf: random(),
             until: Instant::now() + Duration::from_secs(life),
         };
-        self.sessions.lock().unwrap().insert(id.clone(), s);
+        {
+            let mut m = self.sessions.lock().unwrap();
+            m.retain(|_, x| x.until > Instant::now()); // ended sessions never pile up
+            m.insert(id.clone(), s);
+        }
         Reply::go("/batches")
             .with("Set-Cookie", clear)
-            .with("Set-Cookie", cookie(SESSION, &id, life))
+            .with("Set-Cookie", cookie(SESSION, &id, life, self.cfg.secure))
     }
 
     fn logout(&self, jar: &str, form: &HashMap<String, String>) -> Reply {
@@ -369,6 +388,14 @@ impl App {
         let page_no = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).max(1);
         match (method, path) {
             (Method::Get, "/") => return Reply::go("/batches"),
+            // Liveness: this process answers. Readiness: the review service behind it answers too.
+            (Method::Get, "/healthz") => return Reply::text(200, "ok\n"),
+            (Method::Get, "/readyz") => {
+                return match self.api.get_plain("/healthz") {
+                    Ok(()) => Reply::text(200, "ready\n"),
+                    Err(e) => Reply::text(503, &format!("not ready: {e}\n")),
+                }
+            }
             (Method::Get, "/login") => return self.login(),
             (Method::Get, "/callback") => return self.callback(&q, jar),
             (Method::Post, "/logout") => return self.logout(jar, &pairs(body)),
@@ -680,6 +707,12 @@ fn serve_one(app: &App, mut req: Request) {
     // Exactly the configured host and port. `localhost` only in loopback mode. Blocks DNS rebinding.
     let want = format!("{}:{}", app.cfg.host, app.cfg.port);
     let local = app.cfg.host == "127.0.0.1" && host == format!("localhost:{}", app.cfg.port);
+    let started = Instant::now();
+    let rid = random().chars().take(12).collect::<String>().replace(['-', '_'], "x");
+    let (method, path) = (
+        req.method().to_string(),
+        req.url().split('?').next().unwrap_or("").to_string(),
+    );
     let r = if host != want && !local {
         sorry(421, "Refused", &format!("Open this page as http://{want}/ ."))
     } else {
@@ -697,9 +730,22 @@ fn serve_one(app: &App, mut req: Request) {
             "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
         ),
     ];
+    let hsts = app
+        .cfg
+        .secure
+        .then(|| ("Strict-Transport-Security".to_string(), "max-age=31536000".to_string()));
+    // One JSON line per request. No query, no cookie, no body: nothing secret can reach the log.
+    eprintln!(
+        "{}",
+        serde_json::json!({"ts": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0),
+            "request_id": rid, "method": method, "path": path, "status": r.status,
+            "ms": started.elapsed().as_millis() as u64})
+    );
     for (k, v) in fixed
         .iter()
         .map(|(k, v)| (k.to_string(), v.to_string()))
+        .chain(hsts)
+        .chain([("X-Request-Id".to_string(), rid)])
         .chain(r.headers)
     {
         resp.add_header(Header::from_bytes(k.as_bytes(), v.as_bytes()).expect("ASCII header"));
@@ -725,9 +771,19 @@ pub fn start(cfg: Config) -> Result<Arc<Server>, String> {
     });
     let s = server.clone();
     std::thread::spawn(move || {
+        let inflight = Arc::new(AtomicUsize::new(0));
         for req in s.incoming_requests() {
-            let app = app.clone();
-            std::thread::spawn(move || serve_one(&app, req));
+            if inflight.fetch_add(1, Ordering::SeqCst) >= app.cfg.max_conn {
+                inflight.fetch_sub(1, Ordering::SeqCst);
+                let busy = Response::from_string("busy\n").with_status_code(503);
+                let _ = req.respond(busy.with_header(Header::from_bytes("Retry-After", "2").expect("ASCII header")));
+                continue;
+            }
+            let (app, inflight) = (app.clone(), inflight.clone());
+            std::thread::spawn(move || {
+                serve_one(&app, req);
+                inflight.fetch_sub(1, Ordering::SeqCst);
+            });
         }
     });
     Ok(server)
@@ -742,7 +798,74 @@ pub fn run(cfg: Config) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::check_host;
+    use super::*;
+
+    #[test]
+    fn enc_and_dec_round_trip_any_text_and_never_panic_on_bad_escapes() {
+        for t in ["", "a b", "100% sure", "é€😀", "a&b=c", "%", "%4", "%zz", "%41", "+"] {
+            assert_eq!(dec(&enc(t)).replace('+', " "), t.replace('+', " "), "{t:?}");
+        }
+        assert_eq!(dec("%41%42"), "AB");
+        assert_eq!(dec("%zz%4"), "%zz%4");
+        assert_eq!(dec("%ff%fe"), "\u{fffd}\u{fffd}"); // not UTF-8: replaced, never a panic
+    }
+
+    #[test]
+    fn pairs_ignores_parts_without_an_equals_sign_and_keeps_the_last_duplicate() {
+        let p = pairs("a=1&b&c=%20x&a=2&&=z");
+        assert_eq!(p.get("a").map(String::as_str), Some("2"));
+        assert_eq!(p.get("c").map(String::as_str), Some(" x"));
+        assert!(!p.contains_key("b"));
+    }
+
+    #[test]
+    fn only_a_36_character_hex_and_dash_text_counts_as_an_id() {
+        assert!(is_uuid("11111111-2222-3333-4444-555555555555"));
+        for bad in [
+            "",
+            "../etc/passwd",
+            "11111111-2222-3333-4444-55555555555",
+            "g1111111-2222-3333-4444-555555555555",
+            "%00",
+        ] {
+            assert!(!is_uuid(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn same_compares_length_and_every_byte() {
+        assert!(same("abc", "abc") && same("", ""));
+        assert!(!same("abc", "abd") && !same("abc", "ab") && !same("", "a"));
+    }
+
+    #[test]
+    fn cookies_are_found_by_exact_name_and_set_with_the_right_flags() {
+        assert_eq!(
+            cookie_value("a=1; nsui_session=xyz; b=2", SESSION).as_deref(),
+            Some("xyz")
+        );
+        assert_eq!(cookie_value("xnsui_session=1", SESSION), None);
+        assert_eq!(cookie_value("", SESSION), None);
+        assert_eq!(
+            cookie("n", "v", 9, false),
+            "n=v; Max-Age=9; Path=/; HttpOnly; SameSite=Lax"
+        );
+        assert!(cookie("n", "v", 9, true).ends_with("; Secure"));
+    }
+
+    #[test]
+    fn a_token_that_is_not_a_jwt_gives_a_plain_name_and_no_role() {
+        for t in ["", "x", "a.b", "a.!!!.c", "a.e30.c"] {
+            assert_eq!(claim_name(t), "signed in", "{t:?}");
+            assert_eq!(claim_roles(t), "");
+        }
+    }
+
+    #[test]
+    fn random_values_are_long_and_different() {
+        let (a, b) = (random(), random());
+        assert!(a.len() >= 40 && a != b);
+    }
 
     #[test]
     fn only_loopback_or_private_lan_hosts_are_accepted() {

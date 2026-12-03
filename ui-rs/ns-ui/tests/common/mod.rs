@@ -106,6 +106,8 @@ pub fn start_ui(max_session_secs: u64) {
             realm: KC.into(),
             rules: None,
             max_session_secs,
+            secure: false,
+            max_conn: 64,
         };
         *g = Some(ns_ui::start(cfg).expect("port 8500 is free: stop ns-ui first"));
     }

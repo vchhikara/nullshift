@@ -47,6 +47,15 @@ impl Api {
         Ok((code, text))
     }
 
+    /// Unauthenticated probe of a plain-text route (the health check of the review service).
+    pub fn get_plain(&self, path: &str) -> Result<(), String> {
+        match Self::read(self.agent.get(&format!("{}{path}", self.base)).call()) {
+            Ok((200, _)) => Ok(()),
+            Ok((c, _)) => Err(format!("the review service answered {c}")),
+            Err(e) => Err(e),
+        }
+    }
+
     pub fn get(&self, token: &str, path: &str) -> Result<Value, Fail> {
         let r = self
             .agent
