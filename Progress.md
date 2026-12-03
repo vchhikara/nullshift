@@ -237,7 +237,9 @@ Limits (carry into claims):
 - `hold_and_assess` builds features from the base rows only (no earlier days), so history-based features (rare category moves) are weaker than in the twin runs. No plan records come from the HR client, so `plans` is empty. The assessment is advice. Every batch still waits for a human.
 - No production caller yet runs `hold_and_assess` or `run_gate` from a service loop. They are library calls with a test caller (the e2e test).
 
+M4 mutation run (2026-12-03): all 26 remaining M4 mutations and the 2 retargeted recommendation mutations were DETECTED (13 source, 13 SQL; suite paths `tests/opsml tests/sre tests/sec tests/gov`). With the 6 eligibility and 3 binding mutations, every M4 mutation is now run and detected. Keycloak 26.8.2 started rootless and its 3 tests passed (`tests/sec/test_keycloak.py`). Keycloak was stopped afterwards.
+
 Next:
-1. Collect the M4 mutation results. Two background streams were started: `/tmp/scratch` (13 source mutations) and `res_sql.txt` (13 SQL mutations). Each ends with `DONE`. If the files are gone, rerun with `runmut.sh` logic: `NS_MUT_PATHS="tests/opsml tests/sre tests/sec tests/gov" uv run python -u scripts/mutation_check.py "<name>"`. Fix survivors by improving tests. Record the result here.
-2. Start Keycloak (command above in this file) and run `uv run pytest tests/sec/test_keycloak.py` once.
-3. {#assurance-scale}: as-tiers (PERF-01..04), as-restore, as-ops, as-real-iga. 4. M3 corrections (more hidden seeds, new freeze, integrity recall).
+1. {#assurance-scale}: as-tiers (PERF-01..04: 1k, 10k, 100k rows, try 1M with a stage profile, record hardware limits), as-restore (backup, restore, compare target; STO and SRE-03), as-ops (logs, metrics, alerts, runbooks; SRE-01/02/05, QA-03, SEC-03), as-real-iga (blocked B5, follow the architecture-study workflow in CONTRIBUTING.md).
+2. M3 corrections: more hidden seeds and a new freeze (`scripts/freeze_hidden.py`, dated PLAN.md decision first) for 500 hidden normal days and 25 correlated_org episodes. Integrity recall stays inferred. `src/nullshift/detect`, `impact`, `twin` stay untouched.
+3. Run the full test suite once more at the end (the last full run was 324 passed, 3 skipped before the 3 e2e tests were added).
