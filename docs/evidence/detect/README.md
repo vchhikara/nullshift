@@ -24,10 +24,13 @@ Files: `dev-report.json` (development split, used for choices), `test-report.jso
 - Per-family recall, severity bins, delay, Clopper-Pearson intervals, blocked bootstrap and rivals (count, rate, seasonal, designation, bank, iforest, cusum) are in the JSON files.
 - Legitimate changes with a matching plan: 3 of 8 held on test (plan digest matched 14 of 24 plans on days 0-574; no match means the batch stays held). Legit without evidence: 6 of 7 held (correct). Repair days held: 80 of 93 (review burden).
 - CUSUM alone has a high false-hold rate (carry-over from fault days). It is not in the combined rule.
-- Normal days: test 284, hidden 385, total 669 (target 500). Effective count after blocked bootstrap on test 263-313 (target 300): met for the 1 % budget only barely, not for every budget.
+- Normal days: hidden 182 + 156 + 47 = 385, under the section 9 target of 500. The test split of the dev seeds (284 normal days) is not a fresh holdout. SHORTFALL: more hidden seeds and a new freeze are needed. Effective count after blocked bootstrap: test 263-313 at the 1 % and 5 % budgets. Hidden values are in `blocked_bootstrap` of `hidden-*.json`.
+- Hidden episodes per family (all groups): mapping_change 27, gradual 28, graph_corruption 26, privileged_exposure 33, bulk_designation 29, mass_status 34, correlated_org 22 (under the target of 25).
+- Integrity (family 7) recall is INFERRED, not measured. One instance per mock fault name stops the seal (`test_twin_e2e.py`). Test split labels hold 41 integrity instances (duplicate_row 9, reorder 7, duplicate_conflict 8, replay_part 10, missing_part 7) that never ran through the mock HR. Hidden integrity labels were not counted (20 integrity-only days).
+- `normal_hold_rate_at_recall` is descriptive. Its threshold comes from the outcomes, so it is not an operating point.
+- The Isolation Forest seed is set in the evaluator, outside the freeze. First test run (per-seed forests, file not kept): 258 of 358 fault days, 6 false holds at the 1 % budget. Committed run (seed 0, also used for hidden): 250 of 358, 5 false holds.
 
 ## Limits
-- Same author drew and evaluated the hidden seeds. Counts of severe cases per family are below 25 for some hidden groups.
+- Same author drew and evaluated the hidden seeds. correlated_org has 22 hidden episodes (target 25).
 - Matched pairs look alike by design. Only plan digests separate them, and 10 of 24 plans did not match any candidate grouping.
 - No legitimate twin for mass status, graph corruption, acquisition.
-- Isolation Forest result depends on its random seed (test run with per-seed forests gave 250 to 258 of 358 at 1 %).

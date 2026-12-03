@@ -151,6 +151,7 @@ tech: server-rendered UI (HTMX candidate), isolated training login
 - [ ] Train only on checked, approved data {#rev-eligibility}
   from: roadmap
 - [ ] Test new models beside the old one, promote, and roll back {#rev-promote}
+  tech: also pin every fit parameter (forest seed, thresholds, calibration set) inside the registered model artifact, outside any evaluator script
   from: roadmap
 
 ## Prove it holds up under load and failure {#assurance-scale}

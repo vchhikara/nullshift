@@ -181,6 +181,7 @@ Not done or not verified in M3:
 - Role and entitlement effects are predicted from the policy only. The mock IGA has no role model.
 - The 95 % recall target for the complete policy, 25 instances per family in every hidden group, no human reviewer timing.
 - Isolation Forest result varies with its seed (250 to 258 of 358 at 1 %).
+- Section 9 shortfalls: hidden normal days 385 under 500, correlated_org 22 under 25, integrity recall inferred. The forest seed changed from per-seed to 0 after the first test run (258 to 250 of 358). See the PLAN.md decision. A later work period must add hidden seeds and re-freeze before any claim of target met.
 - Detector tuning used development days of the same 5 dev seeds that later supplied the test split. Hidden configs are the only fresh holdout.
 
 Next: M4 {#review-adapt} (`src/nullshift/review/**`, `src/nullshift/training/**`, `tests/opsml/`), then M5 {#assurance-scale}.
