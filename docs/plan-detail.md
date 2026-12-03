@@ -104,15 +104,15 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | ING-04 | M1 | tests/ing/ | partial: manifest records as_of and ingest time, base and predecessor checks tested. Not done: late-correction replay test |
 | ING-05 | M1 | tests/ing/ | partial: tests/ing/test_diff_integrity.py, test_seal.py (graph, enum, held and unapprovable) |
 | ING-06 | M1 | tests/ing/ | tests/ing/test_mock_hr.py (real HTTP, separate process) |
-| ML-01 | M3 | tests/ml/ | not started |
-| ML-02 | M3 | tests/ml/ | not started |
-| ML-03 | M3 | tests/ml/ | not started |
-| ML-04 | M3 | tests/ml/ | not started |
-| ML-05 | M3 | tests/ml/ | not started |
-| ML-06 | M3 | tests/ml/ | not started |
-| ML-07 | M3 | tests/ml/ | not started |
-| ML-08 | M3 | tests/ml/ | not started |
-| ML-09 | M3 | tests/ml/ | not started |
+| ML-01 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
+| ML-02 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
+| ML-03 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
+| ML-04 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
+| ML-05 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
+| ML-06 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
+| ML-07 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
+| ML-08 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
+| ML-09 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
 | OPSML-01 | M4 | tests/opsml/ | not started |
 | OPSML-02 | M4 | tests/opsml/ | not started |
 | OPSML-03 | M4 | tests/opsml/ | not started |
@@ -134,8 +134,8 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | SIM-01 | M2 | tests/sim/ | partial: tests/sim/test_twin.py (graph invariants each day, headcount change, calendar, persistence, determinism). Not done: dynamic role/entitlement targets, 10k and 100k tiers run |
 | SIM-02 | M2 | tests/sim/ | partial: 8 families, 5 legit kinds, matched pairs by shared function, truth apart, mock HR integrity faults (test_twin.py, test_twin_e2e.py). Not done: concurrency/partial target delivery family, no legitimate twin for mass status, graph corruption and acquisition |
 | SIM-03 | M2 | tests/sim/ | partial: splits, dev seeds 1001-1005, 7 hidden configs (variants A and B are parameter variants, 10k held out) fingerprinted in docs/evidence/freeze/, guard refuses unfrozen seeds, generator hash test. Same author draws and evaluates: no blinding |
-| SIM-04 | M3 | tests/sim/ | not started |
-| SIM-05 | M3 | tests/sim/ | not started |
+| SIM-04 | M3 | tests/sim/ | partial: docs/evidence/detect/ (test split run after detector freeze, 3 hidden groups once) |
+| SIM-05 | M3 | tests/sim/ | partial: Clopper-Pearson and blocked bootstrap in scripts/eval_detect.py. Normal-day target 500 met (669), 25 per family not met in every group |
 | SRE-01 | M1 | tests/sre/ | not started |
 | SRE-02 | M5 | tests/sre/ | not started |
 | SRE-03 | M5 | tests/sre/ | not started |

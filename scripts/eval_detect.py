@@ -19,7 +19,7 @@ from sklearn.metrics import average_precision_score  # type: ignore[import-untyp
 
 from nullshift.detect import bank
 from nullshift.ingest import integrity
-from nullshift.twin.config import DEV_SEEDS, SPLITS, make
+from nullshift.twin.config import DEV_SEEDS, SPLITS, Config, make
 from nullshift.twin.scenario import simulate
 
 BUDGETS = (0.005, 0.01, 0.02, 0.05)
@@ -54,20 +54,20 @@ def block_boot(ev: list[dict[str, Any]], hold: Any, block: int = 7, n: int = 500
             "effective_n": (m * (1 - m) / v) if v > 0 else None}
 
 
-def run(seed: int, variant: str, pop: int) -> list[dict[str, Any]]:
+def run(name: int, cfg: Config) -> list[dict[str, Any]]:
     st = bank.Stream()
     recs: list[dict[str, Any]] = []
     labs = []
     seen_v: set[tuple[str, str]] = set()
-    for od, ls in simulate(make(seed, variant, pop)):
+    for od, ls in simulate(cfg):
         if od.day == SPLITS["calibration"][0]:
-            st.model = bank.fit(st.hist, seed)
+            st.model = bank.fit(st.hist, 0)
         d = st.step(od)
         now = {(v["code"], v["id"]) for v in integrity.check(od.rows) if v["blocking"]}
         rule = bool(now - seen_v)  # a new blocking violation today (delta, not stuck state)
         seen_v = now
         labs += ls
-        recs.append({"seed": seed, "day": od.day, "split": od.split, "scores": d.scores,
+        recs.append({"seed": name, "day": od.day, "split": od.split, "scores": d.scores,
                      "abstain": d.abstain, "rule": rule, "n_expl": d.explained, "fam": set(), "legit": None,
                      "repair": False, "n_ids": 0, "ep": {}})
     for lb in labs:
@@ -98,14 +98,14 @@ def cls_of(r: dict[str, Any]) -> str:
     return "repair" if r["repair"] else "normal"
 
 
-def main(split: str, out: str, seeds: tuple[int, ...], variant: str = "A", pop: int = 1000) -> None:
+def main(split: str, out: str, cfgs: list[Config]) -> None:
     if split != "development":
         from freeze_detector import OUT, detector_hash
         if not OUT.exists() or json.loads(OUT.read_text())["detector_hash"] != detector_hash():
             sys.exit(f"refused: detector is not frozen for split {split}")
     recs: list[dict[str, Any]] = []
-    for s in seeds:
-        recs += run(s, variant, pop)
+    for n, c in enumerate(cfgs):
+        recs += run(n, c)
     cal = [r for r in recs if r["split"] == "calibration" and cls_of(r) == "normal" and not r["abstain"]]
     calh = {k: np.array([r["scores"][k] for r in cal]) for k in bank.COMBINED}
     for r in recs:
@@ -117,7 +117,7 @@ def main(split: str, out: str, seeds: tuple[int, ...], variant: str = "A", pop: 
             pickle.dump([{**r, "cls": cls_of(r)} for r in recs], fh)
     cal = [r for r in recs if r["split"] == "calibration"]
     ev = [r for r in recs if r["split"] == split]
-    res: dict[str, Any] = {"split": split, "seeds": list(seeds), "n_cal_days": len(cal),
+    res: dict[str, Any] = {"split": split, "n_configs": len(cfgs), "n_cal_days": len(cal),
                            "classes": {}, "dets": {}}
     for r in ev:
         c = cls_of(r)
@@ -194,4 +194,10 @@ def main(split: str, out: str, seeds: tuple[int, ...], variant: str = "A", pop: 
 
 if __name__ == "__main__":
     sp, o = sys.argv[1], sys.argv[2]
-    main(sp, o, tuple(int(x) for x in sys.argv[3:]) or DEV_SEEDS)
+    if len(sys.argv) > 3 and sys.argv[3].startswith("hidden:"):  # hidden:A, hidden:B, hidden:10k
+        from nullshift.twin.freeze import hidden_configs
+        want = sys.argv[3][7:]
+        sel = [c for c in hidden_configs() if (f"{c.variant}" if c.population == 1000 else "10k") == want]
+        main(sp, o, sel)  # seeds stay out of the report
+    else:
+        main(sp, o, [make(int(x)) for x in sys.argv[3:]] or [make(x) for x in DEV_SEEDS])

@@ -155,3 +155,32 @@ Not done or not verified in M2:
 - 100k tier not generated.
 
 Next: PLAN.md component {#detection} (M3): `src/nullshift/detect/`, `src/nullshift/impact/`, `tests/ml/`.
+
+
+## M3 results: detection (2026-12-03, repo root)
+
+State: READY for M4 ({#review-adapt}). All 5 detection tasks in PLAN.md are `[x]`.
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests/ml` | 12 passed in `tests/ml` (includes 2 impact tests against the mock IGA process). Full suite: 239 passed, 3 skipped (Keycloak down) |
+| `uv run python scripts/eval_detect.py development|test docs/evidence/detect/*.json` | dev, test (5 dev seeds), hidden A, B, 10k run once with the frozen detector |
+| `uv run python scripts/freeze_detector.py` | `docs/evidence/detect/freeze.json`, tested by `tests/ml/test_detect.py` |
+| pip-audit and SBOM rerun | 51 entries, no known flaws; SBOM 52 components |
+
+Built: `src/nullshift/detect/{features,plans,bank}.py`, `src/nullshift/impact/evaluate.py`, `scripts/eval_detect.py`, `scripts/freeze_detector.py`, `tests/ml/`. scikit-learn added. Headline numbers and limits: `docs/evidence/detect/README.md`.
+
+Findings to keep in mind:
+- Complete policy at the 1 % budget: realized false holds 5 of 284 on test (1.8 %), fault-day recall 250 of 358. The 95 % severe recall target is not met at a 1 % budget. Day-level recall at 95 % needs a normal hold rate near 18 %.
+- Mismatch and policy features stay zero on matched pairs by design. Volume, concentration, unseen categories and plan digests carry the signal.
+- Plan digests matched 14 of 24 plans on days 0-574. Unmatched plans do not explain anything (held).
+- Integrity and graph corruption are caught by deterministic rules, not the ML.
+
+Not done or not verified in M3:
+- statsmodels, count overdispersion models (negative binomial) and sparse cohort pooling are not built. Only empirical tails with pooling to all days.
+- Role and entitlement effects are predicted from the policy only. The mock IGA has no role model.
+- The 95 % recall target for the complete policy, 25 instances per family in every hidden group, no human reviewer timing.
+- Isolation Forest result varies with its seed (250 to 258 of 358 at 1 %).
+- Detector tuning used development days of the same 5 dev seeds that later supplied the test split. Hidden configs are the only fresh holdout.
+
+Next: M4 {#review-adapt} (`src/nullshift/review/**`, `src/nullshift/training/**`, `tests/opsml/`), then M5 {#assurance-scale}.

@@ -507,6 +507,29 @@
       "version": "8.5.1"
     },
     {
+      "bom-ref": "cloudpickle==3.1.3",
+      "description": "Pickler class to extend the standard pickle.Pickler functionality",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/cloudpipe/cloudpickle"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "cloudpickle",
+      "purl": "pkg:pypi/cloudpickle@3.1.3",
+      "type": "library",
+      "version": "3.1.3"
+    },
+    {
       "bom-ref": "cryptography==51.0.0",
       "description": "cryptography is a package which provides cryptographic recipes and primitives to Python developers.",
       "externalReferences": [
@@ -784,6 +807,34 @@
       "version": "2.3.1"
     },
     {
+      "bom-ref": "joblib==1.6.0",
+      "description": "Lightweight pipelining with Python functions",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Source",
+          "type": "other",
+          "url": "https://github.com/joblib/joblib"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://joblib.readthedocs.io"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "joblib",
+      "purl": "pkg:pypi/joblib@1.6.0",
+      "type": "library",
+      "version": "1.6.0"
+    },
+    {
       "bom-ref": "librt==0.17.0",
       "description": "Mypyc runtime library",
       "externalReferences": [
@@ -878,6 +929,44 @@
       "version": "1.2.0"
     },
     {
+      "bom-ref": "narwhals==2.30.0",
+      "description": "Extremely lightweight compatibility layer between dataframe libraries",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: Documentation",
+          "type": "documentation",
+          "url": "https://narwhals-dev.github.io/narwhals/"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Bug Tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/narwhals-dev/narwhals/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Repository",
+          "type": "vcs",
+          "url": "https://github.com/narwhals-dev/narwhals"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: Homepage",
+          "type": "website",
+          "url": "https://github.com/narwhals-dev/narwhals"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "narwhals",
+      "purl": "pkg:pypi/narwhals@2.30.0",
+      "type": "library",
+      "version": "2.30.0"
+    },
+    {
       "bom-ref": "nullshift==0.0.0",
       "description": "Admission controller for HR identity changes (private, unlicensed)",
       "externalReferences": [
@@ -890,6 +979,52 @@
       "name": "nullshift",
       "type": "library",
       "version": "0.0.0"
+    },
+    {
+      "bom-ref": "numpy==2.5.5",
+      "description": "Fundamental package for array computing in Python",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: download",
+          "type": "distribution",
+          "url": "https://pypi.org/project/numpy/#files"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: documentation",
+          "type": "documentation",
+          "url": "https://numpy.org/doc/"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/numpy/numpy/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: source",
+          "type": "other",
+          "url": "https://github.com/numpy/numpy"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: release notes",
+          "type": "other",
+          "url": "https://numpy.org/doc/stable/release"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: homepage",
+          "type": "website",
+          "url": "https://numpy.org"
+        }
+      ],
+      "licenses": [
+        {
+          "acknowledgement": "declared",
+          "expression": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+        }
+      ],
+      "name": "numpy",
+      "purl": "pkg:pypi/numpy@2.5.5",
+      "type": "library",
+      "version": "2.5.5"
     },
     {
       "bom-ref": "opentelemetry-api==1.45.3",
@@ -1490,6 +1625,92 @@
       "version": "0.17.6"
     },
     {
+      "bom-ref": "scikit-learn==1.9.1",
+      "description": "A set of python modules for machine learning and data mining",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: download",
+          "type": "distribution",
+          "url": "https://pypi.org/project/scikit-learn/#files"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/scikit-learn/scikit-learn/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: source",
+          "type": "other",
+          "url": "https://github.com/scikit-learn/scikit-learn"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: release notes",
+          "type": "other",
+          "url": "https://scikit-learn.org/stable/whats_new"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: homepage",
+          "type": "website",
+          "url": "https://scikit-learn.org"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "scikit-learn",
+      "purl": "pkg:pypi/scikit-learn@1.9.1",
+      "type": "library",
+      "version": "1.9.1"
+    },
+    {
+      "bom-ref": "scipy==1.18.1",
+      "description": "Fundamental algorithms for scientific computing in Python",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: download",
+          "type": "distribution",
+          "url": "https://github.com/scipy/scipy/releases"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: documentation",
+          "type": "documentation",
+          "url": "https://docs.scipy.org/doc/scipy/"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: tracker",
+          "type": "issue-tracker",
+          "url": "https://github.com/scipy/scipy/issues"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: source",
+          "type": "other",
+          "url": "https://github.com/scipy/scipy"
+        },
+        {
+          "comment": "from packaging metadata Project-URL: homepage",
+          "type": "website",
+          "url": "https://scipy.org/"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "name": "License :: OSI Approved :: BSD License"
+          }
+        }
+      ],
+      "name": "scipy",
+      "purl": "pkg:pypi/scipy@1.18.1",
+      "type": "library",
+      "version": "1.18.1"
+    },
+    {
       "bom-ref": "sortedcontainers==2.4.0",
       "description": "Sorted Containers -- Sorted List, Sorted Dict, Sorted Set",
       "externalReferences": [
@@ -1554,6 +1775,29 @@
       "purl": "pkg:pypi/starlette@1.10.0",
       "type": "library",
       "version": "1.10.0"
+    },
+    {
+      "bom-ref": "threadpoolctl==3.8.0",
+      "description": "threadpoolctl",
+      "externalReferences": [
+        {
+          "comment": "from packaging metadata Project-URL: homepage",
+          "type": "website",
+          "url": "https://github.com/joblib/threadpoolctl"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "acknowledgement": "declared",
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "threadpoolctl",
+      "purl": "pkg:pypi/threadpoolctl@3.8.0",
+      "type": "library",
+      "version": "3.8.0"
     },
     {
       "bom-ref": "typing-inspection==0.4.5",
@@ -1752,6 +1996,9 @@
       "ref": "click==8.5.1"
     },
     {
+      "ref": "cloudpickle==3.1.3"
+    },
+    {
       "dependsOn": [
         "cffi==2.1.1",
         "typing_extensions==4.16.0"
@@ -1797,6 +2044,7 @@
     {
       "dependsOn": [
         "click==8.5.1",
+        "numpy==2.5.5",
         "pytest==9.2.0",
         "sortedcontainers==2.4.0"
       ],
@@ -1813,6 +2061,15 @@
     },
     {
       "ref": "iniconfig==2.3.1"
+    },
+    {
+      "dependsOn": [
+        "cloudpickle==3.1.3",
+        "numpy==2.5.5",
+        "pytest==9.2.0",
+        "threadpoolctl==3.8.0"
+      ],
+      "ref": "joblib==1.6.0"
     },
     {
       "dependsOn": [
@@ -1835,17 +2092,31 @@
     },
     {
       "dependsOn": [
+        "packaging==26.4",
+        "polars==2.2.0",
+        "pyarrow==26.0.1"
+      ],
+      "ref": "narwhals==2.30.0"
+    },
+    {
+      "dependsOn": [
         "PyJWT==2.15.1",
         "SQLAlchemy==2.1.9",
         "alembic==1.20.1",
         "fastapi==0.165.0",
         "httpx==0.29.0",
+        "numpy==2.5.5",
         "polars==2.2.0",
         "psycopg==3.3.9",
         "pyarrow==26.0.1",
+        "scikit-learn==1.9.1",
+        "scipy==1.18.1",
         "uvicorn==0.55.0"
       ],
       "ref": "nullshift==0.0.0"
+    },
+    {
+      "ref": "numpy==2.5.5"
     },
     {
       "dependsOn": [
@@ -1871,6 +2142,8 @@
     {
       "dependsOn": [
         "SQLAlchemy==2.1.9",
+        "cloudpickle==3.1.3",
+        "numpy==2.5.5",
         "polars-runtime-32==2.2.0",
         "pyarrow==26.0.1",
         "pydantic==2.14.4"
@@ -1926,6 +2199,7 @@
         "Pygments==2.21.0",
         "hypothesis==6.170.27",
         "iniconfig==2.3.1",
+        "numpy==2.5.5",
         "packaging==26.4",
         "pluggy==1.7.0"
       ],
@@ -1933,6 +2207,29 @@
     },
     {
       "ref": "ruff==0.17.6"
+    },
+    {
+      "dependsOn": [
+        "joblib==1.6.0",
+        "narwhals==2.30.0",
+        "numpy==2.5.5",
+        "scipy==1.18.1",
+        "threadpoolctl==3.8.0"
+      ],
+      "ref": "scikit-learn==1.9.1"
+    },
+    {
+      "dependsOn": [
+        "click==8.5.1",
+        "hypothesis==6.170.27",
+        "mypy==2.4.1",
+        "numpy==2.5.5",
+        "pytest==9.2.0",
+        "ruff==0.17.6",
+        "threadpoolctl==3.8.0",
+        "typing_extensions==4.16.0"
+      ],
+      "ref": "scipy==1.18.1"
     },
     {
       "ref": "sortedcontainers==2.4.0"
@@ -1945,6 +2242,9 @@
         "typing_extensions==4.16.0"
       ],
       "ref": "starlette==1.10.0"
+    },
+    {
+      "ref": "threadpoolctl==3.8.0"
     },
     {
       "dependsOn": [
@@ -1964,7 +2264,7 @@
     }
   ],
   "metadata": {
-    "timestamp": "2026-12-03T02:23:14.298816+00:00",
+    "timestamp": "2026-12-03T13:26:52.056517+00:00",
     "tools": {
       "components": [
         {
@@ -2068,7 +2368,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:9f0c1cc2-b47e-4a21-bff2-4dff2253a5d7",
+  "serialNumber": "urn:uuid:78569d0f-27a7-4b5e-95fd-b0c9cf9cb3b0",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
