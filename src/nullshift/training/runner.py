@@ -25,11 +25,16 @@ def train(spec: dict[str, Any]) -> dict[str, Any]:
     store = FileArtifactStore(Path(spec["store_root"]))
     anchor = artifact.load(store.get(tenant, spec["anchor_digest"]), spec["anchor_digest"])
     with psycopg.connect(spec["dsn"]) as conn:
-        rows = eligibility.bounded(anchor.train[:anchor.anchor_n],
-                                   eligibility.eligible_rows(conn, tenant), spec["max_fraction"])
-        data = artifact.build(rows, anchor.cal_rows, int(spec["seed"]), anchor.anchor_n)
+        train_rows, cal_rows = eligibility.adapt(
+            anchor.train[:anchor.anchor_n], anchor.cal_rows[:anchor.anchor_cal_n],
+            eligibility.eligible_rows(conn, tenant), spec["max_fraction"])
+        if len(train_rows) == anchor.anchor_n and len(cal_rows) == anchor.anchor_cal_n:
+            raise SystemExit("no new eligible days: nothing to train")
+        data = artifact.build(train_rows, cal_rows, int(spec["seed"]), anchor.anchor_n,
+                              anchor.anchor_cal_n)
         model = registry.register(conn, tenant, store, data, spec["proposer"])
-    return {"model": str(model), "rows": len(rows), "new_rows": len(rows) - anchor.anchor_n}
+    return {"model": str(model), "rows": len(train_rows), "new_rows": len(train_rows) - anchor.anchor_n,
+            "new_cal_rows": len(cal_rows) - anchor.anchor_cal_n}
 
 
 def launch(spec: dict[str, Any], mem_bytes: int, timeout: float) -> dict[str, Any]:

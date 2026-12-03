@@ -35,3 +35,14 @@ def bounded(anchor: Rows, eligible: Rows, max_fraction: float) -> Rows:
     new = [r for r in eligible if r[0] not in seen]
     cap = int(max_fraction * len(anchor))
     return anchor + (new[-cap:] if cap > 0 else [])
+
+
+def adapt(anchor_train: Rows, anchor_cal: Rows, eligible: Rows, max_fraction: float,
+          cal_share: float = 0.4) -> tuple[Rows, Rows]:
+    """Bounded adaptation. Anchor rows stay first in both lists. New eligible days (at most
+    `max_fraction` of the anchor) fill the model history first, the most recent share refreshes
+    the calibration set so thresholds can follow legitimate drift. Contaminated eligible days
+    would reach the calibration set too, which the shadow gate must catch."""
+    new = bounded(anchor_train, eligible, max_fraction)[len(anchor_train):]
+    k = len(new) - int(cal_share * len(new))
+    return anchor_train + new[:k], anchor_cal + new[k:]

@@ -7,7 +7,6 @@ import pytest
 from nullshift.detect import bank
 from nullshift.training import artifact
 from nullshift.training.artifact import ArtifactRejected, load
-
 from opfix import Day
 
 

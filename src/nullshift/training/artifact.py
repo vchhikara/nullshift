@@ -27,7 +27,7 @@ FREEZE = Path(__file__).resolve().parents[3] / "docs" / "evidence" / "detect" / 
 TOL = 1e-9  # numeric tolerance for the refit comparison
 Rows = list[tuple[str, dict[str, float]]]
 KEYS = {"schema", "feature_version", "policy_version", "model_version", "detector_hash", "libs",
-        "params", "train", "cal", "cal_scores", "thresholds", "anchor_n", "anchor_digest",
+        "params", "train", "cal", "cal_scores", "thresholds", "anchor_n", "anchor_cal_n", "anchor_digest",
         "fingerprint"}
 
 
@@ -57,8 +57,9 @@ def _dec(enc: list[list[Any]]) -> Rows:
     return [(str(iso), dict(zip(NAMES, map(float, v), strict=True))) for iso, v in enc]
 
 
-def _digest_rows(rows: Rows) -> str:
-    return hashlib.sha256(json.dumps(_enc(rows)).encode()).hexdigest()
+def _anchor_digest(train: Rows, cal: Rows, a: int, ac: int) -> str:
+    """Digest of the protected anchor: the first `a` training rows and first `ac` calibration rows."""
+    return hashlib.sha256(json.dumps([_enc(train[:a]), _enc(cal[:ac])]).encode()).hexdigest()
 
 
 def _fingerprint(m: bank.Model, train: Rows) -> list[float]:
@@ -75,18 +76,21 @@ def _calibrate(m: bank.Model, cal: Rows) -> tuple[dict[str, list[float]], dict[s
     return {k: [float(v) for v in calh[k]] for k in bank.COMBINED}, th
 
 
-def build(train: Rows, cal: Rows, seed: int = 0, anchor_n: int | None = None) -> bytes:
-    """Fit once and return canonical JSON bytes. `anchor_n` leading train rows are the protected anchor."""
+def build(train: Rows, cal: Rows, seed: int = 0, anchor_n: int | None = None,
+          anchor_cal_n: int | None = None) -> bytes:
+    """Fit once and return canonical JSON bytes. The leading `anchor_n` train rows and
+    `anchor_cal_n` calibration rows are the protected anchor (default: all rows)."""
     m = bank.fit(train, seed)
     assert m.forest is not None
     cal_scores, th = _calibrate(m, cal)
     a = len(train) if anchor_n is None else anchor_n
+    ac = len(cal) if anchor_cal_n is None else anchor_cal_n
     doc = {"schema": SCHEMA, "feature_version": feature_version(), "policy_version": POLICY_VERSION,
            "model_version": bank.MODEL_VERSION, "detector_hash": detector_hash(), "libs": libs(),
            "params": {"seed": seed, "n_estimators": int(m.forest.n_estimators),
                       "budgets": list(BUDGETS), "min_history": bank.MIN_HISTORY},
            "train": _enc(train), "cal": _enc(cal), "cal_scores": cal_scores, "thresholds": th,
-           "anchor_n": a, "anchor_digest": _digest_rows(train[:a]),
+           "anchor_n": a, "anchor_cal_n": ac, "anchor_digest": _anchor_digest(train, cal, a, ac),
            "fingerprint": _fingerprint(m, train)}
     return json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()
 
@@ -105,6 +109,7 @@ class Loaded:
     train: Rows
     cal_rows: Rows
     anchor_n: int
+    anchor_cal_n: int
     meta: dict[str, Any]
 
     def score(self, iso: str, f: dict[str, float]) -> float:
@@ -130,7 +135,7 @@ def load(data: bytes, digest: str) -> Loaded:
             if d[k] != now:
                 raise ArtifactRejected(f"{k} differs from the running code")
         train, cal = _dec(d["train"]), _dec(d["cal"])
-        if _digest_rows(train[:d["anchor_n"]]) != d["anchor_digest"]:
+        if _anchor_digest(train, cal, d["anchor_n"], d["anchor_cal_n"]) != d["anchor_digest"]:
             raise ArtifactRejected("anchor rows changed")
         m = bank.fit(train, int(d["params"]["seed"]))
         assert m.forest is not None
@@ -146,4 +151,4 @@ def load(data: bytes, digest: str) -> Loaded:
     except (KeyError, TypeError, ValueError, AttributeError) as e:
         raise ArtifactRejected(f"malformed artifact: {type(e).__name__}") from e
     return Loaded(m, {k: np.array(v) for k, v in d["cal_scores"].items()}, th, train, cal,
-                  int(d["anchor_n"]), {"params": d["params"], "digest": digest})
+                  int(d["anchor_n"]), int(d["anchor_cal_n"]), {"params": d["params"], "digest": digest})

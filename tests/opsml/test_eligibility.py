@@ -1,9 +1,9 @@
 """OPSML-02, OPSML-03: eligibility is decided in PostgreSQL. Approval alone grants nothing."""
-import json
 import uuid
 
 import psycopg
 import pytest
+from rig import Rig
 
 from conftest import World, connect
 from nullshift.auth import models as amodels
@@ -12,48 +12,6 @@ from nullshift.training import eligibility
 from secfix import Idp
 
 idp = Idp()
-F = {"n_chg": 3.0}
-
-
-class Rig:
-    def __init__(self, db: str, world: World, delay: str | None = None) -> None:
-        self.db, self.world = db, world
-        self.t = world.tenant()
-        self.d = world.domain(self.t)
-        world.champion(self.t)
-        if delay:
-            world.admin.execute("INSERT INTO training_policy (tenant_id, label_delay) VALUES (%s, %s::interval)",
-                                (self.t, delay))
-        self.n = 0
-
-    def mk(self, *, state: str = "approved", verdict: str = "approve", reviewer: str = "alan",
-           label: str | None = "verified_clean", verifier: str = "vera", method: str = "human_check",
-           age: str = "30 days", tenant: uuid.UUID | None = None) -> uuid.UUID:
-        t = tenant or self.t
-        d = self.d if tenant is None else self.world.domain(t)
-        b, digest = self.world.batch(t, d, state=state)
-        self.n += 1
-        ev = json.dumps({"date": f"2025-01-{self.n:02d}", "features": F})
-        self.world.assessment(t, b, digest, evidence=ev)
-        self.world.admin.execute(
-            "INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version,"
-            " candidate_digest, decided_at) VALUES (%s,%s,%s,%s,0,%s, now() - %s::interval)",
-            (t, b, verdict, reviewer, digest, age))
-        if label:
-            self.label(b, label, verifier, method, t)
-        return b
-
-    def label(self, b: uuid.UUID, status: str, verifier: str = "vera", method: str = "human_check",
-              t: uuid.UUID | None = None) -> None:
-        self.world.admin.execute(
-            "INSERT INTO training_label (tenant_id, batch_id, status, method, verifier)"
-            " VALUES (%s,%s,%s,%s,%s)", (t or self.t, b, status, method, verifier))
-
-    def seen(self) -> list[str]:
-        with connect("ns_training", self.db) as c:
-            return [d for d, _ in eligibility.eligible_rows(c, self.t)]
-
-
 @pytest.fixture
 def rig(db: str, world: World) -> Rig:
     return Rig(db, world)
@@ -126,10 +84,10 @@ def test_other_tenants_rows_are_invisible(rig: Rig, db: str, world: World) -> No
     "SELECT * FROM model_pointer", "SELECT * FROM model_artifact",
     "INSERT INTO model_pointer (tenant_id, champion_id, generation) VALUES (gen_random_uuid(), gen_random_uuid(), 1)",
     "UPDATE model_pointer SET generation = 9", "UPDATE batch SET state = 'approved'",
-    "INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version, candidate_digest)"
-    " VALUES (gen_random_uuid(), gen_random_uuid(), 'approve', 'x', 0, 'x')",
-    "INSERT INTO outbox (tenant_id, batch_id, domain_id, candidate_digest, release_generation)"
-    " VALUES (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'x', 1)",
+    ("INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version, candidate_digest)"
+     " VALUES (gen_random_uuid(), gen_random_uuid(), 'approve', 'x', 0, 'x')"),
+    ("INSERT INTO outbox (tenant_id, batch_id, domain_id, candidate_digest, release_generation)"
+     " VALUES (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'x', 1)"),
     "SELECT ns_model_promote(gen_random_uuid(), 1, 'x')", "SELECT ns_model_rollback(gen_random_uuid(), 1, 'x')",
     "SELECT ns_model_gate(gen_random_uuid(), true, 'x')", "SELECT ns_model_freeze(true, 'x')",
     "SELECT ns_model_bootstrap(gen_random_uuid(), 'x')", "SELECT ns_label_add(gen_random_uuid(), 'verified_clean', 'human_check', 'x')",
