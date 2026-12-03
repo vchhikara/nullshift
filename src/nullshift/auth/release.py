@@ -54,7 +54,7 @@ def recommend(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, versi
         cur.execute("INSERT INTO audit_log (tenant_id, actor, event, detail) VALUES (%s,%s,%s,%s)",
                     (p.tenant, p.subject, "review_recommend", json.dumps(
                         {"batch": str(batch_id), "version": version, "digest": digest,
-                         "assessment": assessment, "verdict": verdict})))
+                         "assessment": assessment, "verdict": verdict, "by": p.name})))
 
 
 def approve(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, version: int,

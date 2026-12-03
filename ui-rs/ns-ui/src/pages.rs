@@ -1,4 +1,5 @@
-//! HTML for the UI. Every value from the API goes through `esc`.
+//! HTML for the UI. Every value from the API goes through `esc`. Pages need no script.
+use crate::labels::{self, term};
 use serde_json::Value;
 
 pub fn esc(s: &str) -> String {
@@ -15,64 +16,79 @@ pub fn esc(s: &str) -> String {
     })
 }
 
-const CSS: &str = "\
-:root{color-scheme:light dark;--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#d2d2d7;--blue:#0066cc;--green:#1d8a3d;--red:#c9272d;--amber:#8a5a00}\
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mute:#a1a1a6;--line:#38383a;--blue:#2997ff;--green:#30d158;--red:#ff6961;--amber:#ffb340}}\
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 -apple-system,BlinkMacSystemFont,'SF Pro Text','Inter','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}\
-a.skip{position:absolute;left:-999px}a.skip:focus{position:static;display:block;padding:.5rem 1rem}\
-header{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}\
-header>div{max-width:980px;margin:0 auto;padding:0 22px;height:52px;display:flex;align-items:center;gap:24px}\
-header .brand{font-weight:600;letter-spacing:-.01em}header nav{display:flex;gap:20px;font-size:14px}header form{margin:0 0 0 auto;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mute)}\
-main{max-width:980px;margin:0 auto;padding:44px 22px 80px}\
-h1{font-size:40px;line-height:1.1;letter-spacing:-.022em;font-weight:700;margin:0 0 8px}h2{font-size:24px;letter-spacing:-.016em;font-weight:600;margin:0 0 12px}\
-.lede{color:var(--mute);margin:0 0 32px;max-width:40em}\
-section{background:var(--card);border-radius:18px;padding:24px 28px;margin:0 0 20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.04)}\
-a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}\
-a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}\
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}caption{text-align:left;color:var(--mute);font-size:14px;padding:0 0 8px}\
-th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);font-size:15px}thead th{color:var(--mute);font-weight:500;font-size:13px}tbody tr:last-child>*{border-bottom:0}td.n,th.n{text-align:right}\
-code{font:13px ui-monospace,'SF Mono',Menlo,monospace;word-break:break-all;color:var(--mute)}\
-.chip{display:inline-block;padding:2px 10px;border-radius:980px;font-size:13px;font-weight:500;background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}\
-.chip.bad{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}.chip.warn{background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber)}\
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin:0 0 16px}.facts div{display:flex;flex-direction:column}.facts b{font-size:28px;font-weight:600;letter-spacing:-.02em}.facts span{color:var(--mute);font-size:14px}\
-button,.btn{font:inherit;font-size:15px;font-weight:500;border:0;border-radius:980px;padding:9px 22px;margin:4px 8px 4px 0;cursor:pointer;background:var(--blue);color:#fff;transition:transform 100ms ease-out,opacity 100ms}\
-button:active{transform:scale(.97)}button.quiet{background:transparent;color:var(--blue);padding:4px 8px;margin:0}button.danger{background:transparent;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}button.go{background:var(--green)}\
-.pager{display:flex;gap:16px;align-items:center;margin-top:12px;color:var(--mute);font-size:14px}\
-form.find{display:flex;gap:8px;margin:0 0 20px}input[type=search]{font:inherit;font-size:15px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:16em}\
-.note{border-left:3px solid var(--amber);padding:6px 14px;margin:0 0 20px;color:var(--mute)}.stop{border-left-color:var(--red)}\
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}\
-@media(max-width:640px){h1{font-size:32px}section{padding:18px}}";
+pub struct Me<'a> {
+    pub name: &'a str,
+    pub roles: &'a str,
+    pub csrf: &'a str,
+    pub minutes: u64,
+}
 
-pub fn page(title: &str, body: &str, signed_in: Option<(&str, &str)>) -> String {
-    let out = signed_in
-        .map(|(name, csrf)| {
+pub fn page(title: &str, body: &str, active: &str, me: Option<&Me>) -> String {
+    let cur = |k: &str| if k == active { " aria-current=\"page\"" } else { "" };
+    let who = me
+        .map(|m| {
             format!(
-                "<form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"{}\">\
-                 <span>{}</span><button class=\"quiet\" type=\"submit\">Sign out</button></form>",
-                esc(csrf),
-                esc(name)
+                "<div class=\"who\"><span>Signed in as <strong>{}</strong>{}. {}</span>\
+                 <form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"{}\">\
+                 <button class=\"quiet\" type=\"submit\">Sign out</button></form></div>",
+                esc(m.name),
+                if m.roles.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", esc(m.roles))
+                },
+                if m.minutes <= 1 {
+                    "Your session ends in less than a minute.".to_string()
+                } else {
+                    format!("Your session ends in {} minutes.", m.minutes)
+                },
+                esc(m.csrf)
             )
         })
         .unwrap_or_default();
+    let nav = if me.is_some() {
+        format!(
+            "<nav aria-label=\"Primary\"><a href=\"/batches\"{}>Batches</a><a href=\"/log\"{}>Decision log</a><a href=\"/glossary\"{}>Glossary</a></nav>",
+            cur("batches"),
+            cur("log"),
+            cur("glossary")
+        )
+    } else {
+        format!(
+            "<nav aria-label=\"Primary\"><a href=\"/glossary\"{}>Glossary</a></nav>",
+            cur("glossary")
+        )
+    };
     format!(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
          <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
-         <title>{t} - NullShift</title><style>{CSS}</style></head><body>\
+         <title>{t} - NullShift review</title><style>{css}</style></head><body>\
          <a class=\"skip\" href=\"#main\">Skip to main content</a>\
-         <header><div><span class=\"brand\">NullShift</span><nav aria-label=\"Primary\"><a href=\"/batches\">Held batches</a></nav>{out}</div></header>\
-         <main id=\"main\"><h1>{t}</h1>{body}</main></body></html>",
-        t = esc(title)
+         <header class=\"top\"><div class=\"bar\"><span class=\"brand\">NullShift review</span>{nav}{who}</div></header>\
+         <main id=\"main\" tabindex=\"-1\"><h1>{t}</h1>{body}</main></body></html>",
+        t = esc(title),
+        css = crate::theme::css()
     )
 }
 
-fn pager(path: &str, extra: &str, n: i64, pages: i64) -> String {
+/// A simple message card. `kind` is "", "stop" or "good". `body` is trusted HTML built by the caller.
+pub fn message(kind: &str, heading: &str, body: &str) -> String {
+    format!(
+        "<div class=\"note {kind}\" role=\"{}\"><h2>{}</h2>{body}</div>",
+        if kind == "stop" { "alert" } else { "status" },
+        esc(heading)
+    )
+}
+
+fn pager(base: &str, n: i64, pages: i64) -> String {
+    let join = if base.contains('?') { '&' } else { '?' };
     let prev = if n > 1 {
-        format!("<a href=\"{path}?page={}{extra}\">Previous</a>", n - 1)
+        format!("<a href=\"{base}{join}page={}\">Previous page</a>", n - 1)
     } else {
         String::new()
     };
     let next = if n < pages {
-        format!("<a href=\"{path}?page={}{extra}\">Next</a>", n + 1)
+        format!("<a href=\"{base}{join}page={}\">Next page</a>", n + 1)
     } else {
         String::new()
     };
@@ -93,26 +109,106 @@ fn f(v: &Value) -> String {
         format!("{x:.3}")
     }
 }
+fn short(id: &str) -> String {
+    id.chars().take(8).collect()
+}
 
 pub struct Row {
     pub id: String,
     pub version: i64,
+    pub state: String,
     pub sealed: String,
     pub rows: i64,
     pub blocking: i64,
     pub label: String,
 }
 
-pub fn list(rows: &[Row], q: &str, n: i64, pages: i64, total: i64, notice: &str) -> String {
+/// What the list page needs: the filter values, and the counts after filtering.
+pub struct ListQ {
+    pub q: String,
+    pub state: String,
+    pub status: String,
+    pub sort: String,
+    pub desc: bool,
+    pub page: i64,
+}
+
+impl ListQ {
+    pub fn url(&self, page: Option<i64>, sort: Option<(&str, bool)>) -> String {
+        let (sort, desc) = sort.unwrap_or((&self.sort, self.desc));
+        let mut u = format!(
+            "/batches?state={}&sort={}&dir={}",
+            self.state,
+            sort,
+            if desc { "desc" } else { "asc" }
+        );
+        if !self.q.is_empty() {
+            u += &format!("&q={}", crate::enc(&self.q));
+        }
+        if !self.status.is_empty() {
+            u += &format!("&status={}", crate::enc(&self.status));
+        }
+        if let Some(p) = page {
+            u += &format!("&page={p}");
+        }
+        u
+    }
+}
+
+pub const PER_PAGE: usize = 25;
+
+#[allow(clippy::too_many_arguments)]
+pub fn list(
+    rows: &[Row],
+    q: &ListQ,
+    matched: usize,
+    loaded: usize,
+    statuses: &[String],
+    capped: bool,
+    notice: &str,
+) -> String {
+    let pages = matched.div_ceil(PER_PAGE).max(1) as i64;
+    let head = |key: &str, text: &str, right: bool| {
+        let (active, desc) = (q.sort == key, q.desc);
+        let next_desc = active && !desc;
+        let aria = if active {
+            if desc {
+                " aria-sort=\"descending\""
+            } else {
+                " aria-sort=\"ascending\""
+            }
+        } else {
+            ""
+        };
+        let arrow = if active {
+            if desc {
+                " ▼"
+            } else {
+                " ▲"
+            }
+        } else {
+            ""
+        };
+        format!(
+            "<th scope=\"col\"{aria}{}><a href=\"{}\" title=\"Sort by {}\">{}{arrow}</a></th>",
+            if right { " class=\"n\"" } else { "" },
+            esc(&q.url(Some(1), Some((key, next_desc)))),
+            esc(&text.to_lowercase()),
+            text
+        )
+    };
     let body: String = rows
         .iter()
         .map(|r| {
-            let bad = if r.blocking > 0 { " bad" } else { "" };
+            let size_tone = if r.blocking > 0 { " bad" } else if r.label.contains("large") { " warn" } else { "" };
             format!(
-                "<tr><th scope=\"row\"><a href=\"/batches/{id}\">{short}</a></th><td class=\"n\">{v}</td><td>{sealed}</td>\
-                 <td class=\"n\">{rows}</td><td class=\"n\">{b}</td><td><span class=\"chip{bad}\">{label}</span></td></tr>",
+                "<tr><th scope=\"row\"><a href=\"/batches/{id}\">{short}</a></th>\
+                 <td><span class=\"chip{tone}\">{state}</span></td><td class=\"n\">{v}</td><td class=\"nw\">{sealed}</td>\
+                 <td class=\"n\">{rows}</td><td class=\"n\">{b}</td><td><span class=\"chip{size_tone}\">{label}</span></td></tr>",
                 id = esc(&r.id),
-                short = esc(&r.id.chars().take(8).collect::<String>()),
+                short = esc(&short(&r.id)),
+                tone = labels::state_tone(&r.state),
+                state = esc(&labels::state(&r.state)),
                 v = r.version,
                 sealed = esc(&r.sealed),
                 rows = r.rows,
@@ -124,29 +220,88 @@ pub fn list(rows: &[Row], q: &str, n: i64, pages: i64, total: i64, notice: &str)
     let note = if notice.is_empty() {
         String::new()
     } else {
-        format!("<p class=\"note\" role=\"status\">{}</p>", esc(notice))
+        message("", "A row script had a problem", &format!("<p>{}</p>", esc(notice)))
     };
-    let empty = if rows.is_empty() {
-        "<p>No batch on this page.</p>"
+    let cap = if capped {
+        message(
+            "",
+            "Only part of the list is loaded",
+            "<p>The list is cut at 1000 batches. Narrow it with the filters.</p>",
+        )
     } else {
-        ""
+        String::new()
+    };
+    let filtered = !q.q.is_empty() || !q.status.is_empty();
+    let empty = if rows.is_empty() {
+        if filtered {
+            format!(
+                "<p>No batch matches your filters. <a href=\"{}\">Clear the filters</a>.</p>",
+                esc(&ListQ {
+                    q: String::new(),
+                    status: String::new(),
+                    page: 1,
+                    state: q.state.clone(),
+                    sort: q.sort.clone(),
+                    desc: q.desc
+                }
+                .url(None, None))
+            )
+        } else if q.state == "held" {
+            "<p>Nothing is waiting for a decision. New held batches appear here after the next HR delivery.</p>"
+                .to_string()
+        } else {
+            "<p>There are no batches yet.</p>".to_string()
+        }
+    } else {
+        String::new()
+    };
+    let opt = |v: &str, label: &str, cur: &str| {
+        format!(
+            "<option value=\"{}\"{}>{}</option>",
+            esc(v),
+            if v == cur { " selected" } else { "" },
+            esc(label)
+        )
+    };
+    let status_opts: String = std::iter::once(opt("", "Any", &q.status))
+        .chain(statuses.iter().map(|x| opt(x, x, &q.status)))
+        .collect();
+    let lede = if q.state == "held" {
+        format!("{matched} of {loaded} {} wait for a decision. A decision applies to exactly the version and fingerprint you see.", term("held", "held batches"))
+    } else {
+        format!("Showing {matched} of {loaded} batches in every state.")
     };
     format!(
-        "<p class=\"lede\">{total} held batches wait for a decision. A decision applies to exactly the version and digest you see.</p>{note}\
-         <form class=\"find\" method=\"get\" action=\"/batches\"><input type=\"search\" name=\"q\" value=\"{q}\" placeholder=\"Filter by batch id\" aria-label=\"Filter by batch id\"><button type=\"submit\">Filter</button></form>\
-         <section aria-label=\"Held batches\"><table><caption>Batches waiting for a decision</caption><thead><tr>\
-         <th scope=\"col\">Batch</th><th class=\"n\" scope=\"col\">Version</th><th scope=\"col\">Sealed</th><th class=\"n\" scope=\"col\">Rows</th>\
-         <th class=\"n\" scope=\"col\">Blocking</th><th scope=\"col\">Status</th></tr></thead><tbody>{body}</tbody></table>{empty}{pager}</section>",
-        q = esc(q),
-        pager = pager("/batches", &if q.is_empty() { String::new() } else { format!("&q={}", crate::enc(q)) }, n, pages)
+        "<p class=\"lede\">{lede} New to these words? See the <a href=\"/glossary\">glossary</a>.</p>{cap}{note}\
+         <form class=\"find\" method=\"get\" action=\"/batches\" role=\"search\" aria-label=\"Filter batches\">\
+         <label>Search by batch reference<input type=\"search\" name=\"q\" value=\"{qv}\" placeholder=\"for example e919\"></label>\
+         <label>Show<select name=\"state\">{s1}{s2}</select></label>\
+         <label>Size and check<select name=\"status\">{status_opts}</select></label>\
+         <input type=\"hidden\" name=\"sort\" value=\"{sort}\"><input type=\"hidden\" name=\"dir\" value=\"{dir}\">\
+         <button type=\"submit\">Apply</button></form>\
+         <section class=\"card\" aria-label=\"Batches\"><div class=\"scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Batch table, scrolls sideways on a narrow screen\">\
+         <table><caption>Batches. Select a column title to sort.</caption><thead><tr>\
+         {h1}{h2}{h3}{h4}{h5}{h6}<th scope=\"col\">Size and check</th></tr></thead><tbody>{body}</tbody></table></div>{empty}{pager}</section>",
+        qv = esc(&q.q),
+        s1 = opt("held", "Waiting for a decision", &q.state),
+        s2 = opt("all", "All batches", &q.state),
+        sort = esc(&q.sort),
+        dir = if q.desc { "desc" } else { "asc" },
+        h1 = head("id", "Batch reference", false),
+        h2 = head("state", "State", false),
+        h3 = head("version", "Version", true),
+        h4 = head("sealed", "Sealed at", false),
+        h5 = head("rows", "Employee records", true),
+        h6 = head("blocking", "Blocking problems", true),
+        pager = pager(&q.url(None, None), q.page, pages)
     )
 }
 
-fn table(caption: &str, head: &[&str], rows: Vec<Vec<String>>) -> String {
-    let h: String = head
-        .iter()
-        .map(|c| format!("<th scope=\"col\">{}</th>", esc(c)))
-        .collect();
+fn table(caption: &str, head: &[&str], rows: Vec<Vec<String>>, empty: &str) -> String {
+    if rows.is_empty() {
+        return format!("<p>{empty}</p>");
+    }
+    let h: String = head.iter().map(|c| format!("<th scope=\"col\">{c}</th>")).collect();
     let b: String = rows
         .iter()
         .map(|r| {
@@ -165,46 +320,81 @@ fn table(caption: &str, head: &[&str], rows: Vec<Vec<String>>) -> String {
         })
         .collect();
     format!(
-        "<table><caption>{}</caption><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table>",
-        esc(caption)
+        "<div class=\"scroll\" tabindex=\"0\" role=\"region\" aria-label=\"{cap}\"><table><caption>{cap}</caption><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table></div>",
+        cap = esc(caption)
     )
 }
 
 fn per_page(total: i64) -> i64 {
-    // The API pages effects and changes by 25. The pager only needs the count.
     ((total + 24) / 25).max(1)
 }
 
 pub fn detail(d: &Value, n: i64, csrf: &str) -> String {
     let id = s(&d["id"]);
-    let held = s(&d["state"]) == "held";
+    let state = s(&d["state"]);
     let mut o = format!(
-        "<section aria-labelledby=\"s1\"><h2 id=\"s1\">Summary</h2><div class=\"facts\"><div><b>{state}</b><span>State</span></div>\
-         <div><b>{ver}</b><span>Version</span></div></div><p>Digest <code>{dig}</code></p></section>",
-        state = esc(s(&d["state"])),
+        "<p class=\"lede\">Read the sections in order, then decide at the end. <a href=\"#decision\">Skip to the decision</a>. <a href=\"/glossary\">Glossary</a>.</p>\
+         <section class=\"card\" aria-labelledby=\"s1\"><h2 id=\"s1\">About this batch</h2><div class=\"facts\">\
+         <div><b><span class=\"chip{tone}\">{st}</span></b><span>State</span></div>\
+         <div><b>{ver}</b><span>{vt}</span></div><div><b>{ref}</b><span>Batch reference</span></div>\
+         <div><b>{asid}</b><span>{asl} number</span></div></div>\
+         <p>{dt}. The decision you take applies only to this fingerprint and this version.</p><code class=\"digest\">{dig}</code></section>",
+        tone = labels::state_tone(state),
+        st = esc(&labels::state(state)),
         ver = i(&d["version"]),
+        vt = term("version", "Version"),
+        ref = esc(&short(id)),
+        asid = d["assessment"]["id"].as_i64().map_or("none".to_string(), |n| n.to_string()),
+        asl = term("assessment", "Assessment"),
+        dt = term("digest", "Content fingerprint (digest)"),
         dig = esc(s(&d["digest"]))
     );
     let a = &d["assessment"];
     if a.is_null() {
-        o.push_str("<p class=\"note stop\">No assessment exists for this batch. A decision is not possible.</p>");
+        o.push_str(&message(
+            "stop",
+            "No assessment exists for this batch",
+            "<p>A decision is not possible without the detector's report.</p>",
+        ));
     } else {
         o.push_str(&evidence(a, id, n));
-        o.push_str(&forms(d, a, held, csrf));
+        o.push_str(&forms(d, a, state == "held", csrf));
     }
     let hist: Vec<Vec<String>> = d["history"]
         .as_array()
         .map(|h| {
             h.iter()
-                .map(|x| vec![esc(s(&x["at"])), esc(s(&x["actor"])), esc(s(&x["event"]))])
+                .map(|x| {
+                    vec![
+                        esc(&s(&x["at"]).replace('T', " ")),
+                        esc(&who(x)),
+                        esc(&labels::event(s(&x["event"]))),
+                    ]
+                })
                 .collect()
         })
         .unwrap_or_default();
     o.push_str(&format!(
-        "<section aria-labelledby=\"s9\"><h2 id=\"s9\">History</h2>{}</section>",
-        table("Decisions and audit entries", &["When", "Who", "Event"], hist)
+        "<section class=\"card\" aria-labelledby=\"s9\"><h2 id=\"s9\">What has happened to this batch</h2>{}</section>",
+        table(
+            "Decisions and checks on this batch",
+            &["When", "Who", "What"],
+            hist,
+            "Nothing has been recorded yet. No person has recommended, approved or rejected this batch."
+        )
     ));
     o
+}
+
+/// The name of the person behind a history row. An id-like actor is never shown.
+fn who(x: &Value) -> String {
+    let name = x["who"].as_str().filter(|n| !n.is_empty()).unwrap_or(s(&x["actor"]));
+    let idlike = name.len() >= 32 && name.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-');
+    if idlike {
+        "Another signed-in person".into()
+    } else {
+        name.to_string()
+    }
 }
 
 fn evidence(a: &Value, id: &str, n: i64) -> String {
@@ -212,7 +402,14 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
         .as_array()
         .map(|r| {
             r.iter()
-                .map(|x| vec![esc(s(&x["measure"])), f(&x["observed"]), f(&x["median"]), f(&x["p95"])])
+                .map(|x| {
+                    vec![
+                        esc(&labels::measure(s(&x["measure"]))),
+                        f(&x["observed"]),
+                        f(&x["median"]),
+                        f(&x["p95"]),
+                    ]
+                })
                 .collect()
         })
         .unwrap_or_default();
@@ -222,8 +419,8 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
             r.iter()
                 .map(|x| {
                     format!(
-                        "<li>{}: observed {}, history 95th percentile {}</li>",
-                        esc(s(&x["feature"])),
+                        "<li>{}: {} today. Normally at most {}.</li>",
+                        esc(&labels::measure(s(&x["feature"]))),
                         f(&x["observed"]),
                         f(&x["history_p95"])
                     )
@@ -232,13 +429,13 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
         })
         .unwrap_or_default();
     let reasons = if reasons.is_empty() {
-        "<li>No single measure stands out.</li>".into()
+        "<li>No single count stands out. The batch is held because its overall pattern ranks as unusual.</li>".into()
     } else {
         reasons
     };
     let u = &a["uncertainty"];
     let abstain = if u["abstain"] == true {
-        " Too little history: the model abstains and holds."
+        " There is too little history, so the system holds the batch to be safe."
     } else {
         ""
     };
@@ -247,7 +444,7 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
         .as_array()
         .map(|r| {
             r.iter()
-                .map(|x| vec![esc(s(&x["identity"])), esc(s(&x["action"]))])
+                .map(|x| vec![esc(s(&x["identity"])), esc(&labels::action(s(&x["action"])))])
                 .collect()
         })
         .unwrap_or_default();
@@ -259,11 +456,6 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
                 .collect()
         })
         .unwrap_or_default();
-    let plans = if plans.is_empty() {
-        "<p>No authorization evidence on record.</p>".to_string()
-    } else {
-        table("Plans on record", &["Plan", "Size"], plans)
-    };
     let changes: Vec<Vec<String>> = a["changes"]
         .as_array()
         .map(|r| {
@@ -273,7 +465,7 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
                         esc(s(&x["identity"])),
                         esc(&x["fields"]
                             .as_array()
-                            .map(|f| f.iter().map(s).collect::<Vec<_>>().join(", "))
+                            .map(|f| f.iter().map(|k| labels::field(s(k))).collect::<Vec<_>>().join(", "))
                             .unwrap_or_default()),
                     ]
                 })
@@ -282,41 +474,61 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
         .unwrap_or_default();
     let path = format!("/batches/{id}");
     format!(
-        "<section aria-labelledby=\"s2\"><h2 id=\"s2\">Observed and expected</h2>{obs}</section>\
-         <section aria-labelledby=\"s3\"><h2 id=\"s3\">Why it was held</h2><ul>{reasons}</ul>\
-         <p>Score {score:.3}, hold threshold {thr:.3} at budget {bud}. The detector recommends a hold. It cannot release.</p></section>\
-         <section aria-labelledby=\"s4\"><h2 id=\"s4\">Uncertainty</h2><p>History {hd} days, calibration {cd} days. {note}.{abstain}</p></section>\
-         <section aria-labelledby=\"s5\"><h2 id=\"s5\">Predicted effect on access</h2><div class=\"facts\"><div><b>{et}</b><span>Effects</span></div>\
-         <div><b>{pg}</b><span>Privileged grants</span></div><div><b>{rc}</b><span>Role changes</span></div></div>{eff}{epager}</section>\
-         <section aria-labelledby=\"s6\"><h2 id=\"s6\">Authorization evidence</h2>{plans}</section>\
-         <section aria-labelledby=\"s7\"><h2 id=\"s7\">Changed identities</h2>{chg}{cpager}</section>",
-        obs = table("Change counts today against history", &["Measure", "Observed", "Median", "95th percentile"], observed),
+        "<section class=\"card\" aria-labelledby=\"s2\"><h2 id=\"s2\">What the system saw today, compared with normal days</h2>{obs}</section>\
+         <section class=\"card\" aria-labelledby=\"s3\"><h2 id=\"s3\">Why it was held</h2><ul class=\"plain\">{reasons}</ul>\
+         <p>{sc}: {score:.3} out of 1. The batch is held above {thr:.3}, with a hold {bud} of {budv}. The detector only recommends a hold. It can never release a batch.</p></section>\
+         <section class=\"card\" aria-labelledby=\"s4\"><h2 id=\"s4\">How sure the system is</h2><p>It learned from {hd} days of history and checked itself on {cd} more days. {note}.{abstain}</p></section>\
+         <section class=\"card\" aria-labelledby=\"s5\"><h2 id=\"s5\">What would change in access if you approve</h2><div class=\"facts\">\
+         <div><b>{et}</b><span>{ef}</span></div><div><b>{pg}</b><span>{pv}</span></div><div><b>{rc}</b><span>Role changes</span></div></div>{eff}{epager}</section>\
+         <section class=\"card\" aria-labelledby=\"s6\"><h2 id=\"s6\">{pl}</h2>{plans}</section>\
+         <section class=\"card\" aria-labelledby=\"s7\"><h2 id=\"s7\">People whose records changed</h2><p>Employee codes stand in for names. See \"{pse}\" in the glossary.</p>{chg}{cpager}</section>",
+        obs = table(
+            "Counts today against past normal days",
+            &["What was counted", "Today", &term("median", "Usual value"), "Highest normal value"],
+            observed,
+            "No counts are on record."
+        ),
+        sc = term("score", "Unusualness score"),
         score = a["score"].as_f64().unwrap_or(0.0),
         thr = a["threshold"].as_f64().unwrap_or(0.0),
-        bud = esc(&a["budget"].to_string()),
+        bud = "budget",
+        budv = esc(&a["budget"].to_string()),
         hd = i(&u["history_days"]),
         cd = i(&u["calibration_days"]),
         note = esc(s(&u["note"])),
         et = i(&imp["effects_total"]),
+        ef = term("effect", "Changes to access"),
         pg = i(&imp["privileged_grants"]),
+        pv = term("privileged", "Privileged grants"),
         rc = i(&imp["role_changes"]),
-        eff = table("Effects (one page of the full list)", &["Identity", "Action"], effects),
-        epager = pager(&path, "", n, per_page(i(&imp["effects_total"]))),
-        chg = table("Drill-down (one page of the full list)", &["Identity", "Fields changed"], changes),
-        cpager = pager(&path, "", n, per_page(i(&a["changes_total"]))),
+        eff = table("Changes to access (one page of the full list)", &["Person", "What would happen"], effects, "No change to access is predicted."),
+        epager = pager(&path, n, per_page(i(&imp["effects_total"]))),
+        pl = term("plan", "Approved plans that cover these changes"),
+        plans = table("Plans on record", &["Plan", "People covered"], plans, "No plan is on record for these changes."),
+        pse = labels::TERMS.iter().find(|t| t.key == "pseudonym").map(|t| t.name).unwrap_or(""),
+        chg = table("Records that changed (one page of the full list)", &["Person", "What changed"], changes, "No record changes are listed."),
+        cpager = pager(&path, n, per_page(i(&a["changes_total"]))),
     )
+}
+
+fn size(v: &Value) -> String {
+    match v {
+        Value::Null => String::new(),
+        Value::String(x) => x.clone(),
+        other => other.to_string(),
+    }
 }
 
 fn forms(d: &Value, a: &Value, held: bool, csrf: &str) -> String {
     if !held {
-        return "<p class=\"note\">This batch is no longer held. No decision is possible.</p>".into();
+        return "<section class=\"card\" id=\"decision\" aria-labelledby=\"s8\"><h2 id=\"s8\">Decision</h2><p>This batch is no longer waiting for a decision, so no decision is possible. See the history below.</p></section>".into();
     }
     let actions: Vec<&str> = d["actions"]
         .as_array()
         .map(|x| x.iter().map(s).collect())
         .unwrap_or_default();
     if actions.is_empty() {
-        return "<p class=\"note\">Your role cannot decide on this batch.</p>".into();
+        return "<section class=\"card\" id=\"decision\" aria-labelledby=\"s8\"><h2 id=\"s8\">Decision</h2><p>Your role cannot decide on this batch.</p></section>".into();
     }
     let hidden = format!(
         "<input type=\"hidden\" name=\"csrf\" value=\"{}\"><input type=\"hidden\" name=\"version\" value=\"{}\">\
@@ -331,18 +543,99 @@ fn forms(d: &Value, a: &Value, held: bool, csrf: &str) -> String {
         .iter()
         .map(|x| {
             let class = match *x { "approve" => "go", "reject" => "danger", _ => "" };
-            let name = esc(x);
-            let cap = format!("{}{}", name[..1].to_uppercase(), &name[1..]);
-            format!("<form method=\"post\" action=\"/batches/{id}/{name}\" style=\"display:inline\">{hidden}<button class=\"{class}\" type=\"submit\">{cap}</button></form>")
+            format!(
+                "<form method=\"post\" action=\"/batches/{id}/{n}\" style=\"display:inline\">{hidden}<button class=\"{class}\" type=\"submit\">{v}…</button></form>",
+                n = esc(x),
+                v = labels::action_verb(x)
+            )
         })
         .collect();
-    format!("<section aria-labelledby=\"s8\"><h2 id=\"s8\">Decision</h2><p>A decision applies to exactly this version, digest and assessment. The server refuses it if any of them changed.</p>{btn}</section>")
+    format!(
+        "<section class=\"card\" id=\"decision\" aria-labelledby=\"s8\"><h2 id=\"s8\">Decision</h2>\
+         <p>Two people decide. A reviewer {rec}, then a different person with the approver role approves. Any of them can reject. \
+         Each button opens a confirmation page first. Nothing is recorded until you confirm there.</p>{btn}</section>",
+        rec = "recommends"
+    )
 }
 
-fn size(v: &Value) -> String {
-    match v {
-        Value::Null => String::new(),
-        Value::String(x) => x.clone(),
-        other => other.to_string(),
-    }
+pub fn confirm(
+    action: &str,
+    id: &str,
+    version: i64,
+    digest: &str,
+    assessment: i64,
+    effects: i64,
+    csrf: &str,
+) -> String {
+    let (what, effect) = match action {
+        "approve" => ("Approve this batch", format!("Approving lets the system send {effects} changes to the identity system. This starts delivery and cannot be undone here.")),
+        "reject" => ("Reject this batch", "Rejecting stops the batch. None of its changes will be sent. A rejected batch cannot be reopened.".to_string()),
+        _ => ("Recommend approval of this batch", "Recommending tells an approver you checked the evidence. It does not release anything. A different person must still approve.".to_string()),
+    };
+    let id = esc(id);
+    format!(
+        "<p class=\"lede\">Check the exact payload below. The server refuses the decision if any value changed since you opened the batch.</p>\
+         <section class=\"card\" aria-labelledby=\"c1\"><h2 id=\"c1\">{what}?</h2><p>{effect}</p>\
+         <dl class=\"payload\"><dt>Batch reference</dt><dd>{short}</dd><dt>{vt}</dt><dd>{version}</dd>\
+         <dt>{dt}</dt><dd><code>{digest}</code></dd><dt>{at}</dt><dd>number {assessment}</dd></dl>\
+         <form method=\"post\" action=\"/batches/{id}/{action}\"><input type=\"hidden\" name=\"csrf\" value=\"{csrf}\">\
+         <input type=\"hidden\" name=\"version\" value=\"{version}\"><input type=\"hidden\" name=\"digest\" value=\"{digest}\">\
+         <input type=\"hidden\" name=\"assessment\" value=\"{assessment}\"><input type=\"hidden\" name=\"confirmed\" value=\"yes\">\
+         <a class=\"btn ghost\" href=\"/batches/{id}\" autofocus>Cancel and go back</a>\
+         <button type=\"submit\" class=\"{class}\">Yes, {lower}</button></form></section>",
+        short = esc(&short(&id)),
+        vt = "Version",
+        dt = "Content fingerprint (digest)",
+        at = "Assessment",
+        digest = esc(digest),
+        csrf = esc(csrf),
+        class = match action { "approve" => "go", "reject" => "danger", _ => "" },
+        lower = labels::action_verb(action).to_lowercase()
+    )
+}
+
+pub fn log(d: &Value) -> String {
+    let rows: Vec<Vec<String>> = d["rows"]
+        .as_array()
+        .map(|r| {
+            r.iter()
+                .map(|x| {
+                    let dg = s(&x["digest"]);
+                    vec![
+                        esc(s(&x["at"])),
+                        esc(&labels::verdict(s(&x["verdict"]))),
+                        esc(s(&x["reviewer"])),
+                        format!(
+                            "<a href=\"/batches/{}\">{}</a>",
+                            esc(s(&x["batch"])),
+                            esc(&short(s(&x["batch"])))
+                        ),
+                        i(&x["version"]).to_string(),
+                        format!("<code>{}…</code>", esc(&dg.chars().take(12).collect::<String>())),
+                    ]
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let n = i(&d["page"]);
+    format!(
+        "<p class=\"lede\">Every approval, rejection and replacement in your domains, newest first. {total} decisions so far. Recommendations are on the page of each batch.</p>\
+         <section class=\"card\" aria-label=\"Decisions\">{t}{p}</section>",
+        total = i(&d["total"]),
+        t = table(
+            "Decisions, newest first",
+            &["When", "Decision", "Decided by", "Batch reference", "Version", &term("digest", "Fingerprint (start)")],
+            rows,
+            "No decision has been taken yet."
+        ),
+        p = pager("/log", n, i(&d["pages"]))
+    )
+}
+
+pub fn glossary() -> String {
+    let items: String = labels::TERMS
+        .iter()
+        .map(|t| format!("<dt id=\"{}\">{}</dt><dd>{}</dd>", t.key, esc(t.name), esc(t.text)))
+        .collect();
+    format!("<p class=\"lede\">The words on these pages, in plain language.</p><section class=\"card\"><dl class=\"terms\">{items}</dl></section>")
 }

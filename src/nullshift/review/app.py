@@ -11,7 +11,8 @@ Rules:
 - Two ways in. `Authorization: Bearer <access token>` (scripts, the Rust UI, `/api`). Or a browser
   session from the OIDC code flow with PKCE (`session.py`). Both end in the same verified Principal.
   A request that carries a Bearer header never uses the cookie. A cookie request needs the CSRF token.
-- `/api/*` is JSON, Bearer only, same checks and same refusals as the pages.
+- `/api/*` is JSON, Bearer only, same checks and same refusals as the pages. `/api/batches?state=all`
+  lists every state. `/api/log` lists decisions.
 Limits: sessions live in the process. No refresh token: when the access token ends, the person signs in again.
 """
 from __future__ import annotations
@@ -103,14 +104,16 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
         nxt = f' <a href="{path}?page={n + 1}{extra}">Next page</a>' if n < pages else ""
         return f'<nav aria-label="Pages"><p>{prev}Page {n} of {pages}{nxt}</p></nav>'
 
-    def held(p: Principal, n: int) -> tuple[list[dict[str, Any]], int]:
+    def held(p: Principal, n: int, every_state: bool = False) -> tuple[list[dict[str, Any]], int]:
+        # `every_state` lists all states (the Rust UI). The HTML pages keep the held list.
+        where = "TRUE" if every_state else "b.state = 'held'"
         with connect() as conn, tenant_tx(conn, p.tenant) as cur:
-            cur.execute("SELECT count(*) AS n FROM batch WHERE state = 'held' AND domain_id = ANY(%s)",
+            cur.execute(f"SELECT count(*) AS n FROM batch b WHERE {where} AND b.domain_id = ANY(%s)",
                         (list(p.domains),))
             total = int(cur.fetchone()["n"])  # type: ignore[index]
-            cur.execute("SELECT b.id, b.version, b.created_at, m.row_count, m.blocking_violations "
+            cur.execute("SELECT b.id, b.version, b.state, b.created_at, m.row_count, m.blocking_violations "
                         "FROM batch b LEFT JOIN batch_manifest m ON m.batch_id = b.id "
-                        "WHERE b.state = 'held' AND b.domain_id = ANY(%s) "
+                        f"WHERE {where} AND b.domain_id = ANY(%s) "
                         "ORDER BY b.created_at, b.id LIMIT %s OFFSET %s",
                         (list(p.domains), PAGE, (n - 1) * PAGE))
             return cur.fetchall(), total
@@ -255,13 +258,33 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
 
     # ---- JSON for the Rust UI (Bearer only, same checks) ---------------------------------------
     @app.get("/api/batches")
-    def api_list(request: Request, page_no: int = Query(1, alias="page")) -> JSONResponse:
+    def api_list(request: Request, page_no: int = Query(1, alias="page"),
+                 state: str = Query("held", pattern="^(held|all)$")) -> JSONResponse:
         p, _ = who(request, bearer_only=True)
         n = max(1, page_no)
-        rows, total = held(p, n)
+        rows, total = held(p, n, state == "all")
         return JSONResponse({"page": n, "pages": max(1, -(-total // PAGE)), "total": total, "rows": [
-            {"id": str(r["id"]), "version": r["version"], "sealed": str(r["created_at"])[:19],
+            {"id": str(r["id"]), "version": r["version"], "state": r["state"], "sealed": str(r["created_at"])[:19],
              "rows": r["row_count"], "blocking": r["blocking_violations"]} for r in rows]})
+
+    @app.get("/api/log")
+    def api_log(request: Request, page_no: int = Query(1, alias="page")) -> JSONResponse:
+        """Decisions on batches in the caller's domains, newest first."""
+        p, _ = who(request, bearer_only=True)
+        n = max(1, page_no)
+        with connect() as conn, tenant_tx(conn, p.tenant) as cur:
+            cur.execute("SELECT count(*) AS n FROM decision d JOIN batch b ON b.id = d.batch_id "
+                        "WHERE b.domain_id = ANY(%s)", (list(p.domains),))
+            total = int(cur.fetchone()["n"])  # type: ignore[index]
+            cur.execute("SELECT d.batch_id, d.batch_version, d.verdict, d.reviewer, d.decided_at, "
+                        "d.candidate_digest FROM decision d JOIN batch b ON b.id = d.batch_id "
+                        "WHERE b.domain_id = ANY(%s) ORDER BY d.decided_at DESC, d.id DESC LIMIT %s OFFSET %s",
+                        (list(p.domains), PAGE, (n - 1) * PAGE))
+            rows = cur.fetchall()
+        return JSONResponse({"page": n, "pages": max(1, -(-total // PAGE)), "total": total, "rows": [
+            {"batch": str(r["batch_id"]), "version": r["batch_version"], "verdict": r["verdict"],
+             "reviewer": r["reviewer"], "at": str(r["decided_at"])[:19], "digest": r["candidate_digest"]}
+            for r in rows]})
 
     @app.get("/api/batches/{batch_id}")
     def api_detail(request: Request, batch_id: UUID, page_no: int = Query(1, alias="page")) -> JSONResponse:
@@ -272,7 +295,8 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
         out: dict[str, Any] = {
             "id": str(b["id"]), "state": b["state"], "version": b["version"],
             "digest": b["candidate_digest"], "page": n, "assessment": None, "actions": [],
-            "history": [{"at": str(h["at"])[:19], "actor": h["actor"], "event": h["event"]} for h in hist]}
+            "history": [{"at": str(h["at"])[:19], "actor": h["actor"], "who": h.get("detail", {}).get("by"),
+                         "event": h["event"]} for h in hist]}
         if a is not None:
             ev = a["evidence"]
             effects, ch = ev["impact"].get("effects", []), ev["changes"]

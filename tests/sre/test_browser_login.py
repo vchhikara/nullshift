@@ -258,3 +258,27 @@ def test_api_is_bearer_only_json_with_the_same_refusals(ui: UI) -> None:
     assert br.c.post(f"/api/batches/{b}/approve", json=body, headers=alan).json()["ok"] is True
     assert br.c.post(f"/api/batches/{b}/approve", json={}, headers=alan).status_code == 400
     assert br.c.get(f"/api/batches/{uuid.uuid4()}", headers=rita).status_code == 404
+
+
+def test_api_state_filter_and_decision_log(ui: UI) -> None:
+    b, digest, a = ui.batch(10)
+    br = Browser(ui)
+    rita, alan = br.h("rita", "reviewer"), br.h("alan", "approver")
+    held = br.c.get("/api/batches", headers=rita).json()
+    assert {r["state"] for r in held["rows"]} == {"held"}
+    assert br.c.get("/api/batches?state=bogus", headers=rita).status_code == 422
+    assert br.c.get("/api/log", headers=rita).json()["total"] == 0
+    body = {"version": 0, "digest": digest, "assessment": a}
+    assert br.c.post(f"/api/batches/{b}/recommend", json=body, headers=rita).json()["ok"] is True
+    assert br.c.post(f"/api/batches/{b}/approve", json=body, headers=alan).json()["ok"] is True
+    hist = br.c.get(f"/api/batches/{b}", headers=rita).json()["history"]
+    rec = next(h for h in hist if h["event"] == "review_recommend")
+    assert rec["who"] and rec["who"] == rec["who"].strip()  # the reviewer's name, kept beside the subject id
+    everything = br.c.get("/api/batches?state=all", headers=rita).json()
+    assert str(b) in {r["id"] for r in everything["rows"]} and everything["total"] > held["total"] - 1
+    assert str(b) not in {r["id"] for r in br.c.get("/api/batches", headers=rita).json()["rows"]}
+    log = br.c.get("/api/log", headers=rita).json()
+    assert log["total"] == 1 and log["rows"][0] == {
+        "batch": str(b), "version": 0, "verdict": "approve", "reviewer": "alan",
+        "at": log["rows"][0]["at"], "digest": digest}
+    assert br.c.get("/api/log").status_code == 401

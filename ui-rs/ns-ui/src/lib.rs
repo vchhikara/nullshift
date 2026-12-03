@@ -4,7 +4,9 @@
 //! process. The browser holds an opaque cookie and a CSRF token. Decisions go to the review
 //! app's `/api` with the values the page showed. Any error means "nothing changed", never a release.
 mod api;
+mod labels;
 mod pages;
+mod theme;
 
 pub use api::{agent, Api, Fail, Outcome};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
@@ -18,6 +20,7 @@ use tiny_http::{Header, Method, Request, Response, Server};
 const SESSION: &str = "nsui_session";
 const LOGIN: &str = "nsui_login";
 const CLIENT: &str = "nullshift-ui";
+const MAX_PAGES: i64 = 40;
 
 #[derive(Clone)]
 pub struct Config {
@@ -25,6 +28,8 @@ pub struct Config {
     pub api: String,
     pub realm: String,
     pub rules: Option<String>,
+    /// Longest session in seconds. The token expiry can shorten it.
+    pub max_session_secs: u64,
 }
 
 impl Config {
@@ -36,6 +41,7 @@ impl Config {
             api: e("NS_UI_API", "http://127.0.0.1:8400"),
             realm: format!("{}/realms/nullshift", kc.trim_end_matches('/')),
             rules: std::env::var("NS_UI_RULES").ok(),
+            max_session_secs: 900,
         }
     }
 }
@@ -43,8 +49,24 @@ impl Config {
 struct Sess {
     token: String,
     name: String,
+    roles: String,
     csrf: String,
     until: Instant,
+}
+
+/// What the cookie of a request means.
+enum Auth {
+    /// No cookie at all.
+    Anonymous,
+    /// A cookie that is unknown or ended. A planted cookie lands here too.
+    Ended,
+    Active {
+        token: String,
+        name: String,
+        roles: String,
+        csrf: String,
+        minutes: u64,
+    },
 }
 
 struct App {
@@ -150,21 +172,33 @@ fn cookie(name: &str, value: &str, age: u64) -> String {
 fn sorry(status: u16, title: &str, text: &str) -> Reply {
     Reply::html(
         status,
-        pages::page(title, &format!("<section><p>{}</p></section>", pages::esc(text)), None),
+        pages::page(
+            title,
+            &pages::message("stop", title, &format!("<p>{}</p>", pages::esc(text))),
+            "",
+            None,
+        ),
     )
 }
 
 impl App {
-    fn session(&self, jar: &str) -> Option<(String, String, String)> {
-        let id = cookie_value(jar, SESSION)?;
+    fn session(&self, jar: &str) -> Auth {
+        let Some(id) = cookie_value(jar, SESSION) else {
+            return Auth::Anonymous;
+        };
         let mut m = self.sessions.lock().unwrap();
         match m.get(&id) {
-            Some(s) if s.until > Instant::now() => Some((s.token.clone(), s.name.clone(), s.csrf.clone())),
-            Some(_) => {
+            Some(s) if s.until > Instant::now() => Auth::Active {
+                token: s.token.clone(),
+                name: s.name.clone(),
+                roles: s.roles.clone(),
+                csrf: s.csrf.clone(),
+                minutes: (s.until - Instant::now()).as_secs().div_ceil(60),
+            },
+            _ => {
                 m.remove(&id);
-                None
+                Auth::Ended
             }
-            None => None,
         }
     }
 
@@ -220,12 +254,13 @@ impl App {
         let (Some(token), 200) = (v["access_token"].as_str(), st) else {
             return fail("The provider refused the code");
         };
-        let life = v["expires_in"].as_u64().unwrap_or(60).min(900);
+        let life = v["expires_in"].as_u64().unwrap_or(60).min(self.cfg.max_session_secs);
         // A new id at every sign-in: an id planted before sign-in is never accepted.
         let id = random();
         let s = Sess {
             token: token.into(),
-            name: user_name(token),
+            name: claim_name(token),
+            roles: claim_roles(token),
             csrf: random(),
             until: Instant::now() + Duration::from_secs(life),
         };
@@ -258,10 +293,24 @@ impl App {
         )
     }
 
-    fn rows(&self, d: &serde_json::Value, q: &str) -> (Vec<pages::Row>, String) {
+    /// Load every page of the list (25 rows each) up to `MAX_PAGES`. The API pages, the UI filters.
+    fn load_all(&self, token: &str, state: &str) -> Result<(Vec<serde_json::Value>, bool), Fail> {
+        let mut rows = vec![];
+        for p in 1..=MAX_PAGES {
+            let d = self.api.get(token, &format!("/api/batches?state={state}&page={p}"))?;
+            rows.extend(d["rows"].as_array().cloned().unwrap_or_default());
+            if p >= d["pages"].as_i64().unwrap_or(1) {
+                return Ok((rows, false));
+            }
+        }
+        Ok((rows, true))
+    }
+
+    /// Apply the Rune scripts to loaded rows. A failing script never hides rows.
+    fn rows(&self, all: &[serde_json::Value], q: &str) -> (Vec<pages::Row>, String) {
         let mut note = String::new();
         let mut out = vec![];
-        for r in d["rows"].as_array().cloned().unwrap_or_default() {
+        for r in all {
             let id = r["id"].as_str().unwrap_or("").to_string();
             let (v, n, b) = (
                 r["version"].as_i64().unwrap_or(0),
@@ -288,6 +337,7 @@ impl App {
                 out.push(pages::Row {
                     id,
                     version: v,
+                    state: r["state"].as_str().unwrap_or("held").into(),
                     sealed: r["sealed"].as_str().unwrap_or("").into(),
                     rows: n,
                     blocking: b,
@@ -312,64 +362,160 @@ impl App {
                     200,
                     pages::page(
                         "Signed out",
-                        "<section><p>You are signed out. <a href=\"/login\">Sign in again</a>.</p></section>",
+                        &pages::message(
+                            "good",
+                            "You are signed out",
+                            "<p><a href=\"/login\">Sign in again</a>.</p>",
+                        ),
+                        "",
                         None,
                     ),
                 )
             }
             _ => {}
         }
-        let Some((token, name, csrf)) = self.session(jar) else {
-            return Reply::go("/login");
+        let (token, name, roles, csrf, minutes) = match self.session(jar) {
+            Auth::Anonymous => return Reply::go("/login"),
+            Auth::Ended => {
+                return Reply::html(
+                    401,
+                    pages::page(
+                        "Your session ended",
+                        &pages::message(
+                            "stop",
+                            "You need to sign in again",
+                            "<p>Your session ran out or is not valid. Sessions last at most 15 minutes. Nothing was changed by this page. Decisions you confirmed are saved.</p><p><a class=\"btn\" href=\"/login\">Sign in again</a></p>",
+                        ),
+                        "",
+                        None,
+                    ),
+                )
+                .with("Set-Cookie", format!("{SESSION}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"));
+            }
+            Auth::Active {
+                token,
+                name,
+                roles,
+                csrf,
+                minutes,
+            } => (token, name, roles, csrf, minutes),
         };
-        let me = Some((name.as_str(), csrf.as_str()));
-        let wrap = |status: u16, title: &str, html: String| Reply::html(status, pages::page(title, &html, me));
-        let fail = |f: Fail| match f {
-            Fail::Unauthorized => Reply::go("/login").with(
-                "Set-Cookie",
-                format!("{SESSION}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"),
-            ),
-            Fail::Other(404, _) => wrap(
-                404,
-                "Not found",
-                "<section><p>No such batch in your scope.</p></section>".into(),
-            ),
+        let me = pages::Me {
+            name: &name,
+            roles: &roles,
+            csrf: &csrf,
+            minutes,
+        };
+        let wrap = |status: u16, title: &str, active: &str, html: String| {
+            Reply::html(status, pages::page(title, &html, active, Some(&me)))
+        };
+        let fail = |f: Fail| {
+            match f {
+            Fail::Unauthorized => Reply::html(
+                401,
+                pages::page(
+                    "Your session ended",
+                    &pages::message("stop", "You need to sign in again", "<p>The review service no longer accepts your sign-in. Nothing was changed.</p><p><a class=\"btn\" href=\"/login\">Sign in again</a></p>"),
+                    "",
+                    None,
+                ),
+            )
+            .with("Set-Cookie", format!("{SESSION}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax")),
+            Fail::Other(404, _) => wrap(404, "Not found", "batches", pages::message("", "No such batch", "<p>It does not exist, or it is outside the domains you may review. <a href=\"/batches\">Back to the list</a>.</p>")),
             Fail::Other(c, t) => wrap(
                 502,
                 "The review service refused",
-                format!(
-                    "<section><p>It answered {c}: {}. Nothing changed.</p></section>",
-                    pages::esc(&t)
-                ),
+                "batches",
+                pages::message("stop", "The review service refused the request", &format!("<p>It answered {c}: {}. Nothing changed. <a href=\"\">Try again</a>.</p>", pages::esc(&t))),
             ),
             Fail::Down(e) => wrap(
                 502,
                 "The review service is not reachable",
-                format!("<section><p>{}. Nothing changed.</p></section>", pages::esc(&e)),
+                "batches",
+                pages::message("stop", "The review service is not reachable", &format!("<p>{}. Nothing changed. Check that the service runs, then <a href=\"\">try again</a>.</p>", pages::esc(&e))),
             ),
+        }
         };
         let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
         match (method, parts.as_slice()) {
-            (Method::Get, ["batches"]) => match self.api.get(&token, &format!("/api/batches?page={page_no}")) {
+            (Method::Get, ["glossary"]) => wrap(200, "Glossary", "glossary", pages::glossary()),
+            (Method::Get, ["log"]) => match self.api.get(&token, &format!("/api/log?page={page_no}")) {
                 Err(f) => fail(f),
-                Ok(d) => {
-                    let query = q.get("q").cloned().unwrap_or_default();
-                    let (rows, note) = self.rows(&d, &query);
-                    let html = pages::list(
-                        &rows,
-                        &query,
-                        d["page"].as_i64().unwrap_or(1),
-                        d["pages"].as_i64().unwrap_or(1),
-                        d["total"].as_i64().unwrap_or(0),
-                        &note,
-                    );
-                    wrap(200, "Held batches", html)
-                }
+                Ok(d) => wrap(200, "Decision log", "log", pages::log(&d)),
             },
+            (Method::Get, ["batches"]) => {
+                let state = if q.get("state").map(String::as_str) == Some("all") {
+                    "all"
+                } else {
+                    "held"
+                };
+                match self.load_all(&token, state) {
+                    Err(f) => fail(f),
+                    Ok((all, capped)) => {
+                        let lq = pages::ListQ {
+                            q: q.get("q").cloned().unwrap_or_default(),
+                            state: state.into(),
+                            status: q.get("status").cloned().unwrap_or_default(),
+                            sort: q
+                                .get("sort")
+                                .filter(|k| {
+                                    ["id", "state", "version", "sealed", "rows", "blocking"].contains(&k.as_str())
+                                })
+                                .cloned()
+                                .unwrap_or_else(|| "sealed".into()),
+                            desc: q.get("dir").map(String::as_str) == Some("desc"),
+                            page: page_no,
+                        };
+                        let (mut rows, note) = self.rows(&all, &lq.q);
+                        let mut statuses: Vec<String> = rows.iter().map(|r| r.label.clone()).collect();
+                        statuses.sort();
+                        statuses.dedup();
+                        if !lq.status.is_empty() {
+                            rows.retain(|r| r.label == lq.status);
+                        }
+                        // Stable sort: ties keep the order the service gave (oldest first).
+                        rows.sort_by(|a, b| {
+                            let o = match lq.sort.as_str() {
+                                "id" => a.id.cmp(&b.id),
+                                "state" => labels::state(&a.state).cmp(&labels::state(&b.state)),
+                                "version" => a.version.cmp(&b.version),
+                                "rows" => a.rows.cmp(&b.rows),
+                                "blocking" => a.blocking.cmp(&b.blocking),
+                                _ => a.sealed.cmp(&b.sealed),
+                            };
+                            if lq.desc {
+                                o.reverse()
+                            } else {
+                                o
+                            }
+                        });
+                        let matched = rows.len();
+                        let pages_n = matched.div_ceil(pages::PER_PAGE).max(1);
+                        let at = (page_no as usize).min(pages_n);
+                        let lq = pages::ListQ { page: at as i64, ..lq };
+                        let shown: Vec<pages::Row> = rows
+                            .into_iter()
+                            .skip((at - 1) * pages::PER_PAGE)
+                            .take(pages::PER_PAGE)
+                            .collect();
+                        wrap(
+                            200,
+                            "Batches",
+                            "batches",
+                            pages::list(&shown, &lq, matched, all.len(), &statuses, capped, &note),
+                        )
+                    }
+                }
+            }
             (Method::Get, ["batches", id]) if is_uuid(id) => {
                 match self.api.get(&token, &format!("/api/batches/{id}?page={page_no}")) {
                     Err(f) => fail(f),
-                    Ok(d) => wrap(200, &format!("Batch {}", &id[..8]), pages::detail(&d, page_no, &csrf)),
+                    Ok(d) => wrap(
+                        200,
+                        &format!("Batch {}", &id[..8]),
+                        "batches",
+                        pages::detail(&d, page_no, &csrf),
+                    ),
                 }
             }
             (Method::Post, ["batches", id, action])
@@ -377,11 +523,7 @@ impl App {
             {
                 let f = pairs(body);
                 if !same(f.get("csrf").map(String::as_str).unwrap_or(""), &csrf) {
-                    return wrap(
-                        403,
-                        "Refused",
-                        "<section><p>The CSRF token is missing or wrong. Nothing changed.</p></section>".into(),
-                    );
+                    return wrap(403, "Refused", "batches", pages::message("stop", "The request was refused", "<p>The security token (CSRF) is missing or wrong. Nothing changed. Open the batch again and retry.</p>"));
                 }
                 let (Some(v), Some(dg), Some(a)) = (
                     f.get("version").and_then(|x| x.parse::<i64>().ok()),
@@ -391,21 +533,78 @@ impl App {
                     return wrap(
                         400,
                         "Refused",
-                        "<section><p>Version, digest and assessment are required. Nothing changed.</p></section>"
-                            .into(),
+                        "batches",
+                        pages::message(
+                            "stop",
+                            "The request is incomplete",
+                            "<p>Version, fingerprint and assessment are required. Nothing changed.</p>",
+                        ),
                     );
                 };
                 let back = format!("<a href=\"/batches/{id}\">Open the batch again</a>");
+                // Step 1 (no `confirmed`): look at the batch now. If it moved, say so and stop. Else ask to confirm.
+                if f.get("confirmed").map(String::as_str) != Some("yes") {
+                    return match self.api.get(&token, &format!("/api/batches/{id}")) {
+                        Err(e) => fail(e),
+                        Ok(d) => {
+                            let same_now = d["state"] == "held"
+                                && d["version"].as_i64() == Some(v)
+                                && d["digest"].as_str() == Some(dg)
+                                && d["assessment"]["id"].as_i64() == Some(a);
+                            if !same_now {
+                                return wrap(409, "Out of date", "batches", pages::message("stop", "This page is out of date", &format!("<p>The batch changed after you opened it, or someone already decided. Nothing was recorded. {back}.</p>")));
+                            }
+                            let allowed = d["actions"].as_array().is_some_and(|x| x.iter().any(|y| y == action));
+                            if !allowed {
+                                return wrap(
+                                    403,
+                                    "Not allowed",
+                                    "batches",
+                                    pages::message(
+                                        "stop",
+                                        "Your role cannot do this",
+                                        &format!("<p>Nothing was recorded. {back}.</p>"),
+                                    ),
+                                );
+                            }
+                            let effects = d["assessment"]["impact"]["effects_total"].as_i64().unwrap_or(0);
+                            wrap(
+                                200,
+                                labels::action_verb(action),
+                                "batches",
+                                pages::confirm(action, id, v, dg, a, effects, &csrf),
+                            )
+                        }
+                    };
+                }
                 match self.api.decide(&token, id, action, v, dg, a) {
-                    Outcome::Done => wrap(200, "Decision recorded", format!("<section><p>{} recorded for version {v}. <a href=\"/batches\">Back to the list</a>.</p></section>", pages::esc(action))),
-                    Outcome::Refused(why) => wrap(409, "Decision refused", format!("<section><p>{}. Nothing changed. {back}.</p></section>", pages::esc(&why))),
-                    Outcome::Unknown(why) => wrap(502, "Result unknown", format!("<section><p class=\"stop\">The UI cannot tell if the decision was recorded: {}. The UI does not retry. {back} to see the state.</p></section>", pages::esc(&why))),
+                    Outcome::Done => {
+                        let next = if *action == "recommend" { "A different person with the approver role must now approve." } else { "The batch is no longer waiting." };
+                        wrap(200, "Decision recorded", "batches", pages::message("good", &format!("{} recorded", labels::action_done(action)), &format!("<p>Version {v}. {next} <a href=\"/batches\">Back to the list</a>.</p>")))
+                    }
+                    Outcome::Refused(why) => wrap(
+                        409,
+                        "Decision refused",
+                        "batches",
+                        pages::message("stop", "The decision was not recorded", &format!("<p>The server refused it: \"{}\". Nothing changed. {back} to see the current state.</p>", pages::esc(&why))),
+                    ),
+                    Outcome::Unknown(why) => wrap(
+                        502,
+                        "Result unknown",
+                        "batches",
+                        pages::message("stop", "The result is unknown", &format!("<p>The UI cannot tell if the decision was recorded: {}. It does not retry. {back} to see the state before you try again.</p>", pages::esc(&why))),
+                    ),
                 }
             }
             _ => wrap(
                 404,
                 "Not found",
-                "<section><p>There is nothing here.</p></section>".into(),
+                "batches",
+                pages::message(
+                    "",
+                    "There is nothing here",
+                    "<p><a href=\"/batches\">Back to the batches</a>.</p>",
+                ),
             ),
         }
     }
@@ -418,15 +617,35 @@ fn cookie_value(jar: &str, name: &str) -> Option<String> {
         .map(|(_, v)| v.to_string())
 }
 
-/// Display name only. The server decides every right from the token, not from this.
-fn user_name(token: &str) -> String {
+fn claims(token: &str) -> serde_json::Value {
     token
         .split('.')
         .nth(1)
         .and_then(|p| B64.decode(p).ok())
         .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
-        .and_then(|v| v["preferred_username"].as_str().map(String::from))
+        .unwrap_or_default()
+}
+
+/// Display only. The server decides every right from the token, not from this.
+fn claim_name(token: &str) -> String {
+    claims(token)["preferred_username"]
+        .as_str()
+        .map(String::from)
         .unwrap_or_else(|| "signed in".into())
+}
+
+fn claim_roles(token: &str) -> String {
+    let c = claims(token);
+    let r: Vec<&str> = c["realm_access"]["roles"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str())
+                .filter(|x| ["reviewer", "approver"].contains(x))
+                .collect()
+        })
+        .unwrap_or_default();
+    r.join(", ")
 }
 
 fn serve_one(app: &App, mut req: Request) {
