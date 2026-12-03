@@ -8,7 +8,7 @@ import psycopg
 import pytest
 
 from conftest import World, connect
-from delfix import Rig, unapproved_effects
+from delfix import Rig, model_invariants, unapproved_effects
 from hrfix import MockHr, org, row
 from igafix import MockIga
 from nullshift.control.release import Refused, approve, reject, tenant_tx
@@ -41,6 +41,7 @@ def rig(db: str, world: World, hr: MockHr, iga: MockIga, tmp_path: Path) -> Rig:
 
 def clean(rig: Rig) -> None:
     assert unapproved_effects(rig.world, rig.iga) == []
+    model_invariants(rig.world, rig.iga, rig.tenant)
 
 
 def expire_lease(rig: Rig) -> None:
@@ -431,3 +432,22 @@ def test_backpressure_and_tenant_fairness(db: str, world: World, hr: MockHr, iga
     for r in rigs:
         assert r.reconciler().run_once([r.tenant]).reconciled == 1
     assert unapproved_effects(world, iga) == []
+
+
+def test_rotation_serves_the_next_tenant_when_the_first_has_new_work(
+        db: str, world: World, hr: MockHr, iga: MockIga, tmp_path: Path) -> None:
+    """After run 1 serves A, A gets a new approved batch. Run 2 must serve B, not A again.
+    Without the rotating start (k = 0) run 2 would serve A and B would wait."""
+    a, b = (Rig(db, world, hr, iga, tmp_path / "art") for _ in range(2))
+    for r in (a, b):
+        r.approve(*r.held())
+    pub = a.publisher(budget=1)
+    assert pub.run_once([a.tenant, b.tenant]).confirmed == 1
+    assert world.row("SELECT count(*) FROM operation WHERE tenant_id=%s", a.tenant) == (1,)
+    assert a.reconciler().run_once([a.tenant]).reconciled == 1
+    rows = org(8)
+    rows[3] = row("e3", "e1", dept="sales")
+    a.approve(*a.held(rows))
+    assert pub.run_once([a.tenant, b.tenant]).confirmed == 1
+    assert world.row("SELECT count(*) FROM operation WHERE tenant_id=%s", b.tenant) == (1,)
+    assert world.row("SELECT count(*) FROM operation WHERE tenant_id=%s", a.tenant) == (1,)

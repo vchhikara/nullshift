@@ -115,6 +115,8 @@ MUTATIONS = [
     ("reconciler may move the pointer directly", "sql",
      "GRANT UPDATE (reconciled_generation) ON identity_domain TO ns_reconciler", ""),
     ("gateway may read batches", "sql", "GRANT SELECT ON batch TO ns_gateway", ""),
+    ("publisher does not rotate the starting tenant", "src",
+     "k = self._turn % max(len(tenants), 1)", "k = 0", "nullshift/delivery/publisher.py"),
     ("publisher may write operations directly", "sql",
      "GRANT UPDATE ON operation TO ns_publisher", ""),
 ]

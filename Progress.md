@@ -100,7 +100,10 @@ Hand-over to the next milestone: after `git pull`, run `scripts/pg/pg.sh roles` 
 
 Reviewer review of M1c (open items, put first in the next brief):
 1. DONE: `ns_gw_activate` now takes the verified digest and refuses a mismatch before exposure (test `test_manifest_row_and_manifest_text_must_agree_before_exposure`, mutation added).
-2. TODO: the fairness test does not tell rotation from no rotation. After run 1 reconcile tenant A, approve a new batch for A, assert run 2 serves B. Add a mutation `k = 0`. Until then the GOV-04 "rotation" wording is unverified.
-3. TODO: encode model invariants (`OpMatchesState`, `ReconciledOnlyWithEffect`, `NotSentMeansNothingSent`) as SQL checks inside `clean()` in `tests/safety/test_push_delivery.py`. Make model and code agree for pull operations.
-4. TODO: oracle `unapproved_effects` should also require apply time after `decision.decided_at`.
-5. TODO: `test_partial_import_goes_to_manual_recovery` ends with a call and no assertion. Add one.
+2. DONE (test `test_rotation_serves_the_next_tenant_when_the_first_has_new_work`, mutation `publisher does not rotate the starting tenant` detected): the fairness test does not tell rotation from no rotation. After run 1 reconcile tenant A, approve a new batch for A, assert run 2 serves B. Add a mutation `k = 0`. Until then the GOV-04 "rotation" wording is unverified.
+3. DONE (`model_invariants` in tests/delfix.py, called from `clean()` and the pull tests; migration 0004 sets a pulled batch to `uncertain` on exposure so it agrees with its operation): encode model invariants (`OpMatchesState`, `ReconciledOnlyWithEffect`, `NotSentMeansNothingSent`) as SQL checks inside `clean()` in `tests/safety/test_push_delivery.py`. Make model and code agree for pull operations.
+4. DONE (mock IGA oracle now returns `ts` for apply_log): oracle `unapproved_effects` should also require apply time after `decision.decided_at`.
+5. CHECKED: the test already ends with `pytest.raises(Refused)` and `clean(rig)`, no change needed: `test_partial_import_goes_to_manual_recovery` ends with a call and no assertion. Add one.
+
+### Task 1 results (new work period, 2026-12-03)
+`uv run pytest tests`: 182 passed. ruff and mypy clean. TLA+ OK, 4 bug variants detected. Mutation `rotate` alone: detected. The full mutation run was not repeated.

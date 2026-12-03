@@ -9,7 +9,7 @@ import psycopg
 import pytest
 
 from conftest import World, connect
-from delfix import Rig, unapproved_effects
+from delfix import Rig, model_invariants, unapproved_effects
 from gwfix import Gateway, gateway
 from hrfix import MockHr, org, row
 from igafix import MockIga
@@ -34,13 +34,14 @@ def test_positive_control_pull_import_and_reconcile(rig: Rig, db: str) -> None:
     rig.approve(b, d, v)
     with gateway(db, rig.store.root, {"a": (rig.tenant, rig.domain)}) as gw:
         out = pull(rig, gw)
-    assert out["done"] and rig.state(b) == "publishing"  # exposed, not yet reconciled
+    assert out["done"] and rig.state(b) == "uncertain"  # exposed, not yet reconciled
     assert rig.pointers() == (1, 0)
     r = rig.reconciler().run_once([rig.tenant])
     assert r.reconciled == 1 and rig.pointers() == (1, 1)
     led = rig.iga.ledger()
     assert [a["via"] for a in led["apply_log"]] == ["pull"] and len(led["effect"]) == 8
     assert unapproved_effects(rig.world, rig.iga) == []
+    model_invariants(rig.world, rig.iga, rig.tenant)
     assert rig.op("mode, state") == ("pull", "CONFIRMED")
 
 
@@ -82,7 +83,7 @@ def test_credentials_are_scoped_to_one_tenant_and_domain(db: str, world: World, 
         ca = gw.open(a.domain, "a").json()["cursor"]
         assert gw.pages(ca, "b").status_code == 403  # B's token with A's cursor
         assert gw.pages(ca, "a").status_code == 200
-    assert a.state(world.row("SELECT id FROM batch WHERE tenant_id=%s", a.tenant)[0]) == "publishing"  # type: ignore[index]
+    assert a.state(world.row("SELECT id FROM batch WHERE tenant_id=%s", a.tenant)[0]) == "uncertain"  # type: ignore[index]
 
 
 def test_cursors_are_signed_scoped_and_expire(rig: Rig, db: str) -> None:
@@ -164,6 +165,7 @@ def test_new_generation_does_not_mix_into_an_open_import(rig: Rig, db: str) -> N
         assert gw.post("/v1/readers/close", "a", params={"cursor": slow}).status_code == 200
         assert gw.pages(slow).status_code == 410  # lease closed
     assert unapproved_effects(rig.world, rig.iga) == []
+    model_invariants(rig.world, rig.iga, rig.tenant)
 
 
 def test_manifest_row_and_manifest_text_must_agree_before_exposure(rig: Rig, db: str) -> None:

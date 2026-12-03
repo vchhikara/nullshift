@@ -79,8 +79,25 @@ def unapproved_effects(world: World, iga: MockIga) -> list[dict[str, Any]]:
         ok = world.row(
             "SELECT 1 FROM batch_manifest m JOIN decision d ON d.batch_id = m.batch_id"
             " AND d.verdict = 'approve' JOIN outbox o ON o.batch_id = m.batch_id"
-            " WHERE m.canonical_digest = %s AND m.domain_id = %s AND o.release_generation = %s",
-            a["digest"], uuid.UUID(a["domain"]), a["generation"])
+            " WHERE m.canonical_digest = %s AND m.domain_id = %s AND o.release_generation = %s"
+            " AND d.decided_at <= to_timestamp(%s)",
+            a["digest"], uuid.UUID(a["domain"]), a["generation"], a["ts"])
         if not ok:
             bad.append(a)
     return bad
+
+
+def model_invariants(world: World, iga: MockIga, tenant: uuid.UUID) -> None:
+    q = world.admin.execute
+    # model invariants (formal/ReleaseKernel.tla), checked on the real rows
+    assert q("SELECT o.id FROM operation o JOIN batch b ON b.id = o.batch_id WHERE o.tenant_id = %s AND NOT"
+             " (o.state IN ('NOT_SENT', 'ATTEMPTED')"
+             " OR (o.state = 'CONFIRMED' AND b.state IN ('publishing', 'reconciled'))"
+             " OR (o.state = 'UNCERTAIN' AND b.state = 'uncertain')"
+             " OR (o.state = 'MANUAL' AND b.state = 'manual_recovery'))", (tenant,)).fetchall() == []
+    assert q("SELECT b.id FROM batch b WHERE b.tenant_id = %s AND b.state = 'reconciled' AND NOT EXISTS (SELECT 1"
+             " FROM effect_receipt r JOIN operation o ON o.id = r.operation_id AND"
+             " o.tenant_id = r.tenant_id WHERE o.batch_id = b.id AND r.applied)", (tenant,)).fetchall() == []
+    sent = {a["op_id"] for a in iga.ledger()["request_log"] if a["op_id"]}
+    not_sent = {str(r[0]) for r in q("SELECT id FROM operation WHERE state = 'NOT_SENT' AND tenant_id = %s", (tenant,))}
+    assert not_sent & sent == set()  # NOT_SENT means nothing reached the target

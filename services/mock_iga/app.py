@@ -143,7 +143,7 @@ def create_app(db_path: str, push: str, readback: str, oracle: str, control: str
     @app.get("/oracle/ledger")
     def oracle_(request: Request) -> dict[str, Any]:
         auth(request, oracle, "oracle")
-        cols = {"apply_log": "op_id,domain,generation,digest,via,created,updated,deleted,complete",
+        cols = {"apply_log": "ts,op_id,domain,generation,digest,via,created,updated,deleted,complete",
                 "effect": "op_id,domain,generation,digest,subject,action,via",
                 "request_log": "credential,method,path,op_id,outcome"}
         out: dict[str, Any] = {}
