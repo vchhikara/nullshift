@@ -1,0 +1,97 @@
+{
+ "A_outcome": {
+  "confirmed": 1,
+  "not_sent": 0,
+  "reconciled": 1,
+  "uncertain": 0
+ },
+ "A_parts": 2,
+ "A_target_apply_log": 1,
+ "B_outcome": {
+  "confirmed": 1,
+  "not_sent": 0,
+  "reconciled": 1,
+  "uncertain": 0
+ },
+ "B_parts": 2,
+ "B_target_apply_log": 2,
+ "artifact_bytes": 4311025,
+ "cpu_s": {
+  "A_approve": {
+   "bench": 0.02,
+   "postgres_all": 0.0
+  },
+  "A_hold_and_assess": {
+   "bench": 1.16,
+   "postgres_all": 0.03
+  },
+  "A_hr_fetch": {
+   "bench": 0.06,
+   "postgres_all": 0.0
+  },
+  "A_publish": {
+   "bench": 0.04,
+   "mock_iga": 2.83,
+   "postgres_all": 0.01
+  },
+  "A_reconcile": {
+   "bench": 0.03,
+   "postgres_all": 0.0
+  },
+  "A_seal": {
+   "bench": 0.2,
+   "postgres_all": 0.0
+  },
+  "B_approve": {
+   "bench": 0.02,
+   "postgres_all": 0.0
+  },
+  "B_hold_and_assess": {
+   "bench": 1.09,
+   "postgres_all": 0.0
+  },
+  "B_hr_fetch": {
+   "bench": 0.05,
+   "postgres_all": -0.09
+  },
+  "B_publish": {
+   "bench": 0.03,
+   "mock_iga": 0.1,
+   "postgres_all": 0.0
+  },
+  "B_reconcile": {
+   "bench": 0.03,
+   "postgres_all": 0.0
+  },
+  "B_seal": {
+   "bench": 0.17,
+   "postgres_all": 0.0
+  }
+ },
+ "current_stage": "B_reconcile",
+ "elapsed_s": 22.62,
+ "peak_rss_kb": {
+  "bench": 266080,
+  "mock_hr": 67956,
+  "mock_iga": 81148
+ },
+ "rows": 10000,
+ "setup_s": 0.87,
+ "stages": {
+  "A_approve": 0.03,
+  "A_hold_and_assess": 1.214,
+  "A_hr_fetch": 0.084,
+  "A_publish": 17.916,
+  "A_reconcile": 0.064,
+  "A_seal": 0.236,
+  "A_source_publish_setup": 0.06,
+  "B_approve": 0.026,
+  "B_hold_and_assess": 1.098,
+  "B_hr_fetch": 0.062,
+  "B_publish": 0.277,
+  "B_reconcile": 0.048,
+  "B_seal": 0.175,
+  "B_source_publish_setup": 0.031
+ },
+ "status": "ok"
+}

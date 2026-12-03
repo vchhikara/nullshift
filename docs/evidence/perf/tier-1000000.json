@@ -1,0 +1,23 @@
+{
+ "A_parts": 200,
+ "cpu_s": {
+  "A_hr_fetch": {
+   "bench": 2.34
+  }
+ },
+ "current_stage": "A_seal",
+ "elapsed_s": 12.19,
+ "peak_rss_kb": {
+  "bench": 1732616,
+  "mock_hr": 777416,
+  "mock_iga": 56576
+ },
+ "rows": 1000000,
+ "rss_sum_kb_at_stop": 2461808,
+ "setup_s": 0.79,
+ "stages": {
+  "A_hr_fetch": 4.147,
+  "A_source_publish_setup": 3.039
+ },
+ "status": "blocked: MemAvailable under 1.5 GiB"
+}

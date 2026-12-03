@@ -171,8 +171,8 @@ needs: [release-delivery, review-adapt]
 links: [identity-security]
 files: [benchmarks/**, deploy/**, runbooks/**, tests/perf/**, src/nullshift/obs/**, src/nullshift/ops.py, tests/sre/test_obs.py, tests/sre/test_alerts.py, tests/sre/test_restore.py, docs/evidence/perf/**]
 tech: Prometheus metrics, OpenTelemetry, structured logs
-- [~] Time 1k, 10k and 100k rows and try 1M with a stage-by-stage profile {#as-tiers}
-  tech: benchmarks/run_tier.py, tests/perf/, docs/evidence/perf/
+- [x] Time 1k, 10k and 100k rows and try 1M with a stage-by-stage profile {#as-tiers}
+  tech: benchmarks/run_tier.py, tests/perf/test_tier_1k.py, docs/evidence/perf/README.md. 1k, 10k, 100k finished (100k: seal plus assess 3.6 s, publish 192 s waiting on the mock IGA). 1M BLOCKED by host memory in stage seal (guard stop). Found: publisher lease TTL 30 s has no renewal. Not run: sparse deltas, 3 tenants, soak
   from: roadmap
 - [x] Back up, restore, and compare the target afterwards {#as-restore}
   tech: src/nullshift/ops.py (backup, restore, verify_artifacts, compare_target), tests/sre/test_restore.py (2 passed on real PostgreSQL and the separate mock IGA: the restored plane is one release behind the target, sends nothing, the oracle flags the lost release; damaged and missing artifacts are found), runbooks/backup-restore.md. Tiny data only, no resume-after-restore test, no failover
@@ -180,8 +180,8 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 - [x] Add logs, metrics, alerts and runbooks {#as-ops}
   tech: src/nullshift/obs/ (JSON logs with redaction, text metrics, business gauges), deploy/alerts.yml (5 rules), runbooks/ (8 files), tests/sre/test_obs.py (3), test_alerts.py (2). Not built: stage logging inside the pipeline code (no lifecycle trace yet), drift and unsupported-cohort gauges, a metrics HTTP endpoint, OpenTelemetry
   from: roadmap
-- [ ] Try a real stock IGA connector (blocked: midPoint release and license unconfirmed) {#as-real-iga}
-  tech: REA and Reverse API Engineer studies first
+- [!] Try a real stock IGA connector (blocked: midPoint release and license unconfirmed) {#as-real-iga}
+  tech: docs/evidence/real-iga-blocked.md (what was read and searched, why no tool ran, next test steps). The owner must confirm the release and license position first
   from: roadmap
 
 ## decisions

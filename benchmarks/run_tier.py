@@ -19,6 +19,7 @@ import sys
 import threading
 import time
 import uuid
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -80,6 +81,7 @@ class Run:
         self.pids: dict[str, int] = {"bench": os.getpid()}
         self.t0 = time.perf_counter()
         self.stop = threading.Event()
+        self.on_stop: Any = None  # cleanup that the guard runs before it ends the process
         threading.Thread(target=self.guard, daemon=True).start()
 
     def save(self) -> None:
@@ -104,6 +106,8 @@ class Run:
                 self.res["status"] = why
                 self.res["rss_sum_kb_at_stop"] = rss
                 self.save()
+                if self.on_stop:
+                    self.on_stop()
                 os._exit(3)
 
 
@@ -162,14 +166,32 @@ def cpu_s(pid: int) -> float:
         return 0.0
 
 
+def pg_cpu() -> float:
+    """CPU seconds of all PostgreSQL server processes of the cluster. Other sessions that use the
+    same cluster add to this number, so it is an upper bound for this run."""
+    try:
+        pm = int((ROOT / "var/pgdata/postmaster.pid").read_text().splitlines()[0])
+    except (OSError, ValueError):
+        return 0.0
+    tot = cpu_s(pm)
+    for d in Path("/proc").iterdir():
+        if d.name.isdigit():
+            try:
+                if int((d / "stat").read_text().rsplit(")", 1)[1].split()[1]) == pm:
+                    tot += cpu_s(int(d.name))
+            except (OSError, ValueError, IndexError):
+                pass
+    return tot
+
+
 def timed(res: dict[str, Any], key: str, fn: Any, watch: dict[str, int] | None = None) -> Any:
     """Wall time of one stage. `watch` names processes whose CPU seconds are also recorded."""
     res["current_stage"] = key
     c0 = {n: cpu_s(p) for n, p in (watch or {}).items()}
-    t, p0 = time.perf_counter(), time.process_time()
+    t, p0, g0 = time.perf_counter(), time.process_time(), pg_cpu()
     r = fn()
     res["stages"][key] = round(time.perf_counter() - t, 3)
-    res.setdefault("cpu_s", {})[key] = {"bench": round(time.process_time() - p0, 2),
+    res.setdefault("cpu_s", {})[key] = {"bench": round(time.process_time() - p0, 2), "postgres_all": round(pg_cpu() - g0, 2),
                                          **{n: round(cpu_s(p) - c0[n], 2) for n, p in (watch or {}).items()}}
     return r
 
@@ -204,8 +226,7 @@ def cycle(run: Run, tag: str, rows: list[dict[str, Any]], env: dict[str, Any]) -
                      IgaClient(env["iga"]["url"], env["iga"]["readback"], env["iga"]["key"], 600.0),
                      "rec-bench")
     rr = timed(res, k("reconcile"), lambda: rec.run_once([env["tenant"]]))
-    res[k("outcome")] = {"confirmed": rep.confirmed, "uncertain": rep.uncertain, "not_sent": rep.not_sent,
-                         "reconciled": rr.reconciled}
+    res[k("outcome")] = {**asdict(rep), "reconciled": rr.reconciled, "reconcile_pending": rr.pending}
     ledger = httpx.get(env["iga"]["url"] + "/oracle/ledger", timeout=600,
                        headers={"Authorization": f"Bearer {env['iga']['oracle']}"}).json()
     res[k("target_apply_log")] = len(ledger["apply_log"])
@@ -230,6 +251,16 @@ def main() -> int:
     os.environ["NS_DB_URL"] = (f"postgresql+psycopg://ns_owner:{(SECRETS / 'ns_owner').read_text().strip()}"
                                f"@127.0.0.1:{PORT}/{db}")
     procs: list[subprocess.Popen[bytes]] = []
+
+    def cleanup() -> None:
+        for p in procs:
+            p.terminate()
+        for p in procs:
+            p.wait(10)
+        admin.execute(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)')
+        shutil.rmtree(work, ignore_errors=True)
+
+    run.on_stop = cleanup
     try:
         command.upgrade(Config(str(ROOT / "alembic.ini")), "head")
         hp, ip = free_port(), free_port()
@@ -279,12 +310,7 @@ def main() -> int:
         run.stop.set()
         run.peaks()
         run.save()
-        for p in procs:
-            p.terminate()
-        for p in procs:
-            p.wait(10)
-        admin.execute(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)')
-        shutil.rmtree(work, ignore_errors=True)
+        cleanup()
     return 0
 
 
