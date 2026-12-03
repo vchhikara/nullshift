@@ -9,7 +9,7 @@ BIN="$TOOLS/usr/lib/postgresql/18/bin"
 export LD_LIBRARY_PATH="$TOOLS/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 OPTS="-p $PORT -c unix_socket_directories='' -c listen_addresses=127.0.0.1"
 # Runtime roles never own tables and never bypass RLS. ns_backup is the only privileged reader (ADR-0005).
-ROLES="ns_owner ns_ingestion ns_assessment ns_release ns_publisher ns_reconciler ns_gateway ns_backup"
+ROLES="ns_owner ns_ingestion ns_assessment ns_release ns_publisher ns_reconciler ns_gateway ns_training ns_backup"
 
 pw() { cat "$SECRETS/$1"; }
 psql_admin() { PGPASSWORD="$(pw nsadmin)" "$BIN/psql" -h 127.0.0.1 -p $PORT -U nsadmin -X -q -v ON_ERROR_STOP=1 "$@"; }
@@ -35,6 +35,7 @@ CREATE ROLE $r $attr PASSWORD :'pw';
 SQL
   done
   psql_admin -d postgres -c "GRANT pg_read_all_data TO ns_backup"
+  "$0" roles  # applies the limits on ns_training
   echo "initialized $DATA; role passwords in $SECRETS (mode 0600)" ;;
 roles)  # create any runtime role that is missing (idempotent, needs a running server)
   umask 077; mkdir -p "$SECRETS"
@@ -46,7 +47,9 @@ roles)  # create any runtime role that is missing (idempotent, needs a running s
 CREATE ROLE $r $attr PASSWORD :'pw';
 SQL
     echo "created role $r"
-  done ;;
+  done
+  # Training is resource-limited at the database too (OPSML-04). Runs every time, idempotent.
+  psql_admin -d postgres -c "ALTER ROLE ns_training CONNECTION LIMIT 3" -c "ALTER ROLE ns_training SET statement_timeout = '60s'" ;;
 start)  "$BIN/pg_ctl" -D "$DATA" -o "$OPTS" -l "$ROOT/var/pg.log" -w start ;;
 stop)   "$BIN/pg_ctl" -D "$DATA" -m fast -w stop ;;
 status) "$BIN/pg_ctl" -D "$DATA" status ;;

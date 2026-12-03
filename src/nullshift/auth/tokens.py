@@ -13,7 +13,7 @@ from uuid import UUID
 import jwt
 from jwt import PyJWKSet
 
-ROLES = frozenset({"reviewer", "approver"})
+ROLES = frozenset({"reviewer", "approver", "verifier", "model_approver"})
 
 
 class Unauthenticated(Exception):

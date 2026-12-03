@@ -11,7 +11,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
-pytest_plugins = ["hrfix", "igafix"]  # mock HR and mock IGA process fixtures
+pytest_plugins = ["hrfix", "igafix", "opfix"]  # mock HR and mock IGA process fixtures
 
 ROOT = Path(__file__).resolve().parent.parent
 SECRETS = Path(os.environ.get("NS_SECRETS", ROOT / "var" / "secrets"))
@@ -74,6 +74,38 @@ class World:
             " state) VALUES (%s, %s, %s, %s, %s, %s)", (tenant, b, domain, base, digest, state))
         self.manifest(tenant, domain, b, base, text, digest, blocking)
         return b, digest
+
+    def champion(self, tenant: uuid.UUID) -> uuid.UUID:
+        """The tenant's champion model, created once (fixture rows, written as the superuser)."""
+        row = self.row("SELECT champion_id FROM model_pointer WHERE tenant_id=%s", tenant)
+        if row:
+            return row[0]  # type: ignore[no-any-return]
+        m = self.model(tenant, "champion")
+        self.admin.execute("INSERT INTO model_pointer (tenant_id, champion_id, generation)"
+                           " VALUES (%s, %s, 1)", (tenant, m))
+        self.admin.execute("INSERT INTO model_event (tenant_id, kind, model_id, generation, actor)"
+                           " VALUES (%s, 'bootstrap', %s, 1, 'fixture')", (tenant, m))
+        return m
+
+    def model(self, tenant: uuid.UUID, state: str = "candidate", proposer: str = "trainer",
+              feature: str = "f1") -> uuid.UUID:
+        m = uuid.uuid4()
+        self.admin.execute(
+            "INSERT INTO model_artifact (tenant_id, id, digest, feature_version, policy_version,"
+            " proposer, state) VALUES (%s,%s,%s,%s,'p1',%s,%s)",
+            (tenant, m, hashlib.sha256(m.bytes).hexdigest(), feature, proposer, state))
+        return m
+
+    def assessment(self, tenant: uuid.UUID, batch: uuid.UUID, digest: str, version: int = 0,
+                   evidence: str = "{}") -> int:
+        m = self.champion(tenant)
+        row = self.row(
+            "INSERT INTO assessment (tenant_id, batch_id, batch_version, candidate_digest, model_id,"
+            " feature_version, policy_version, evidence, evidence_digest) VALUES"
+            " (%s,%s,%s,%s,%s,'f1','p1',%s::jsonb,%s) RETURNING id",
+            tenant, batch, version, digest, m, evidence, "0" * 64)
+        assert row is not None
+        return row[0]  # type: ignore[no-any-return]
 
     def source(self, tenant: uuid.UUID, domain: uuid.UUID, external_id: str = "hr-1") -> uuid.UUID:
         row = self.row("SELECT id FROM source WHERE domain_id=%s AND external_id=%s",

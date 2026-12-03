@@ -58,11 +58,12 @@ def test_real_tokens_drive_two_person_release(db: str, world: World, kc: dict[st
     world.admin.execute("INSERT INTO identity_domain (tenant_id, id, approved_generation,"
                         " reconciled_generation) VALUES (%s, %s, 0, 0)", (t, d))
     b, digest = world.batch(t, d)  # type: ignore[arg-type]
+    a = world.assessment(t, b, digest)  # type: ignore[arg-type]
     with connect("ns_release", db) as c:
         with pytest.raises(authz.Forbidden):
-            authz.approve(c, alan, b, 0, digest)  # no recommendation yet
-        authz.recommend(c, rita, b, 0, digest)
-        assert authz.approve(c, alan, b, 0, digest) == 1
+            authz.approve(c, alan, b, 0, digest, a)  # no recommendation yet
+        authz.recommend(c, rita, b, 0, digest, a)
+        assert authz.approve(c, alan, b, 0, digest, a) == 1
     assert world.row("SELECT reviewer FROM decision WHERE batch_id=%s", b) == ("alan",)
 
 

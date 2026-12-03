@@ -144,11 +144,11 @@ tech: SciPy, statsmodels, scikit-learn
 ## Let people review and let the system learn safely {#review-adapt}
 needs: [detection, release-delivery]
 links: [identity-security]
-files: [src/nullshift/review/**, src/nullshift/training/**, tests/ops/**]
+files: [src/nullshift/review/**, src/nullshift/training/**, src/nullshift/auth/models.py, migrations/versions/0006_review_adapt.py, tests/opsml/**, tests/sre/**]
 tech: server-rendered UI (HTMX candidate), isolated training login
 - [ ] Show reviewers the evidence and take an exact-payload decision {#rev-ui}
   from: roadmap
-- [ ] Train only on checked, approved data {#rev-eligibility}
+- [~] Train only on checked, approved data {#rev-eligibility}
   from: roadmap
 - [ ] Test new models beside the old one, promote, and roll back {#rev-promote}
   tech: also pin every fit parameter (forest seed, thresholds, calibration set) inside the registered model artifact, outside any evaluator script
@@ -170,6 +170,7 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
   from: roadmap
 
 ## decisions
+
 
 - 2026-12-03 detector freeze (M3). The detector files (`src/nullshift/detect`, `src/nullshift/impact`, `twin/policy.py`) are frozen by `scripts/freeze_detector.py` into `docs/evidence/detect/freeze.json` before the first run on the test split (days 575-729) and before any hidden config. `scripts/eval_detect.py` refuses non-development splits when the hash differs. A later detector edit needs a dated decision here, a re-freeze with `--again`, and a fresh holdout if test outcomes influenced it. Integrity faults (family 7) are reported apart from the ML: `tests/sim/test_twin_e2e.py::test_every_integrity_fault_the_twin_names_stops_the_seal` runs all 5 mock fault names against the separate mock HR process and the seal refuses each.
 - 2026-12-03 combined rule choice (M3). On the development split only (5 dev seeds), I compared all subsets of five detector scores under the same calibration. CUSUM in the combination tripled false holds on normal days (19 of 121 at the 5 percent budget against 8 without it) because its state carries over from fault days. The combined rule is now the max of the calibrated tail scores of bank, iforest and designation rate. CUSUM stays a separate sequence detector and is reported alone. Dev false-hold rates still exceed the calibration budgets (clean calibration days have fewer rare tails than development days), so every report gives the realized rate with an interval, not the budget.

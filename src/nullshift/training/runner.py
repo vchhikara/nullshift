@@ -1,0 +1,52 @@
+"""Isolated training (OPSML-04). `launch` starts a child process with a memory limit and a
+timeout. The child holds only the training login. A failed, killed or timed-out run changes
+nothing for the champion: the pointer is out of the training login's reach.
+
+Spec (JSON on stdin): tenant, store_root, anchor_digest, dsn, seed, max_fraction, proposer.
+"""
+from __future__ import annotations
+
+import json
+import resource
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+from uuid import UUID
+
+import psycopg
+
+from nullshift.artifacts.store import FileArtifactStore
+from nullshift.training import artifact, eligibility, registry
+
+
+def train(spec: dict[str, Any]) -> dict[str, Any]:
+    tenant = UUID(spec["tenant"])
+    store = FileArtifactStore(Path(spec["store_root"]))
+    anchor = artifact.load(store.get(tenant, spec["anchor_digest"]), spec["anchor_digest"])
+    with psycopg.connect(spec["dsn"]) as conn:
+        rows = eligibility.bounded(anchor.train[:anchor.anchor_n],
+                                   eligibility.eligible_rows(conn, tenant), spec["max_fraction"])
+        data = artifact.build(rows, anchor.cal_rows, int(spec["seed"]), anchor.anchor_n)
+        model = registry.register(conn, tenant, store, data, spec["proposer"])
+    return {"model": str(model), "rows": len(rows), "new_rows": len(rows) - anchor.anchor_n}
+
+
+def launch(spec: dict[str, Any], mem_bytes: int, timeout: float) -> dict[str, Any]:
+    """Run `train` in a child. Raises RuntimeError on nonzero exit or timeout."""
+    def limit() -> None:
+        resource.setrlimit(resource.RLIMIT_AS, (mem_bytes, mem_bytes))
+
+    try:
+        r = subprocess.run([sys.executable, "-I", "-m", "nullshift.training.runner"],
+                           input=json.dumps(spec), capture_output=True, text=True, timeout=timeout,
+                           preexec_fn=limit, check=False)
+    except subprocess.TimeoutExpired as e:
+        raise RuntimeError("training timed out") from e
+    if r.returncode != 0:
+        raise RuntimeError(f"training failed (exit {r.returncode}): {r.stderr[-300:]}")
+    return json.loads(r.stdout)  # type: ignore[no-any-return]
+
+
+if __name__ == "__main__":
+    print(json.dumps(train(json.loads(sys.stdin.read()))))

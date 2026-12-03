@@ -7,6 +7,8 @@ Rules, all checked on the server side:
 - `approver` role: approve. A recommendation to approve from a different subject must exist for
   the same version and digest, and must not be older than `max_age` seconds (stale approval).
 - Nobody approves on their own recommendation (self-approval).
+- Both calls name an assessment. The database refuses them unless the assessment is for this batch
+  version and digest and its model is still the champion (M4 decision, migration 0006).
 """
 from __future__ import annotations
 
@@ -35,24 +37,33 @@ def _scope(p: Principal, cur: Any, batch_id: UUID, role_ok: bool) -> None:
         raise Forbidden("batch is outside the token scope")
 
 
+def _current(cur: Any, assessment: int, batch_id: UUID, version: int, digest: str) -> None:
+    cur.execute("SELECT ns_assessment_current(%s, %s, %s, %s) AS ok",
+                (assessment, batch_id, version, digest))
+    if not cur.fetchone()["ok"]:
+        raise Forbidden("assessment is stale: it does not match this batch version, digest or model")
+
+
 def recommend(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, version: int,
-              digest: str, verdict: str = "approve") -> None:
+              digest: str, assessment: int, verdict: str = "approve") -> None:
     if verdict not in ("approve", "reject"):
         raise ValueError(verdict)
     with tenant_tx(conn, p.tenant) as cur:
         _scope(p, cur, batch_id, "reviewer" in p.roles)
+        _current(cur, assessment, batch_id, version, digest)
         cur.execute("INSERT INTO audit_log (tenant_id, actor, event, detail) VALUES (%s,%s,%s,%s)",
                     (p.tenant, p.subject, "review_recommend", json.dumps(
                         {"batch": str(batch_id), "version": version, "digest": digest,
-                         "verdict": verdict})))
+                         "assessment": assessment, "verdict": verdict})))
 
 
 def approve(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, version: int,
-            digest: str, max_age: int = 3600) -> int:
+            digest: str, assessment: int, max_age: int = 3600) -> int:
     with tenant_tx(conn, p.tenant) as cur:
         _scope(p, cur, batch_id, "approver" in p.roles)
-        cur.execute("SELECT ns_has_recommendation(%s, %s, %s, %s, %s) AS ok",
-                    (batch_id, version, digest, p.subject, max_age))
+        _current(cur, assessment, batch_id, version, digest)
+        cur.execute("SELECT ns_review_ok(%s, %s, %s, %s, %s, %s) AS ok",
+                    (assessment, batch_id, version, digest, p.subject, max_age))
         if not cur.fetchone()["ok"]:  # type: ignore[index]
             raise Forbidden("no current recommendation from a different reviewer")
     return kernel.approve(conn, p.tenant, batch_id, version, digest, p.name)
