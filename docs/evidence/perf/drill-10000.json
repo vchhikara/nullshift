@@ -1,0 +1,117 @@
+{
+ "A_outcome": {
+  "confirmed": 1,
+  "locked": 0,
+  "not_sent": 0,
+  "reconcile_pending": 0,
+  "reconciled": 1,
+  "refused": [],
+  "skipped": 0,
+  "tamper": [],
+  "uncertain": 0
+ },
+ "A_parts": 2,
+ "A_target_apply_log": 1,
+ "B_outcome": {
+  "confirmed": 1,
+  "locked": 0,
+  "not_sent": 0,
+  "reconcile_pending": 0,
+  "reconciled": 1,
+  "refused": [],
+  "skipped": 0,
+  "tamper": [],
+  "uncertain": 0
+ },
+ "B_parts": 2,
+ "B_target_apply_log": 2,
+ "artifact_bytes": 4311025,
+ "cpu_s": {
+  "A_approve": {
+   "bench": 0.02,
+   "postgres_all": 0.0
+  },
+  "A_hold_and_assess": {
+   "bench": 0.99,
+   "postgres_all": 0.03
+  },
+  "A_hr_fetch": {
+   "bench": 0.04,
+   "postgres_all": 0.0
+  },
+  "A_publish": {
+   "bench": 0.04,
+   "mock_iga": 2.99,
+   "postgres_all": 0.02
+  },
+  "A_reconcile": {
+   "bench": 0.02,
+   "postgres_all": 0.0
+  },
+  "A_seal": {
+   "bench": 0.12,
+   "postgres_all": 0.0
+  },
+  "B_approve": {
+   "bench": 0.02,
+   "postgres_all": 0.0
+  },
+  "B_hold_and_assess": {
+   "bench": 0.97,
+   "postgres_all": 0.0
+  },
+  "B_hr_fetch": {
+   "bench": 0.05,
+   "postgres_all": -0.07
+  },
+  "B_publish": {
+   "bench": 0.03,
+   "mock_iga": 0.1,
+   "postgres_all": 0.01
+  },
+  "B_reconcile": {
+   "bench": 0.02,
+   "postgres_all": 0.0
+  },
+  "B_seal": {
+   "bench": 0.15,
+   "postgres_all": 0.0
+  }
+ },
+ "current_stage": "B_reconcile",
+ "drill": {
+  "artifact_bytes": 4311025,
+  "artifact_files": 9,
+  "artifacts_checked": 9,
+  "artifacts_ok": true,
+  "backup_s": 0.11,
+  "db": "ns_b_eab8e2e163",
+  "dump_bytes": 232711,
+  "restore_s": 0.3
+ },
+ "elapsed_s": 26.08,
+ "peak_rss_kb": {
+  "bench": 266648,
+  "mock_hr": 68536,
+  "mock_iga": 81116
+ },
+ "rows": 10000,
+ "setup_s": 0.7,
+ "stages": {
+  "A_approve": 0.023,
+  "A_hold_and_assess": 1.062,
+  "A_hr_fetch": 0.057,
+  "A_publish": 21.634,
+  "A_reconcile": 0.055,
+  "A_seal": 0.13,
+  "A_source_publish_setup": 0.039,
+  "B_approve": 0.025,
+  "B_hold_and_assess": 0.977,
+  "B_hr_fetch": 0.064,
+  "B_publish": 0.262,
+  "B_reconcile": 0.04,
+  "B_seal": 0.159,
+  "B_source_publish_setup": 0.022
+ },
+ "status": "ok"
+}

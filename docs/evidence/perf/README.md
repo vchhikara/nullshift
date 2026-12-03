@@ -1,6 +1,6 @@
 # PERF-01 to PERF-04: workload tiers (2026-12-03)
 
-Code: `benchmarks/run_tier.py`. Smoke test: `tests/perf/test_tier_1k.py`. Raw results: `tier-<rows>.json` in this folder. Design record: `PLAN.md` decision "M5 design". Labels: all numbers are MEASURED, one run per tier (the 1k and 10k tiers ran twice, the files hold the last run). One run gives no p50, p95 or p99.
+Code: `benchmarks/run_tier.py`. Smoke test: `tests/perf/test_tier_1k.py`. Raw results: `tier-<rows>.json` in this folder. Design record: `PLAN.md` decision "M5 design". Labels: all numbers are MEASURED. The tier files hold the last run of each tier. The runs repeated while the instrumentation changed (CPU split, then PostgreSQL CPU, then the full publisher report): 1k and 10k ran 3 or more times, 100k ran 5 times (the last with `--no-b` for the drill). Repeat data for 100k, cycle A: total 221, 216, 207, 210 and 204 s, publish 204, 197, 194, 192 and 197 s (the first two runs had an older script version). The repeats are too few and too uneven for p50, p95 or p99, and none is claimed.
 
 ## Workload (declared)
 
@@ -43,9 +43,18 @@ Intel Core i5-1335U (12 logical CPUs, 2 threads per core, max 4.6 GHz), 15 GiB R
 - Finding: the publisher lease has a fixed 30 s TTL and no renewal. In the 100k cycle A the push took longer than that. The database refused the publisher's own confirmation (`stale or expired fencing token`), the operation stayed open, and the reconciler confirmed it by readback. The target ledger holds one apply. This is the safe path working as designed, and it shows that a slow target turns a normal release into a refuse-then-reconcile release. Open work: lease renewal or a TTL tied to payload size. No code was changed for it.
 - Frozen detector and impact files were not touched. No bottleneck was found in them at these sizes (assess 2.4 s at 100k).
 
-## 1M rows: blocked
+## 1M rows: not completed
 
-The run stopped itself in stage `A_seal` after 12 s, because available memory fell under the 1.5 GiB guard (the sum of process RSS was 2.4 GiB, the host had about 3.3 GiB available at the start). Stages that finished before it: HR publish setup 3.0 s, HR fetch 4.1 s (200 parts). Section 9 asks for "blocked or timed out with the stage profile": this is that record. It shows the host state at that time and does not measure the code's own limit. The 100k peak (bench 544 MiB, mock HR 196 MiB, mock IGA 277 MiB) suggests about 10 times more at 1M, which is a linear guess and not a measurement. A rerun needs an idle host (about 6 GiB or more free).
+A host-protection guard stopped the run in stage `A_seal` after 12 s, because available memory fell under 1.5 GiB (the sum of process RSS was 2.4 GiB, the host had about 3.3 GiB available at the start). The section 9 condition (peak RSS over 10 GiB, or 60 min) was not reached. Stages that finished before the stop: HR publish setup 3.0 s, HR fetch 4.1 s (200 parts). The 1M tier is therefore neither passed nor failed. The stop shows the host state at that time and does not measure the code's own limit. The 100k peak (bench 544 MiB, mock HR 196 MiB, mock IGA 277 MiB) suggests about 10 times more at 1M, which is a linear guess and not a measurement. A rerun needs an idle host (about 6 GiB or more free).
+
+## Backup and restore timing (SRE-03, same runs with `--drill`)
+
+| Data | Dump bytes | Artifact files and bytes | Backup s | Restore s | Artifacts verified |
+|---|---|---|---|---|---|
+| 10k rows, 2 cycles | 232,711 | 9 files, 4,311,025 | 0.11 | 0.30 | 9 of 9 |
+| 100k rows, cycle A only | 857,581 | 23 files, 22,311,434 | 0.23 | 0.57 | 23 of 23 |
+
+These are the RTO inputs for this one configuration (one cluster, one file store, no WAL archive, small control-plane rows because the payloads live in the artifact store). RPO equals the age of the last backup, since nothing archives WAL. The disaster targets (RPO 15 min, RTO 1 h) are not shown met in a deployment sense: no backup schedule exists, and only the restore time was measured. Files: `drill-10000.json`, `drill-100000.json`.
 
 ## PERF-02, PERF-04
 

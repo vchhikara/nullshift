@@ -1,0 +1,74 @@
+{
+ "A_outcome": {
+  "confirmed": 0,
+  "locked": 0,
+  "not_sent": 0,
+  "reconcile_pending": 0,
+  "reconciled": 1,
+  "refused": [
+   "stale or expired fencing token"
+  ],
+  "skipped": 0,
+  "tamper": [],
+  "uncertain": 0
+ },
+ "A_parts": 20,
+ "A_target_apply_log": 1,
+ "artifact_bytes": 22311434,
+ "cpu_s": {
+  "A_approve": {
+   "bench": 0.02,
+   "postgres_all": 0.01
+  },
+  "A_hold_and_assess": {
+   "bench": 2.18,
+   "postgres_all": 0.23
+  },
+  "A_hr_fetch": {
+   "bench": 0.29,
+   "postgres_all": -0.1
+  },
+  "A_publish": {
+   "bench": 0.22,
+   "mock_iga": 27.21,
+   "postgres_all": 0.02
+  },
+  "A_reconcile": {
+   "bench": 0.03,
+   "postgres_all": 0.0
+  },
+  "A_seal": {
+   "bench": 1.08,
+   "postgres_all": 0.0
+  }
+ },
+ "current_stage": "A_reconcile",
+ "drill": {
+  "artifact_bytes": 22311434,
+  "artifact_files": 23,
+  "artifacts_checked": 23,
+  "artifacts_ok": true,
+  "backup_s": 0.23,
+  "db": "ns_b_2759af7c91",
+  "dump_bytes": 857581,
+  "restore_s": 0.57
+ },
+ "elapsed_s": 204.09,
+ "peak_rss_kb": {
+  "bench": 457764,
+  "mock_hr": 126264,
+  "mock_iga": 244404
+ },
+ "rows": 100000,
+ "setup_s": 0.92,
+ "stages": {
+  "A_approve": 0.043,
+  "A_hold_and_assess": 2.44,
+  "A_hr_fetch": 0.481,
+  "A_publish": 197.135,
+  "A_reconcile": 0.057,
+  "A_seal": 1.128,
+  "A_source_publish_setup": 0.262
+ },
+ "status": "ok"
+}

@@ -31,6 +31,8 @@ def test_simulated_faults_cross_the_alert_thresholds(db: str, world: World) -> N
     world.batch(t, d, state="held")  # held, no assessment
     with world.admin.transaction():  # test setup only: skip the version guard to age the row
         world.admin.execute("SET LOCAL session_replication_role = replica")
+        world.admin.execute("UPDATE batch_manifest SET ingested_at = now() - interval '3 hours'"
+                            " WHERE tenant_id = %s", (t,))
         world.admin.execute("UPDATE batch SET created_at = now() - interval '3 days' WHERE tenant_id = %s", (t,))
     reg = Registry()
     with connect("ns_release", db) as c:
@@ -43,5 +45,14 @@ def test_simulated_faults_cross_the_alert_thresholds(db: str, world: World) -> N
         m = re.search(rf"^{re.escape(sel)} ([\d.-]+)$", text, re.MULTILINE)
         if m and float(m.group(1)) > limit:
             fired.add(name)
-    # source freshness is -1 (no sealed batch) and no operation is uncertain in this fixture
-    assert fired == {"ReviewBacklogOld", "ReconciliationStuck", "AssessmentMissingOrStale"}
+    # no operation is uncertain in this fixture (that alert is not simulated here)
+    assert fired == {"SourceStale", "ReviewBacklogOld", "ReconciliationStuck", "AssessmentMissingOrStale"}
+
+
+def test_a_source_that_never_delivered_reports_minus_one_and_raises_no_alert(db: str, world: World) -> None:
+    t = world.tenant()
+    world.domain(t)
+    reg = Registry()
+    with connect("ns_release", db) as c:
+        business_metrics(c, t, reg)
+    assert "nullshift_source_freshness_seconds -1.0" in reg.render()  # known gap: SourceStale ignores it

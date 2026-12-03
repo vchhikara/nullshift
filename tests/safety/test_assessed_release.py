@@ -162,3 +162,28 @@ def test_reassess_collects_a_failure_and_continues(rig: Rig, stream: list[Day]) 
         done, failed = reassess_held(c, Broken(), rig.tenant)  # type: ignore[arg-type]
     assert done == [] and len(failed) == 1 and failed[0][0] == b and "disk gone" in failed[0][1]
     assert rig.world.row("SELECT state FROM batch WHERE id=%s", b) == ("held",)
+
+
+def test_reassess_one_failing_batch_does_not_stop_the_other(rig: Rig, stream: list[Day]) -> None:
+    champion(rig, stream)
+    b1 = sealed(rig)
+    with connect("ns_assessment", rig.db) as c:
+        hold_and_assess(c, rig.store, rig.tenant, b1)
+    rig.hr.publish(org(9), page_size=3)  # another generation, a second held batch
+    with connect("ns_ingestion", rig.db) as c:
+        b2 = seal(c, rig.store, rig.tenant, rig.domain, rig.source, "hr-1",
+                  rig.hr.client().fetch("snapshot")).batch_id
+    with connect("ns_assessment", rig.db) as c:
+        hold_and_assess(c, rig.store, rig.tenant, b2)
+    bad = rig.world.row("SELECT canonical_digest FROM batch_manifest WHERE batch_id=%s", b2)[0]  # type: ignore[index]
+
+    class FailsForOne:  # reads fail for the second batch's payload only
+        def get(self, tenant: uuid.UUID, digest: str) -> bytes:
+            if digest == bad:
+                raise OSError("lost file")
+            return rig.store.get(tenant, digest)
+
+    with connect("ns_assessment", rig.db) as c:
+        done, failed = reassess_held(c, FailsForOne(), rig.tenant)  # type: ignore[arg-type]
+    assert [d[0] for d in done] == [b1] and [f[0] for f in failed] == [b2]
+    assert rig.world.row("SELECT count(*) FROM batch WHERE state='held' AND tenant_id=%s", rig.tenant) == (2,)

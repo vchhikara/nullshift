@@ -1,6 +1,6 @@
 # Backup and restore (SRE-03, STO-02, STO-06)
 
-Code: `src/nullshift/ops.py`. Test: `tests/sre/test_restore.py`. Declared configuration: one PostgreSQL cluster, one file artifact directory, no WAL archive. The disaster RPO is the age of the last backup.
+Code: `src/nullshift/ops.py`. Test: `tests/sre/test_restore.py`. Declared configuration: one PostgreSQL cluster, one file artifact directory, no WAL archive. The disaster RPO is the age of the last backup. Measured on 2026-12-03: backup 0.23 s and restore 0.57 s for a 100k-row run (dump 0.8 MB, artifacts 22 MB), see `docs/evidence/perf/README.md`. No backup schedule exists yet.
 
 ## Back up
 
@@ -21,3 +21,5 @@ Code: `src/nullshift/ops.py`. Test: `tests/sre/test_restore.py`. Declared config
 ## Not tested
 
 Resuming releases after a restore, a restore with a newer PostgreSQL version, and a disk-full restore.
+
+Expected behavior on resume (INFERRED from code, not run): the next release on the restored plane reuses the operation id of the lost release (the id comes from tenant, target, generation and action). The target answers a known id with its stored receipt. `ack_proves_effect` in `src/nullshift/delivery/target.py` compares the payload digest, so the old receipt does not prove the new payload. The operation then goes `UNCERTAIN` and a person decides. This fails closed. Test it before relying on it.

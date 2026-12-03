@@ -234,11 +234,32 @@ def cycle(run: Run, tag: str, rows: list[dict[str, Any]], env: dict[str, Any]) -
     run.save()
 
 
+def drill(db: str, work: Path, tenant: uuid.UUID) -> dict[str, Any]:
+    """Back up the live run, restore into a new database, check the artifacts, then drop the copy."""
+    from nullshift import ops
+    t = time.perf_counter()
+    m = ops.backup(db, work / "art", work / "bk")
+    backup_s = time.perf_counter() - t
+    new = db + "_r"
+    t = time.perf_counter()
+    ops.restore(work / "bk", new, work / "art2")
+    restore_s = time.perf_counter() - t
+    try:
+        with psycopg.connect(dsn("ns_backup", new)) as c:
+            chk = ops.verify_artifacts(c, FileArtifactStore(work / "art2"), tenant)
+    finally:
+        psycopg.connect(dsn("nsadmin", "postgres"), autocommit=True).execute(
+            f'DROP DATABASE IF EXISTS "{new}" WITH (FORCE)')
+    return {**m, "backup_s": round(backup_s, 2), "restore_s": round(restore_s, 2),
+            "artifacts_checked": chk.checked, "artifacts_ok": chk.ok}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("rows", type=int)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--no-b", action="store_true")
+    ap.add_argument("--drill", action="store_true", help="time backup and restore of this run (SRE-03)")
     a = ap.parse_args()
     out = a.out or ROOT / "docs" / "evidence" / "perf" / f"tier-{a.rows}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -301,6 +322,8 @@ def main() -> int:
         cycle(run, "A", rows_for(a.rows, False), env)
         if not a.no_b:
             cycle(run, "B", rows_for(a.rows, True), env)
+        if a.drill:
+            run.res["drill"] = drill(db, work, tenant)
         run.res["status"] = "ok"
         run.res["artifact_bytes"] = sum(f.stat().st_size for f in (work / "art").rglob("*") if f.is_file())
     except BaseException as e:
