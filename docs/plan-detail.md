@@ -122,7 +122,7 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | PERF-03 | M5 | tests/perf/ | partial: tests/safety/test_lease_renewal.py (4) and migration 0008 fix the lease that expired during a long delivery, 100k run confirmed after the fix (docs/evidence/perf/tier-100000-after-lease-renewal.json), benchmarks/http_load.py (50 and 300 clients, only 200 and 503 answers, the http-load-2026-12-04 file in docs/evidence/perf/). Not done: soak run, concurrent ingest with delivery and review |
 | PERF-04 | M5 | tests/perf/ | partial: docs/evidence/perf/README.md states no scaling trigger fired at 100k. No ADR for added infrastructure, none needed on this evidence |
 | QA-01 | M1 | tests/qa/ | partial: tests/ (PostgreSQL, race, model-based so far) |
-| QA-02 | M1 | tests/qa/ | partial: scripts/mutation_check.py (38 of 38 detected on 2026-12-03) |
+| QA-02 | M1 | tests/qa/ | partial: scripts/mutation_check.py (81 of 81 detected on 2026-12-04, with a control run and preflight), scripts/mutation_check_rust.py (15 of 15 detected). A finite set of mutations does not prove that every fault is caught |
 | QA-03 | M5 | tests/qa/ | partial: ruff, mypy and pytest run on each change, uv.lock checked in M1d, pip-audit and SBOM in docs/evidence/supply/. Not done: clean-state repeat and a single CI-equivalent script for the repo |
 | QA-04 | M1 | tests/qa/ | measured: tests/qa/test_traceability.py checks this map (62 IDs, files exist, no fake status) |
 | SEC-01 | M5 | docs/threat-model/threat-model.md | draft v1 written in docs/threat-model/threat-model.md. Named independent review open |

@@ -2,6 +2,26 @@
 
 Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. Stock IGA test (B5) and the 1M-row run stay blocked. Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
 
+## Production sweep (2026-12-04, PLAN.md {#as-prod-sweep})
+
+State: the sweep is done. The full report with every command, count and defect is [docs/evidence/production-readiness.md](docs/evidence/production-readiness.md). Go for a supervised single-host trial with synthetic data. No-go for real identity data until the "must change" list in `runbooks/deployment.md` is done.
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests -q` | 592 passed, 1 skipped |
+| `cargo test` in `ui-rs/` (right after `dev.sh start`) | 49 passed, 2 ignored |
+| ruff, mypy, clippy, fmt | clean |
+| `formal/run.sh` | model passes, 4 bug variants detected |
+| `scripts/mutation_check_rust.py` | 15 of 15 detected |
+| `scripts/mutation_check.py` | 81 of 81 detected (preflight: all 81 apply. Control run with no change: pass. The three lease-renewal detections were run again alone and detected again). Time: about 70 min with 4 jobs |
+| real systemd user-unit drill | passed after three fixes |
+
+Defects fixed: 17 (list in the report). New: migration 0008 (lease renewal), backup CLI, config validation, health and readiness, plain labels on the Python screen, deploy files, failure drills, operator guide.
+
+Known interaction: the Python suite rebuilds the Keycloak realm and changes the sign-in password. Run `scripts/dev.sh start` right before `cargo test`, and never run both at the same time. The expert check runs them in the wrong order, so its two `cargo-test` steps fail.
+
+Next: the owner decides on the open gaps in the report (first-model command, TLS proxy, Keycloak production mode, API-03, GOV-06, STO-01, STO-04). Continue in a new work period for that work.
+
 ## LAN mode (2026-12-04, PLAN.md {#rev-lan}, ADR-0014 addendum)
 
 `scripts/dev.sh start --lan` opens the Rust UI to other devices on the home network. It is opt-in. The default stays on 127.0.0.1. The address comes from the default route (here 192.168.1.9, only 10/8, 172.16/12 and 192.168/16 are accepted). Two listeners bind to that one address: the Rust UI (8500) and a filter proxy in front of Keycloak (8180, `src/nullshift/review/kc_gate.py`). The review app (8400), PostgreSQL and Keycloak itself stay on 127.0.0.1. The realm gets exact redirect and post-logout URIs for the LAN host (no wildcards). Cookies keep HttpOnly and SameSite=Lax and have no Secure flag, because the transport is HTTP.

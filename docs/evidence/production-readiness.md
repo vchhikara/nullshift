@@ -18,10 +18,10 @@ Evidence labels: **measured** (a command ran here and the result is below), **ve
 | `uv run ruff check scripts tests src`, `uv run mypy` | clean, 61 source files |
 | `TLA_JAR=.tools/tla/tla2tools.jar formal/run.sh` | model passes (41425 states generated, 10980 distinct, no error). The four bug variants are each detected. The model has no lease renewal, so migration 0008 is covered by tests and mutations only. |
 | `uv run python scripts/mutation_check_rust.py` | 15 of 15 detected |
-| `uv run python -u scripts/mutation_check.py` (Keycloak stopped, 4 jobs) | @@MUT@@ |
+| `uv run python -u scripts/mutation_check.py` (Keycloak stopped, 4 jobs) | 81 of 81 detected (preflight: all 81 apply. Control run with no change: pass. The three lease-renewal detections were run again alone and detected again). Time: about 70 min with 4 jobs |
 | `pip-audit`, `cargo-audit` | 52 Python packages and 112 crates, no known vulnerability. See [supply](supply/README.md) |
 | `detect-secrets` (tree and history) | only fixtures, digests and file-name strings |
-| Real systemd user-unit drill (`scripts/install.sh --enable`, curls, restart, database stop and start, `kill -9`, backup unit, `--uninstall`) | passed after three fixes (see defects 14 to 16). Units removed, database stopped, dev stack restored. |
+| Real systemd user-unit drill (`scripts/install.sh --enable`, curls, restart, database stop and start, `kill -9`, backup unit, `--uninstall`) | passed after three fixes (see defects 14, 15 and 17). Units removed, database stopped, dev stack restored. |
 | Load: `benchmarks/http_load.py` (50 and 300 clients) | only 200 and 503 answers, no crash. The Rust screen refused 107 requests at 300 clients with 503 and `Retry-After`. Python `/readyz` p99 745 ms at 300 clients. File in [perf](perf/). |
 | 100k-row workload after the lease fix | one batch confirmed, none refused (233.6 s with shared CPU) |
 
@@ -49,7 +49,8 @@ Test counts by suite (default `tests` folder, from the 592): ing, gov, safety, s
 13. `rotate_secret.sh` gave the wrong exit code on bad usage. A stale unused example config was deleted.
 14. `Requires=` on the database unit stopped the review app when the database stopped, and did not start it again. Fixed: `Wants=`.
 15. `install.sh --uninstall` left `nullshift-postgres` running. Fixed.
-16. Docs showed wrong outputs (Rust `/readyz` body, status with the database down, exit code of a refused start). Fixed after running each command.
+16. The first Python mutation run of this sweep gave false detections. The runner copied the source to a place where the code could not find `docs/` and `var/`, so an unmodified copy failed an unrelated test and every mutation looked detected. Found because the same unrelated test was the first failure of many mutations. Fixed: the copy keeps the repository layout, and a control run with no change must pass before the run starts. Preflight, INVALID verdicts and serial re-runs of timing-based detections were added at the same time.
+17. Docs showed wrong outputs (Rust `/readyz` body, status with the database down, exit code of a refused start). Fixed after running each command.
 
 Test assertions that changed (recorded as requirement changes): in `tests/sre/test_review_ui.py` one assertion now reads `"<td>Approved</td>" in page and "decision_approve" not in page` because the screen shows plain words. One fixture digest changed from `"x"*64` to `"e"*64` because the digest check now requires hex. No test was weakened to pass.
 
@@ -73,5 +74,10 @@ Config validation with one clear refusal message. Health and readiness endpoints
 | No test against a real IGA, no second machine, no real certificate authority, no real full disk, no power cut | not possible here | Test in the target environment |
 
 ## What cannot be proven here
+
+Visual check of the two screens: the page text of the list and detail pages was read by script in loopback mode earlier in the sweep (plain words confirmed, `tests/sre/test_labels.py`). The final LAN-mode run could not repeat the scripted sign-in, and no screenshot was taken. A person must look at both screens once in a browser.
+
+LAN checks after the sweep: `scripts/lan_check.sh` ALL PASS. `cargo test --test lan -- --ignored` 2 passed. The `ns_publisher` role has no BYPASSRLS. No scratch database is left.
+
 
 No OCI runtime exists, so no container was built. TLS was tested only with a test certificate. Keycloak ran in dev mode. The IGA is a mock process. Finite tests cannot prove that no defect remains.

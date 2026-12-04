@@ -192,7 +192,7 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 - [!] Try a real stock IGA connector (blocked: midPoint release and license unconfirmed) {#as-real-iga}
   tech: docs/evidence/real-iga-blocked.md (what was read and searched, why no tool ran, next test steps). The owner must confirm the release and license position first
   from: roadmap
-- [~] Run the production-readiness sweep: test everything, fix defects, write deploy files and plain docs {#as-prod-sweep}
+- [x] Run the production-readiness sweep: test everything, fix defects, write deploy files and plain docs {#as-prod-sweep}
   tech: docs/evidence/production-readiness.md is the final report
 
 ## decisions
