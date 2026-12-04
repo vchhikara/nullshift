@@ -1,23 +1,267 @@
 {
+ "A_batch": "58924c8d-8ce0-4c51-afb8-6a9e77333f0d",
+ "A_db_bytes": 22542015,
+ "A_digests": {
+  "canonical_digest": "4593a407b760a1075053830796742b8b0df5261c4504520cae97d32983f433e6",
+  "diff_counts": {
+   "added": 1000000,
+   "base": 0,
+   "candidate": 1000000,
+   "changed": 0,
+   "deleted": 0,
+   "removed": 0
+  },
+  "diff_digest": "fa669380a373b54edfad538bab6b4656889a334385fc18a954b05d1d4c8b96e0",
+  "manifest_digest": "974084887f685b9b1b3c4fb4be104c20d35fa02e6d080919b336b599b7b77b01"
+ },
+ "A_final": {
+  "batch_state": "reconciled",
+  "diff_counts": {
+   "added": 1000000,
+   "base": 0,
+   "candidate": 1000000,
+   "changed": 0,
+   "deleted": 0,
+   "removed": 0
+  },
+  "ledger": {
+   "apply_log": 1,
+   "apply_log_all": 1,
+   "effects": 1000000
+  },
+  "ledger_matches_diff": true,
+  "op_state": "CONFIRMED"
+ },
+ "A_outcome": {
+  "confirmed": 1,
+  "locked": 0,
+  "not_sent": 0,
+  "reconcile_manual": 0,
+  "reconcile_pending": 0,
+  "reconcile_unreachable": 0,
+  "reconciled": 1,
+  "refused": [],
+  "skipped": 0,
+  "tamper": [],
+  "uncertain": 0
+ },
  "A_parts": 200,
+ "A_target_apply_log": 1,
+ "A_wal_bytes": 67108864,
+ "B_batch": "c7ec361e-db01-4fc9-b9b4-4633357abae7",
+ "B_db_bytes": 26162879,
+ "B_digests": {
+  "canonical_digest": "d454a261497f28e0b0a166ddea1f320ce96c1b6031dd989ce1b19efe9e9e3f91",
+  "diff_counts": {
+   "added": 0,
+   "base": 1000000,
+   "candidate": 1000000,
+   "changed": 10000,
+   "deleted": 0,
+   "removed": 0
+  },
+  "diff_digest": "744876933cf53344b7f8084b75fdcf19c45b0d2760045e77dbf0a92dc924531d",
+  "manifest_digest": "535e6a569c8e5042c55859785cd57ade2acff874c6ed3c20be0a2efe582dd8df"
+ },
+ "B_final": {
+  "batch_state": "reconciled",
+  "diff_counts": {
+   "added": 0,
+   "base": 1000000,
+   "candidate": 1000000,
+   "changed": 10000,
+   "deleted": 0,
+   "removed": 0
+  },
+  "ledger": {
+   "apply_log": 1,
+   "apply_log_all": 2,
+   "effects": 10000
+  },
+  "ledger_matches_diff": true,
+  "op_state": "CONFIRMED"
+ },
+ "B_outcome": {
+  "confirmed": 1,
+  "locked": 0,
+  "not_sent": 0,
+  "reconcile_manual": 0,
+  "reconcile_pending": 0,
+  "reconcile_unreachable": 0,
+  "reconciled": 1,
+  "refused": [],
+  "skipped": 0,
+  "tamper": [],
+  "uncertain": 0
+ },
+ "B_parts": 200,
+ "B_target_apply_log": 2,
+ "B_wal_bytes": 67108864,
+ "active_s": 2015.44,
+ "artifact_bytes": 446140363,
  "cpu_s": {
+  "A_approve": {
+   "bench": 0.02,
+   "postgres_all": 0.0
+  },
+  "A_hold_and_assess": {
+   "bench": 9.83,
+   "postgres_all": 2.05
+  },
   "A_hr_fetch": {
-   "bench": 2.34
+   "bench": 1.47,
+   "postgres_all": -0.03
+  },
+  "A_publish": {
+   "bench": 2.52,
+   "mock_iga": 144.02,
+   "postgres_all": 0.43
+  },
+  "A_reconcile": {
+   "bench": 0.02,
+   "postgres_all": 0.0
+  },
+  "A_seal": {
+   "bench": 8.42,
+   "postgres_all": 0.0
+  },
+  "B_approve": {
+   "bench": 0.02,
+   "postgres_all": 0.0
+  },
+  "B_hold_and_assess": {
+   "bench": 12.75,
+   "postgres_all": 0.32
+  },
+  "B_hr_fetch": {
+   "bench": 1.44,
+   "postgres_all": 0.0
+  },
+  "B_publish": {
+   "bench": 0.62,
+   "mock_iga": 7.34,
+   "postgres_all": 0.0
+  },
+  "B_reconcile": {
+   "bench": 0.03,
+   "postgres_all": 0.0
+  },
+  "B_seal": {
+   "bench": 12.4,
+   "postgres_all": 0.0
   }
  },
- "current_stage": "A_seal",
- "elapsed_s": 12.19,
+ "current_stage": "B_reconcile",
+ "done": [
+  "setup",
+  "A_seal",
+  "A_assess",
+  "A_approve",
+  "A_publish",
+  "A_reconcile",
+  "B_seal",
+  "B_assess",
+  "B_approve",
+  "B_publish",
+  "B_reconcile"
+ ],
+ "elapsed_s": 2015.44,
+ "lock_waits_max": 0,
+ "paused_s": 0.0,
  "peak_rss_kb": {
-  "bench": 1732616,
-  "mock_hr": 777416,
-  "mock_iga": 56576
+  "bench": 2654044,
+  "mock_hr": 1332256,
+  "mock_iga": 2181780
  },
+ "peak_rss_sum_kb": 3731236,
+ "recovered": [
+  "A_publish",
+  "B_publish"
+ ],
  "rows": 1000000,
- "rss_sum_kb_at_stop": 2461808,
- "setup_s": 0.79,
- "stages": {
-  "A_hr_fetch": 4.147,
-  "A_source_publish_setup": 3.039
+ "run_id": "m1m-20261204",
+ "sessions": 1,
+ "setup_s": 0.15,
+ "stage_peak_rss_kb": {
+  "A_approve": {
+   "bench": 269028,
+   "mock_iga": 32176,
+   "sum": 301204
+  },
+  "A_hold_and_assess": {
+   "bench": 1960984,
+   "sum": 1960984
+  },
+  "A_hr_fetch": {
+   "bench": 328768,
+   "mock_hr": 711672,
+   "sum": 1040440
+  },
+  "A_publish": {
+   "bench": 416328,
+   "mock_iga": 1280304,
+   "sum": 1695732
+  },
+  "A_reconcile": {
+   "bench": 415424,
+   "mock_iga": 227540,
+   "sum": 642964
+  },
+  "A_seal": {
+   "bench": 1425504,
+   "mock_hr": 711672,
+   "sum": 2137176
+  },
+  "A_source_publish_setup": {
+   "bench": 218216,
+   "mock_hr": 609648,
+   "sum": 827864
+  },
+  "B_hold_and_assess": {
+   "bench": 2256368,
+   "sum": 2256368
+  },
+  "B_hr_fetch": {
+   "bench": 478280,
+   "mock_hr": 1244884,
+   "sum": 1723164
+  },
+  "B_publish": {
+   "bench": 519664,
+   "mock_iga": 2181780,
+   "sum": 2688196
+  },
+  "B_reconcile": {
+   "bench": 504364,
+   "mock_iga": 279020,
+   "sum": 783384
+  },
+  "B_seal": {
+   "bench": 2486352,
+   "mock_hr": 1244884,
+   "sum": 3731236
+  },
+  "B_source_publish_setup": {
+   "bench": 416076,
+   "mock_hr": 1113204,
+   "sum": 1529280
+  }
  },
- "status": "blocked: MemAvailable under 1.5 GiB"
+ "stages": {
+  "A_approve": 0.021,
+  "A_hold_and_assess": 11.841,
+  "A_hr_fetch": 2.644,
+  "A_publish": 1928.314,
+  "A_reconcile": 0.035,
+  "A_seal": 8.519,
+  "A_source_publish_setup": 2.833,
+  "B_approve": 0.022,
+  "B_hold_and_assess": 13.07,
+  "B_hr_fetch": 2.608,
+  "B_publish": 25.078,
+  "B_reconcile": 0.064,
+  "B_seal": 12.219,
+  "B_source_publish_setup": 5.698
+ },
+ "status": "ok"
 }

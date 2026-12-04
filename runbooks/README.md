@@ -5,6 +5,7 @@ One page per operator task. Each page says when to use it, the steps, and how to
 | Task | Page |
 |---|---|
 | Start, stop and check the stack on one computer | [review-launch.md](review-launch.md) |
+| Run a long benchmark with pause, resume and checkpoints | [run-a-long-benchmark.md](run-a-long-benchmark.md) |
 | Install as user services, upgrade, roll back | [deployment.md](deployment.md) |
 | Review a held batch | [review-a-batch.md](review-a-batch.md) |
 | Approve or reject a batch | [decide-a-batch.md](decide-a-batch.md) |

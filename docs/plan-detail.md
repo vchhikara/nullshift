@@ -117,10 +117,10 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | OPSML-02 | M4 | tests/opsml/ | partial: tests/opsml/test_eligibility.py (37 on real PostgreSQL). Not done: no code produces labels from real review flow beyond the wrapper, no sampling job |
 | OPSML-03 | M4 | tests/opsml/ | partial: tests/opsml/test_adaptation.py, test_lifecycle.py (drift, contamination, bounded adaptation, rollback, freeze). Fixture faults all lie in one 55-day window of one seed. No producer wires a real shadow run to the gate |
 | OPSML-04 | M4 | tests/opsml/ | partial: tests/opsml/test_lifecycle.py (tamper, forged artifact, failed and slow training leave the pointer, approve during training). Memory limit fails at import. No CPU or I/O quota |
-| PERF-01 | M5 | tests/perf/ | partial: benchmarks/run_tier.py, docs/evidence/perf/README.md (1k, 10k, 100k full snapshots, two cycles each, stage split, hardware; 1M not completed: a host-memory guard stopped it before the section 9 condition). Not run: sparse deltas, 3 concurrent tenants. One run per tier, no percentiles |
-| PERF-02 | M5 | tests/perf/ | not done: no NullShift bottleneck found at 100k (seal plus assess 3.6 s), so nothing was optimized and no before/after exists. Frozen detector files untouched |
+| PERF-01 | M5 | tests/perf/ | partial: benchmarks/run_tier.py, docs/evidence/perf/README.md. 1k, 10k, 100k and 1M full snapshots, two cycles each, stage split. 1M finished `ok` in 2,015 s with peak RSS sum 3.6 GiB under EXTENDED limits (owner decision 2026-12-04: 8 GiB RSS, 1 GiB MemAvailable, no time limit, 30-min stall check), so it is NOT the section 9 condition (10 GiB, 60 min). Ledger equals the diff. 1k and 10k repeated 3 times (median and range, no p95). Pause, resume and checkpoints tested at 1k and 10k (tests/perf/test_tier_resume.py), not exercised at 1M. Not run: sparse deltas, 3 concurrent tenants |
+| PERF-02 | M5 | tests/perf/ | not done: no NullShift bottleneck found up to 1M (seal 8.5 s, assess 11.8 s at 1M, cycle A). The long stage is the mock IGA publish (32 min at 1M). No code was optimized, so no before/after exists. Frozen detector files untouched |
 | PERF-03 | M5 | tests/perf/ | partial: tests/safety/test_lease_renewal.py (4) and migration 0008 fix the lease that expired during a long delivery, 100k run confirmed after the fix (docs/evidence/perf/tier-100000-after-lease-renewal.json), benchmarks/http_load.py (50 and 300 clients, only 200 and 503 answers, the http-load-2026-12-04 file in docs/evidence/perf/). Not done: soak run, concurrent ingest with delivery and review |
-| PERF-04 | M5 | tests/perf/ | partial: docs/evidence/perf/README.md states no scaling trigger fired at 100k. No ADR for added infrastructure, none needed on this evidence |
+| PERF-04 | M5 | tests/perf/ | partial: docs/evidence/perf/README.md. At 1M no scaling trigger fired for NullShift (benchmark CPU 2.5 s in publish, PostgreSQL 0.4 s, no lock wait, peak RSS sum 3.6 GiB). No ADR for added infrastructure. Concurrency and a real target stay open |
 | QA-01 | M1 | tests/qa/ | partial: tests/ (PostgreSQL, race, model-based so far) |
 | QA-02 | M1 | tests/qa/ | partial: scripts/mutation_check.py (81 of 81 detected on 2026-12-04, with a control run and preflight), scripts/mutation_check_rust.py (15 of 15 detected). A finite set of mutations does not prove that every fault is caught |
 | QA-03 | M5 | tests/qa/ | partial: ruff, mypy and pytest run on each change, uv.lock checked in M1d, pip-audit and SBOM in docs/evidence/supply/. Not done: clean-state repeat and a single CI-equivalent script for the repo |
@@ -167,6 +167,8 @@ Reference hardware: this host (12 logical CPUs, 15 GiB RAM, NVMe, Linux 7.0). Th
 | Legitimate exceptional changes | Reported as a separate class (reorg, relocation, acquisition, title revision), with and without independent authorization evidence. |
 | Review burden | Scripted reviewer checks only. No human timing claim unless real reviewers take part. |
 | Durability | RPO 0 for committed decisions on process crash. Disaster RPO at most 15 min and RTO at most 1 h only for the tested backup configuration. |
+
+Note 2026-12-04: the 1M run used extended limits (8 GiB RSS, 1 GiB MemAvailable, no wall-clock limit, 30-minute stall check). It is reported as an extended-limit run and never as the condition in the Workload tiers row above.
 
 ## 10. Enforceability assumptions (state in every release report)
 

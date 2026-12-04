@@ -2,6 +2,23 @@
 
 Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. Stock IGA test (B5) and the 1M-row run stay blocked. Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
 
+## 1M benchmark (2026-12-04, PLAN.md {#as-1m})
+
+State: done. The 1M full-snapshot tier finished `ok` under EXTENDED limits (8 GiB RSS, 1 GiB MemAvailable, no time limit, 30-minute stall check). It is not the section 9 condition. Details: `docs/evidence/perf/README.md`.
+
+| Command | Result |
+|---|---|
+| `uv run python benchmarks/run_tier.py 1000000 --run-id m1m-20261204` | ok, 2,015 s, peak RSS sum 3.6 GiB, ledger equals diff (1,000,000 and 10,000 effects, one apply each) |
+| `uv run python benchmarks/run_tier.py 100000` (new script) | ok, 202 s, peak 655 MiB |
+| 1k and 10k, 3 runs each | all ok, medians in the README |
+| `uv run pytest tests/perf` | pause 2x33 s at 10k, kill -9 at six points, crash before send (blocked, never resent), changed data refused, guard stop and resume, stall unit test |
+
+Built: pause file, checkpoints, resume, guards, `--pause/--resume/--status/--clean`, `runbooks/run-a-long-benchmark.md`. One bug found and fixed (stall signal watched the wrong folder).
+
+Not done: sparse deltas at 10k and 100k, three concurrent tenants (the script has no mode for them). Pause and resume did not run inside the 1M run. Real HR data, a real IGA and other hardware are not covered.
+
+Next: Continue in a new work period. Candidates: a delta and multi-tenant mode for the script, a real-target test.
+
 ## Production sweep (2026-12-04, PLAN.md {#as-prod-sweep})
 
 State: the sweep is done. The full report with every command, count and defect is [docs/evidence/production-readiness.md](docs/evidence/production-readiness.md). Go for a supervised single-host trial with synthetic data. No-go for real identity data until the "must change" list in `runbooks/deployment.md` is done.
