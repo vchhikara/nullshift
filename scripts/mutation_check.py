@@ -249,9 +249,11 @@ def run_one(m: tuple[object, ...], env: dict[str, str]) -> tuple[str, str, str]:
     tmp = None
     if kind == "src":
         tmp = Path(tempfile.mkdtemp())
-        # Same depth as the real tree (code looks for docs/ three folders above the package).
+        # Same layout as the real tree: a copy of src/, and links to everything else.
         shutil.copytree(ROOT / "src" / "nullshift", tmp / "src" / "nullshift")
-        (tmp / "docs").symlink_to(ROOT / "docs")
+        for entry in ROOT.iterdir():  # code finds docs/, var/ and others by their place relative to the package
+            if entry.name not in ("src", ".git", ".venv") and not (tmp / entry.name).exists():
+                (tmp / entry.name).symlink_to(entry)
         f = tmp / "src" / (str(rest[0]) if rest else REL)
         text = f.read_text()
         for x, y in zip(*(a, b) if isinstance(a, tuple) else ((a,), (b,)), strict=True):  # type: ignore[call-overload]
