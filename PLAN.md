@@ -194,6 +194,8 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
   from: roadmap
 - [x] Run the production-readiness sweep: test everything, fix defects, write deploy files and plain docs {#as-prod-sweep}
   tech: docs/evidence/production-readiness.md is the final report
+- [~] Run a real 1M-row benchmark with pause, resume and checkpoints {#as-1m}
+  tech: benchmarks/run_tier.py (pause file var/bench.pause, checkpoint per stage, stall check, --pause/--resume/--status), tests/perf/, runbooks/run-a-long-benchmark.md. Extended-limit run, not the plan-detail section 9 condition
 
 ## decisions
 
@@ -241,3 +243,5 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 - The M1a scope narrowed from the old plan: the first migration holds tenant, domain, batch, decision, outbox and audit tables. Manifest, lease and receipt tables come with later components. This is why `{#cp-leases}` is open.
 - 2026-12-03: The owner removed `{#boot-review}` (named external review). Reason: the reviewer tool was used at every milestone and each result is recorded under `docs/review/`. The task and its card entry are gone. The bootstrap component keeps its five finished tasks.
 - Components stay at 9. Formal modeling lives in `{#control-plane}`. Observability and performance live in `{#assurance-scale}`.
+
+- 2026-12-04 1M benchmark with extended limits (owner decisions, written before the code). (1) RSS cap stays 8 GiB for the sum of the benchmark and both mock processes. (2) The run stops when MemAvailable falls under 1 GiB (it was 1.5 GiB). (3) There is no wall-clock limit. The old 60-minute limit is removed. (4) A stall check replaces it: stop only if no stage or page makes progress for 30 minutes. A paused run never counts as stalled. (5) Pause and resume: a pause file `var/bench.pause`, checked between pages of rows and between stages. No SIGSTOP, because a frozen process would break the publisher lease and the timeouts. (6) The host must be idle for the run. Section 9 of `docs/plan-detail.md` says 10 GiB and 60 minutes. The 1M run is therefore an EXTENDED-LIMIT run and every report labels it so. It is never the section 9 condition. (7) Design: a run ID names the database, the work folder and a state file (mode 0600, atomic write) in `var/bench/<run-id>/`. The database is the truth for which stage is done (batch state, assessment, decision, operation, reconciled generation), the state file adds digests, timings and the mock service secrets. A resume re-checks both and refuses if they disagree. A resume never publishes twice: the publisher claims by batch and operation ID, and only a `NOT_SENT` operation is ever sent. The mock HR keeps its rows in memory, so a resume replays the earlier generations to keep generation numbers equal. The mock IGA ledger is a SQLite file in the run folder and survives a crash.
