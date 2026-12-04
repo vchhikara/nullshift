@@ -46,14 +46,14 @@
 <p>Limit: synthetic data cannot show how often real faults occur or what real HR data looks like.</p>
 
 <h1>4. How it was tested</h1>
-<table><thead><tr><th>Check</th><th>Result</th><th>Source</th></tr></thead><tbody>
-<tr><td>Python tests</td><td>592 passed, 1 skipped (rerun on 4 December 2026)</td><td>production-readiness.md</td></tr>
-<tr><td>Rust tests</td><td>49 passed against the real API</td><td>production-readiness.md</td></tr>
-<tr><td>Mutation checks</td><td>81 of 81 Python and 15 of 15 Rust rule breaks caught</td><td>production-readiness.md</td></tr>
-<tr><td>Formal model (TLA+)</td><td>41,425 states generated, 10,980 distinct, no error. Four broken variants each detected.</td><td>production-readiness.md</td></tr>
-<tr><td>Dependency scans</td><td>No known vulnerability in 52 Python packages and 112 Rust crates</td><td>production-readiness.md</td></tr>
-<tr><td>Python code coverage</td><td>85 percent of 3,159 statements (measured before the last test additions). Rust coverage was not measured.</td><td>production-readiness.md</td></tr>
-<tr><td>Defects found and fixed</td><td>17 in the production sweep, each reproduced first</td><td>production-readiness.md</td></tr>
+<table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>
+<tr><td>Python tests</td><td>592 passed, 1 skipped (rerun on 4 December 2026)</td></tr>
+<tr><td>Rust tests</td><td>49 passed against the real API</td></tr>
+<tr><td>Mutation checks</td><td>81 of 81 Python and 15 of 15 Rust rule breaks caught</td></tr>
+<tr><td>Formal model (TLA+)</td><td>41,425 states generated, 10,980 distinct, no error. Four broken variants each detected.</td></tr>
+<tr><td>Dependency scans</td><td>No known vulnerability in 52 Python packages and 112 Rust crates</td></tr>
+<tr><td>Python code coverage</td><td>85 percent of 3,159 statements (measured before the last test additions). Rust coverage was not measured.</td></tr>
+<tr><td>Defects found and fixed</td><td>17 in the production sweep, each reproduced first</td></tr>
 </tbody></table>
 <p>A mutation check breaks one safety rule on purpose and expects the tests to fail. A finite set of checks cannot prove that no defect remains.</p>
 
@@ -97,8 +97,6 @@
 <li><b>C. Production hardening.</b> The list in section 6. Options A and C can run together.</li>
 </ul>
 
-<h1>Sources</h1>
-<p class="small">docs/evidence/production-readiness.md, docs/evidence/perf/README.md, docs/evidence/perf/tier-1000000.json, docs/evidence/detect/README.md, docs/evidence/real-iga-blocked.md, docs/plan-detail.md (sections 8 and 9), docs/threat-model/threat-model.md, docs/review/architecture-redteam.md, README.md, CONTRIBUTING.md. Each number in this brief is listed with its source in docs/board/fact-check.md.</p>
 <h1>Glossary</h1>
 <table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>IGA</td><td>Identity governance system. It creates accounts and permissions from HR data.</td></tr>
