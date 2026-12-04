@@ -28,33 +28,36 @@ Each unit runs with `NoNewPrivileges=yes` and `PrivateTmp=yes`. The services can
 
    The script builds the Rust screen when needed, writes `~/.config/systemd/user/nullshift-*`, writes `~/.config/nullshift/env` (mode 0600, kept when it exists), and checks every unit with `systemd-analyze`.
 3. Open `~/.config/nullshift/env`. Every setting has a comment. The file holds no secrets. Secrets are files in `var/secrets` (mode 0600, folder 0700).
-4. Start the main services and the nightly backup.
+4. Start the sign-in provider (Keycloak) and create the realm. The units do not include Keycloak. The review app refuses to start while it cannot read the signing keys. A production Keycloak is yours to run (see "What a real deployment must change"). For a trial, the dev launcher starts one on 127.0.0.1:8180 (see `scripts/dev.sh`, which also runs the realm step), and the realm command is `uv run python deploy/oidc/setup_realm.py <keycloak-url> <admin-password> <tenant-id> <domain-id>`. Put the Keycloak address in `NS_KC_URL`.
+5. Start the main services and the nightly backup.
 
    ```bash
    scripts/install.sh --enable
    ```
 
-5. Check:
+6. Check:
 
    ```bash
    curl -s http://127.0.0.1:8400/readyz     # {"status": "ready"}
-   curl -s http://127.0.0.1:8500/readyz     # ok
+   curl -s http://127.0.0.1:8500/readyz     # ready
    systemctl --user status nullshift-review nullshift-ui
    journalctl --user -u nullshift-review -o cat -n 20
    ```
 
-6. Add a tenant ([add-a-tenant.md](add-a-tenant.md)), put its id in `NS_WORKER_TENANTS`, then start the workers:
+7. Add a tenant ([add-a-tenant.md](add-a-tenant.md)), put its id in `NS_WORKER_TENANTS`, then start the workers:
 
    ```bash
    systemctl --user enable --now nullshift-publish nullshift-reconcile
    uv run python -m nullshift.worker check publish     # "ok, last cycle N seconds ago"
    ```
 
+The review app and the workers use `Wants=` for the database unit, not `Requires=`. When the database stops, they stay up. `/readyz` answers 503 on the review app until the database returns. A worker without tenants refuses to start (exit 2).
+
 Keep the services running after you log out: `loginctl enable-linger "$USER"`.
 
 ## Health, logs and metrics
 
-- `GET /healthz` says the process is alive. `GET /readyz` says it can reach what it needs (the database for the review app, the review app for the Rust screen). Both answer without sign-in.
+- `GET /healthz` says the process is alive. `GET /readyz` says it can reach what it needs (the database for the review app. For the Rust screen it means the review app answers `/healthz`). Both answer without sign-in.
 - Every answer carries `X-Request-Id`. Every request writes one JSON log line with the same id. The line holds the method, the path without query, the status and the time. It holds no cookie, token or body.
 - A worker writes `var/run/worker-<mode>.json` after each cycle. `python -m nullshift.worker check <mode>` exits 1 when the last cycle is old or three cycles in a row failed.
 - Business metrics are in `nullshift.obs.Registry` (Prometheus text). No endpoint serves them yet. See [telemetry.md](telemetry.md).

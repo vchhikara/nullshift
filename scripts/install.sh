@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"; CONF="${XDG_CONFIG_HOME:-$HOME/.config}/nullshift"
 case "${1:-}" in
 --uninstall)
-  systemctl --user disable --now nullshift-backup.timer nullshift-ui nullshift-review nullshift-publish nullshift-reconcile 2>/dev/null || true
+  systemctl --user disable --now nullshift-backup.timer nullshift-ui nullshift-postgres nullshift-review nullshift-publish nullshift-reconcile 2>/dev/null || true
   rm -f "$UNITS"/nullshift-*.service "$UNITS"/nullshift-*.timer; systemctl --user daemon-reload
   echo "units removed. $CONF/env and var/ are kept."; exit 0 ;;
 ""|--enable) ;;

@@ -6,7 +6,7 @@ Run all commands from the repository root. Start with a running stack: `scripts/
 
 | Drill | Expected result |
 |---|---|
-| [1. Database down](#1-database-down) | Readiness says 503. Liveness stays 200. Nothing is decided. |
+| [1. Database down](#1-database-down) | Review app readiness says 503. Liveness stays 200. Nothing is decided. |
 | [2. Sign-in provider down](#2-sign-in-provider-down) | New sign-ins fail with a clear page. Signed-in people keep their session until it ends. |
 | [3. IGA down](#3-iga-down) | The batch stays approved and unsent. The workers stay alive. One delivery after the IGA returns. |
 | [4. Worker killed in the middle of a send](#4-worker-killed-in-the-middle-of-a-send) | The batch becomes uncertain. A read-back decides. Nothing is sent twice. |
@@ -20,7 +20,7 @@ Run all commands from the repository root. Start with a running stack: `scripts/
 scripts/pg/pg.sh stop
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8400/healthz   # 200: the process is alive
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8400/readyz    # 503: it cannot reach the database
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8500/readyz    # 503, when the Rust screen runs (--ui)
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8500/readyz    # 200: the Rust screen checks only that the review app is alive
 scripts/pg/pg.sh start
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8400/readyz    # 200 again
 ```
@@ -37,7 +37,7 @@ Stop Keycloak: `scripts/dev.sh stop` (it also stops the review app). Start the r
 uv run python -m nullshift.review
 ```
 
-It prints `refuse to start: cannot read the signing keys from the sign-in provider` and stops. This is correct: without the signing keys no token can be checked.
+It prints `refuse to start: cannot read the signing keys from the sign-in provider (ConnectError)` and exits with code 1. This is correct: without the signing keys no token can be checked.
 
 When Keycloak stops while the review app runs, the app keeps the keys it read at start. People with a session continue. A new sign-in goes to Keycloak and fails there. Start Keycloak again with `scripts/dev.sh start`.
 
@@ -75,7 +75,7 @@ The test limits the file size of a write, so the write fails. It shows that no p
 NS_REVIEW_PORT=99999 NS_LOG_LEVEL=LOUD uv run python -m nullshift.review
 ```
 
-The program prints every wrong setting in one line and exits. It starts nothing. The worker does the same with exit code 2.
+The program prints every wrong setting in one line and exits. It starts nothing and exits with code 1. The worker does the same with exit code 2.
 
 Tests: `tests/sre/test_config.py`, `tests/sre/test_review_process.py`, `tests/safety/test_worker_e2e.py`.
 

@@ -1,7 +1,7 @@
 [Unit]
 Description=NullShift reconcile worker
 After=nullshift-postgres.service
-Requires=nullshift-postgres.service
+Wants=nullshift-postgres.service
 
 [Service]
 Type=simple

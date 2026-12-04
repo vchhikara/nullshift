@@ -1,7 +1,7 @@
 [Unit]
 Description=NullShift review app (Python, port 8400)
 After=nullshift-postgres.service
-Requires=nullshift-postgres.service
+Wants=nullshift-postgres.service
 
 [Service]
 Type=simple

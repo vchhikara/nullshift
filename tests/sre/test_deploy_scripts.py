@@ -1,6 +1,7 @@
 """SRE-05, SEC-03: the operator scripts and the deploy files do what the runbooks say.
 
-install.sh runs against a fake XDG folder, so nothing in the real home folder changes.
+install.sh runs against a fake XDG folder and a fake systemctl, so nothing in the real home folder
+and no real user service changes.
 rotate_secret.sh and add_tenant.py run against throwaway roles and a throwaway database."""
 import os
 import re
@@ -24,10 +25,19 @@ def run(cmd: list[str], env: dict[str, str] | None = None, cwd: Path = ROOT, std
 
 # ---- install.sh ----------------------------------------------------------------------------------
 
+def fake_systemctl(tmp_path: Path) -> dict[str, str]:
+    """A systemctl that does nothing, first on PATH. systemd-analyze stays real."""
+    bin_dir = tmp_path / "fakebin"; bin_dir.mkdir()
+    (bin_dir / "systemctl").write_text("#!/bin/sh\nexit 0\n")
+    (bin_dir / "systemctl").chmod(0o755)
+    return {"PATH": f"{bin_dir}:{os.environ['PATH']}"}
+
+
 @pytest.mark.skipif(shutil.which("systemd-analyze") is None, reason="systemd-analyze is not installed")
 def test_install_writes_checked_units_a_closed_env_file_and_keeps_edits(tmp_path: Path) -> None:
     xdg = tmp_path / "xdg"
-    r = run(["scripts/install.sh"], {"XDG_CONFIG_HOME": str(xdg)})
+    fake = {"XDG_CONFIG_HOME": str(xdg), **fake_systemctl(tmp_path)}
+    r = run(["scripts/install.sh"], fake)
     assert r.returncode == 0, r.stderr + r.stdout
     units = sorted(p.name for p in (xdg / "systemd" / "user").iterdir())
     assert units == sorted(p.name for p in (ROOT / "deploy" / "systemd").iterdir())
@@ -41,10 +51,10 @@ def test_install_writes_checked_units_a_closed_env_file_and_keeps_edits(tmp_path
         assert str(ROOT) in text or f.name.endswith(".timer"), f.name
     # a second run keeps an edited env file
     env_file.write_text(env_file.read_text() + "\nNS_WORKER_TENANTS=11111111-1111-1111-1111-111111111111\n")
-    assert run(["scripts/install.sh"], {"XDG_CONFIG_HOME": str(xdg)}).returncode == 0
+    assert run(["scripts/install.sh"], fake).returncode == 0
     assert "NS_WORKER_TENANTS=1111" in env_file.read_text()
     # uninstall removes the units and keeps the settings
-    u = run(["scripts/install.sh", "--uninstall"], {"XDG_CONFIG_HOME": str(xdg)})
+    u = run(["scripts/install.sh", "--uninstall"], fake)
     assert u.returncode == 0, u.stderr
     assert not list((xdg / "systemd" / "user").glob("nullshift-*")) and env_file.exists()
 
@@ -167,3 +177,15 @@ def test_add_tenant_dry_run_creates_one_tenant_and_is_idempotent(db: str) -> Non
                          " WHERE t.name = %s", (name,)).fetchone() == (1,)  # type: ignore[call-overload]
         bad = run([*base[:-2], "--db", db, "--name", "   "], env)
     assert bad.returncode == 2 and "refuse" in bad.stderr
+
+
+def test_services_survive_a_database_stop_and_uninstall_disables_every_unit() -> None:
+    """Found by the real systemd drill: Requires= stopped the review app with the database,
+    and --uninstall left nullshift-postgres running."""
+    for name in ("review", "publish", "reconcile"):
+        t = (ROOT / "deploy" / "systemd" / f"nullshift-{name}.service").read_text()
+        assert "Wants=nullshift-postgres.service" in t and "Requires=" not in t, name
+    script = (ROOT / "scripts" / "install.sh").read_text()
+    disable = next(line for line in script.splitlines() if "disable --now" in line)
+    for unit in ("backup.timer", "ui", "postgres", "review", "publish", "reconcile"):
+        assert f"nullshift-{unit}" in disable, unit
