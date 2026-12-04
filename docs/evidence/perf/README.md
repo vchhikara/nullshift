@@ -66,3 +66,16 @@ These are the RTO inputs for this one configuration (one cluster, one file store
 ```bash
 uv run python benchmarks/run_tier.py 100000   # writes docs/evidence/perf/tier-100000.json
 ```
+
+## Re-run after lease renewal (2026-12-04)
+
+Migration 0008 adds `ns_renew_lease`. The publisher and the reconciler now extend their lease every third of its time while they work (`src/nullshift/delivery/heartbeat.py`). The 100k run was repeated: `uv run python benchmarks/run_tier.py 100000`. File: `tier-100000-after-lease-renewal.json`.
+
+| | Before (2026-12-03) | After (2026-12-04) |
+|---|---|---|
+| Cycle A publish, confirmed | 0 (refused: `stale or expired fencing token`) | 1 |
+| Cycle A publish, seconds | 192.1 | 233.6 |
+| Reconciled | 1 | 1 |
+| Target apply log, cycle A | 1 | 1 |
+
+Label: measured, one run each. The publish took longer in the second run because a Rust compile ran on the same computer at the same time. The seconds are not a speed comparison. The point is that a send longer than 30 s now confirms. The lease stayed alive for about 4 minutes. A worker that hangs forever would also keep its lease alive. The HTTP timeout of the IGA client ends such a send, and `uncertain` handling takes over.

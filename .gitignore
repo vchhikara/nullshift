@@ -31,3 +31,5 @@ config/nullshift.toml
 # Editor swap files
 .*.kate-swp
 *.swp
+.coverage
+.coverage.*

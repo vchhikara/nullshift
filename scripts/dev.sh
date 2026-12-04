@@ -21,6 +21,7 @@ kill_pid() { alive "$1" && { kill "$(cat "$1")"; for _ in $(seq 20); do alive "$
 
 case "${1:-}" in
 start)
+  mkdir -p "$ROOT/var"; chmod 700 "$ROOT/var"  # logs, pid files and artifacts are closed to other users
   shift; LAN="${NS_LAN_IP:-}"; UI=0
   for a in "$@"; do case "$a" in
     --lan) [ -n "$LAN" ] || LAN="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1)"

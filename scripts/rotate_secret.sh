@@ -7,7 +7,8 @@
 set -euo pipefail
 [ "$(id -u)" -ne 0 ] || { echo "refuse: do not run as root" >&2; exit 1; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ROLE="${1:?usage: $0 <role> [secrets-dir]}"; SEC="${2:-${NS_SECRETS:-$ROOT/var/secrets}}"
+ROLE="${1:-}"; [ -n "$ROLE" ] || { echo "usage: $0 <role> [secrets-dir]" >&2; exit 2; }
+SEC="${2:-${NS_SECRETS:-$ROOT/var/secrets}}"
 [[ "$ROLE" =~ ^[a-z][a-z0-9_]{1,40}$ ]] || { echo "refuse: bad role name" >&2; exit 2; }
 [ -f "$SEC/$ROLE" ] || { echo "refuse: no secret file $SEC/$ROLE" >&2; exit 2; }
 [ "$ROLE" != nsadmin ] || { echo "refuse: rotate nsadmin by hand (runbooks/rotate-secrets.md)" >&2; exit 2; }

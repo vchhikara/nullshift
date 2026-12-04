@@ -10,7 +10,7 @@ Use this page when a batch is in the list "Waiting for a decision". Both screens
    - **Why it was held.** The measures that stand out. The score is advice. It is not a probability.
    - **Predicted effect on access.** What the IGA would change. Look at privileged access and role changes first.
    - **Authorization evidence.** A plan on record means someone approved a reorganisation that covers part of the batch. An empty list means no plan is on record.
-   - **Changed identities.** The drill-down. Each person shows as a code (`emp-1a2b3c4d`), not as an employee number.
+   - **Changed identities.** The drill-down. Each person shows as a code (`emp-1a2b3c4d`). The employee number is never shown.
    - **History.** Earlier recommendations and decisions.
 4. Decide, using [decide-a-batch.md](decide-a-batch.md). If you cannot tell, do nothing. A held batch stays held. Nothing is released by waiting.
 

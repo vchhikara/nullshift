@@ -17,7 +17,7 @@ case "${1:-}" in
 
 [ -x "$ROOT/.venv/bin/python" ] || (cd "$ROOT" && uv sync)
 [ -x "$ROOT/ui-rs/target/release/ns-ui" ] || (cd "$ROOT/ui-rs" && cargo build --release -p ns-ui)
-mkdir -p "$UNITS" "$CONF" "$ROOT/var/run" "$ROOT/var/artifacts"; chmod 700 "$CONF" "$ROOT/var/run"
+mkdir -p "$UNITS" "$CONF" "$ROOT/var/run" "$ROOT/var/artifacts"; chmod 700 "$CONF" "$ROOT/var" "$ROOT/var/run"
 if [ ! -e "$CONF/env" ]; then
   umask 077; sed "s#@ROOT@#$ROOT#g" "$ROOT/deploy/env.example" > "$CONF/env"
   echo "wrote $CONF/env (mode 0600). Edit it before you enable the workers: NS_WORKER_TENANTS is empty."

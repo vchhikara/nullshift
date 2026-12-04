@@ -100,6 +100,11 @@ struct App {
     logins: Mutex<HashMap<String, (String, Instant)>>,
 }
 
+/// Drop sessions that have ended, so they never pile up in memory.
+fn purge(m: &mut HashMap<String, Sess>) {
+    m.retain(|_, x| x.until > Instant::now());
+}
+
 /// Percent-encode everything except unreserved characters.
 pub fn enc(s: &str) -> String {
     s.bytes().fold(String::new(), |mut o, b| {
@@ -296,7 +301,7 @@ impl App {
         };
         {
             let mut m = self.sessions.lock().unwrap();
-            m.retain(|_, x| x.until > Instant::now()); // ended sessions never pile up
+            purge(&mut m);
             m.insert(id.clone(), s);
         }
         Reply::go("/batches")
@@ -799,6 +804,26 @@ pub fn run(cfg: Config) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn purge_drops_ended_sessions_and_keeps_live_ones() {
+        let sess = |secs: u64, ended: bool| Sess {
+            token: "t".into(),
+            name: "n".into(),
+            roles: String::new(),
+            csrf: "c".into(),
+            until: if ended {
+                Instant::now() - Duration::from_secs(secs)
+            } else {
+                Instant::now() + Duration::from_secs(secs)
+            },
+        };
+        let mut m = HashMap::new();
+        m.insert("old".to_string(), sess(5, true));
+        m.insert("live".to_string(), sess(60, false));
+        purge(&mut m);
+        assert_eq!(m.keys().collect::<Vec<_>>(), ["live"]);
+    }
 
     #[test]
     fn enc_and_dec_round_trip_any_text_and_never_panic_on_bad_escapes() {

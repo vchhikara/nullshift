@@ -129,6 +129,10 @@ impl Drop for Ui {
 }
 
 fn ui(secure: bool, max_conn: usize) -> Ui {
+    ui_with(secure, max_conn, 900)
+}
+
+fn ui_with(secure: bool, max_conn: usize, max_session_secs: u64) -> Ui {
     let stub = stub();
     let port = free_port();
     let cfg = Config {
@@ -137,7 +141,7 @@ fn ui(secure: bool, max_conn: usize) -> Ui {
         api: format!("http://127.0.0.1:{}", stub.port),
         realm: format!("http://127.0.0.1:{}/realms/nullshift", stub.port),
         rules: None,
-        max_session_secs: 900,
+        max_session_secs,
         secure,
         max_conn,
     };
@@ -669,4 +673,17 @@ fn an_unreachable_review_service_shows_a_plain_message_and_no_secret() {
     assert!(r.body.contains("not reachable") && r.body.contains("Nothing changed"));
     assert!(!r.body.contains(&u.stub.token), "the token is never printed");
     let _ = s;
+}
+
+#[test]
+fn a_session_never_outlives_the_cap_even_when_the_token_lives_longer() {
+    // The stub identity provider says the token lives 300 seconds. The cap is 2 seconds.
+    let u = ui_with(false, 64, 2);
+    let c = sign_in(&u);
+    assert_eq!(get(&u, "/batches", &c).status, 200);
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    let r = get(&u, "/batches", &c);
+    assert_eq!(r.status, 401, "an ended session is refused");
+    assert!(r.body.contains("Your session ended"), "the page says so");
+    assert!(r.h("set-cookie").contains("Max-Age=0"), "the cookie is cleared");
 }

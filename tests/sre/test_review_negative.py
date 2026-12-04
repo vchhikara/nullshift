@@ -307,3 +307,16 @@ def test_an_https_site_sends_hsts_and_an_http_site_does_not(ui: UI) -> None:
         app = create_app(idp.verifier(), lambda: connect("ns_release", ui.db), b"p", Sessions(b"k" * 16, idp.verifier(), cfg))
         r = TestClient(app).get("/healthz")
         assert ("strict-transport-security" in r.headers) is want
+
+
+def test_the_python_screen_shows_plain_words_and_no_raw_names(ui: UI) -> None:
+    b, _digest, _v = ui.batch()
+    h = ui.h("rita", "reviewer")
+    detail = ui.client.get(f"/batches/{b}", headers=h).text
+    lst = ui.client.get("/batches", headers=h).text
+    for raw in ("manager_id", ">update<", "n_changes", "n_dept", "blocking_violations", "Blocking violations",
+                "State held", ">Rows<"):
+        assert raw not in detail + lst, raw
+    for plain in ("Manager", "Change existing access", "Blocking problems", "Employee records",
+                  "State: Waiting for a decision"):
+        assert plain in detail + lst, plain

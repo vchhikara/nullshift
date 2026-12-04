@@ -95,13 +95,13 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | GOV-04 | M1 | tests/gov/| partial: tests/safety/test_push_delivery.py (lease, stale token, one holder per domain, bounded retry with jitter, backpressure, tenant rotation). Not done: dead-letter queue, soak under process kill, two simultaneous conflicting domains at scale |
 | GOV-05 | M1 | tests/gov/| partial: tests/gov/test_kernel.py, tests/safety (reject then dependent, dependent waits while uncertain). Not done: rebase of a dependent delta |
 | GOV-06 | M1 | tests/gov/ | not started |
-| GOV-07 | M1 | tests/sec/test_authz_release.py | partial: separate reviewer and approver, self-approval, stale recommendation, wrong scope and wrong tenant denied (real PostgreSQL). Quorum policy and emergency revocation not built |
+| GOV-07 | M1 | tests/sec/test_authz_release.py | partial: tests/sec/test_authz_release.py. Covers separate reviewer and approver, self-approval, stale recommendation, wrong scope and wrong tenant denied (real PostgreSQL). Quorum policy and emergency revocation not built |
 | GOV-08 | M1 | tests/gov/| partial: tests/safety/test_push_delivery.py (lost ack, 202, partial, duplicate, non-idempotent, authenticated receipt and readback). Not done: compensation and capability declarations |
 | GOV-09 | M1 | tests/gov/| partial: services/mock_iga (own process, own SQLite ledger, oracle credential), tests/safety. Stock connector test BLOCKED (B5) |
 | ING-01 | M1 | tests/ing/ | partial: tests/ing/test_mock_hr.py, test_seal.py (missing, duplicate, inconsistent, reorder, malformed null/tombstone, wrong generation). Unlisted: source authentication of sequence beyond pinned generation |
 | ING-02 | M1 | tests/ing/ | partial: tests/ing/test_seal.py, test_mock_hr.py (idempotent retry, conflicting part, tamper, oversize). Decompression bomb: compressed parts are refused, no bomb test |
 | ING-03 | M1 | tests/ing/ | partial: tests/ing/test_diff_integrity.py, test_seal.py (absent/null/delete/inactive). Not done: mapping and schema evolution, ID reuse and merge/split |
-| ING-04 | M1 | tests/ing/ | partial: manifest records as_of and ingest time, base and predecessor checks tested. Not done: late-correction replay test |
+| ING-04 | M1 | tests/ing/ | partial: tests/ing/test_seal.py. Manifest records as_of and ingest time, base and predecessor checks tested. Not done: late-correction replay test |
 | ING-05 | M1 | tests/ing/ | partial: tests/ing/test_diff_integrity.py, test_seal.py (graph, enum, held and unapprovable) |
 | ING-06 | M1 | tests/ing/ | tests/ing/test_mock_hr.py (real HTTP, separate process) |
 | ML-01 | M3 | tests/ml/ | partial: tests/ml/test_detect.py, test_impact.py, docs/evidence/detect/README.md |
@@ -125,14 +125,14 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | QA-02 | M1 | tests/qa/ | partial: scripts/mutation_check.py (38 of 38 detected on 2026-12-03) |
 | QA-03 | M5 | tests/qa/ | partial: ruff, mypy and pytest run on each change, uv.lock checked in M1d, pip-audit and SBOM in docs/evidence/supply/. Not done: clean-state repeat and a single CI-equivalent script for the repo |
 | QA-04 | M1 | tests/qa/ | not started |
-| SEC-01 | M5 | docs/threat-model/threat-model.md | draft v1 written. Named independent review open |
+| SEC-01 | M5 | docs/threat-model/threat-model.md | draft v1 written in docs/threat-model/threat-model.md. Named independent review open |
 | SEC-02 | M1 | tests/sec/| partial: tests/sto/test_isolation.py, tests/gov/test_delivery_schema.py (roles, function rights), tests/safety (gateway and cross-tenant). Real login: tests/sec/test_keycloak.py (Keycloak 26.8.2, 3 tests), tests/sec/test_tokens.py |
 | SEC-03 | M5 | tests/sec/ | partial: detect-secrets over tracked files (4 files flagged, all false positives: config paths, SHA-256 fingerprints, fake token strings in tests/sre/test_obs.py), tests/sre/test_obs.py (log redaction by key and by secret pattern, exception logs the type only; free-text `msg` is scrubbed for secrets only, so callers must keep row values out of it), listeners bind 127.0.0.1 (scripts/pg/pg.sh, mock services). Not done: retention and erasure policy, TLS, cross-role artifact permission test |
 | SEC-04 | M1 | tests/sec/ | not started |
-| SEC-05 | M5 | docs/evidence/supply/ | partial: lock check, pip-audit (no known flaws), SBOM, licenses. No container scan (no containers). Rerun before release |
+| SEC-05 | M5 | docs/evidence/supply/ | partial: docs/evidence/supply/. Lock check, pip-audit (no known flaws), SBOM, licenses. No container scan (no containers). Rerun before release |
 | SEC-06 | M1 | tests/sec/ | partial: tests/sto/test_isolation.py (append-only) |
 | SIM-01 | M2 | tests/sim/ | partial: tests/sim/test_twin.py (graph invariants each day, headcount change, calendar, persistence, determinism). Not done: dynamic role/entitlement targets, 10k and 100k tiers run |
-| SIM-02 | M2 | tests/sim/ | partial: 8 families, 5 legit kinds, matched pairs by shared function, truth apart, mock HR integrity faults (test_twin.py, test_twin_e2e.py). Not done: concurrency/partial target delivery family, no legitimate twin for mass status, graph corruption and acquisition |
+| SIM-02 | M2 | tests/sim/ | partial: tests/sim/test_twin.py. 8 families, 5 legit kinds, matched pairs by shared function, truth apart, mock HR integrity faults (test_twin.py, test_twin_e2e.py). Not done: concurrency/partial target delivery family, no legitimate twin for mass status, graph corruption and acquisition |
 | SIM-03 | M2 | tests/sim/ | partial: splits, dev seeds 1001-1005, 7 hidden configs plus a second draw of 14 (2026-12-03, fingerprints appended to the same file; variants A and B are parameter variants, 10k held out) fingerprinted in docs/evidence/freeze/, guard refuses unfrozen seeds, generator hash test. Same author draws and evaluates: no blinding |
 | SIM-04 | M3 | tests/sim/ | partial: docs/evidence/detect/ (test split run after detector freeze, 3 hidden groups once, then the 14-config second draw run once more: 754 normal days, 1039 fault days; complete policy at 1 %: 4 of 754 false holds, 696 of 1039 fault days held; day-level 95 % recall NOT met) |
 | SIM-05 | M3 | tests/sim/ | partial: Clopper-Pearson and blocked bootstrap in scripts/eval_detect.py. Sample targets met by the second draw: 754 normal days (target 500), 100 correlated_org episodes (target 25). Integrity recall measured on mock faults: 112 of 112 stopped (CP lower 96.8 %), tests/sim/test_integrity_measured.py, limited to the 5 mock fault kinds. Older episode counts were undercounted by an evaluator key bug (see detect README). Same author drew and evaluated |

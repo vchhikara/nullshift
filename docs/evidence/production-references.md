@@ -18,7 +18,7 @@ Rule: `CONTRIBUTING.md`, section "Architecture-study workflow".
 
 ## Inferred (not tested here)
 
-- A production Keycloak for NullShift needs: an https hostname, a PostgreSQL database for Keycloak (its own database, not the NullShift database), and a TLS certificate. Our `deploy/oidc/setup_realm.py` uses the Admin API only, so it can run against such an instance after the production switches in the runbook.
+- A production Keycloak for NullShift needs: an https hostname, a PostgreSQL database for Keycloak (its own database, separate from the NullShift database), and a TLS certificate. Our `deploy/oidc/setup_realm.py` uses the Admin API only, so it can run against such an instance after the production switches in the runbook.
 - This computer has no TLS certificate authority and no second database service for Keycloak. A production-mode start with a self-signed certificate and a Keycloak database in the existing private PostgreSQL cluster is the closest local drill. Its result is in `docs/evidence/production-readiness.md`.
 
 ## Limits

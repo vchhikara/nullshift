@@ -12,7 +12,7 @@ SIGTERM and SIGINT stop the loop after the cycle in progress. The loop never rel
 itself: it only moves batches that a person already approved.
 
 Settings (environment): NS_SECRETS, NS_PG_HOST, NS_PG_PORT, NS_REVIEW_DB (database name),
-NS_IGA_URL, NS_IGA_TARGET (name used in operation ids, default `iga-1`), NS_ARTIFACTS,
+NS_IGA_URL, NS_IGA_TIMEOUT (seconds per HTTP phase, default 10), NS_IGA_TARGET (name used in operation ids, default `iga-1`), NS_ARTIFACTS,
 NS_WORKER_TENANTS (comma separated tenant ids), NS_WORKER_INTERVAL (seconds, default 5),
 NS_WORKER_BUDGET (publish items per cycle, default 10), NS_RUN_DIR (health files).
 Secret files in NS_SECRETS: ns_publisher or ns_reconciler (database), iga_push_token or
@@ -132,14 +132,15 @@ def build(mode: str, env: dict[str, str] | os._Environ[str]) -> tuple[Callable[[
     try:
         interval = float(env.get("NS_WORKER_INTERVAL", "5"))
         budget = int(env.get("NS_WORKER_BUDGET", "10"))
+        iga_timeout = float(env.get("NS_IGA_TIMEOUT", "10"))
     except ValueError as e:
-        raise WorkerError("NS_WORKER_INTERVAL and NS_WORKER_BUDGET must be numbers") from e
-    if not 0.2 <= interval <= 3600 or not 1 <= budget <= 10_000:
-        raise WorkerError("NS_WORKER_INTERVAL must be 0.2 to 3600 and NS_WORKER_BUDGET 1 to 10000")
+        raise WorkerError("NS_WORKER_INTERVAL, NS_WORKER_BUDGET and NS_IGA_TIMEOUT must be numbers") from e
+    if not 0.2 <= interval <= 3600 or not 1 <= budget <= 10_000 or not 1 <= iga_timeout <= 300:
+        raise WorkerError("NS_WORKER_INTERVAL must be 0.2 to 3600, NS_WORKER_BUDGET 1 to 10000 and NS_IGA_TIMEOUT 1 to 300")
     iga_url = env.get("NS_IGA_URL", "")
     if not iga_url.startswith(("http://", "https://")):
         raise WorkerError("NS_IGA_URL must be an http or https URL")
-    target = IgaClient(iga_url, s.secret(token_file), bytes.fromhex(s.secret("iga_mac_key")))
+    target = IgaClient(iga_url, s.secret(token_file), bytes.fromhex(s.secret("iga_mac_key")), iga_timeout)
     holder = f"{mode}@{socket.gethostname()}:{os.getpid()}"
 
     def connect() -> psycopg.Connection[Any]:

@@ -228,55 +228,72 @@ MUTATIONS = [
 ]
 
 
-def pytest(extra: list[str], env: dict[str, str]) -> int:
+def pytest(extra: list[str], env: dict[str, str]) -> tuple[int, str]:
+    """Run the suite until the first failure. Return the exit code and the first failing test."""
     paths = os.environ.get("NS_MUT_PATHS", "tests").split()  # narrow the suite for a quick run
-    cmd = [sys.executable, "-m", "pytest", *paths, "-q", "-x", "-p", "no:cacheprovider", *extra]
-    return subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, check=False).returncode
+    cmd = [sys.executable, "-m", "pytest", *paths, "-q", "-x", "-rf", "-p", "no:cacheprovider", *extra]
+    r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, check=False)
+    failed = next((ln[7:].split(" - ")[0] for ln in r.stdout.splitlines() if ln.startswith("FAILED ")), "")
+    return r.returncode, failed
+
+
+def run_one(m: tuple[object, ...], env: dict[str, str]) -> tuple[str, str, str]:
+    name, kind, a, b, *rest = m
+    run_env = dict(env)
+    extra: list[str] = []
+    tmp = None
+    if kind == "src":
+        tmp = Path(tempfile.mkdtemp())
+        shutil.copytree(ROOT / "src" / "nullshift", tmp / "nullshift")
+        f = tmp / (str(rest[0]) if rest else REL)
+        text = f.read_text()
+        for x, y in zip(*(a, b) if isinstance(a, tuple) else ((a,), (b,)), strict=True):  # type: ignore[call-overload]
+            assert x in text, x
+            text = text.replace(x, y, 1)
+        f.write_text(text)
+        extra = ["-o", f"pythonpath={tmp}"]
+    else:
+        run_env["NS_MUTATION_SQL"] = str(a)
+    try:
+        code, failed = pytest(extra, run_env)
+    finally:
+        if tmp:
+            shutil.rmtree(tmp)
+        if kind == "sql" and b:
+            import psycopg
+            pw = (ROOT / "var/secrets/nsadmin").read_text().strip()
+            psycopg.connect(f"host=127.0.0.1 port=54329 dbname=postgres user=nsadmin password={pw}",
+                            autocommit=True).execute(str(b))  # type: ignore[call-overload]
+    return str(name), "detected" if code != 0 else "SURVIVED", failed
 
 
 def main() -> int:
+    """Run every mutation. NS_MUT_JOBS (default 4) mutations run at the same time. A mutation that changes
+    a cluster-wide setting (it has an undo statement) runs alone at the end. Stop Keycloak first
+    (`scripts/dev.sh stop`): tests that rebuild the realm skip then, and parallel runs do not collide."""
+    from concurrent.futures import ThreadPoolExecutor
     env = {**os.environ}
-    if pytest([], env) != 0:
+    if pytest([], env)[0] != 0:
         print("baseline suite fails, fix it first")
         return 2
-    print("baseline: pass")
-    survived: list[str] = []
-    ran = 0
+    print("baseline: pass", flush=True)
     only = sys.argv[1] if len(sys.argv) > 1 else ""
-    for name, kind, a, b, *rest in MUTATIONS:
-        if only not in name:
-            continue
-        ran += 1
-        run_env = dict(env)
-        extra: list[str] = []
-        tmp = None
-        if kind == "src":
-            tmp = Path(tempfile.mkdtemp())
-            shutil.copytree(ROOT / "src" / "nullshift", tmp / "nullshift")
-            f = tmp / (rest[0] if rest else REL)
-            text = f.read_text()
-            for x, y in zip(*(a, b) if isinstance(a, tuple) else ((a,), (b,)), strict=True):
-                assert x in text, x
-                text = text.replace(x, y, 1)
-            f.write_text(text)
-            extra = ["-o", f"pythonpath={tmp}"]
-        else:
-            run_env["NS_MUTATION_SQL"] = a
-        try:
-            code = pytest(extra, run_env)
-        finally:
-            if tmp:
-                shutil.rmtree(tmp)
-            if kind == "sql" and b:
-                import psycopg
-                pw = (ROOT / "var/secrets/nsadmin").read_text().strip()
-                psycopg.connect(f"host=127.0.0.1 port=54329 dbname=postgres user=nsadmin password={pw}",
-                                autocommit=True).execute(b)  # type: ignore[call-overload]
-        verdict = "detected" if code != 0 else "SURVIVED"
-        print(f"{verdict:9} {name}")
-        if code == 0:
-            survived.append(name)
-    print(f"{ran - len(survived)}/{ran} mutations detected")
+    todo = [m for m in MUTATIONS if only in str(m[0])]
+    shared = [m for m in todo if m[1] == "sql" and m[3]]
+    plain = [m for m in todo if m not in shared]
+    results: list[tuple[str, str, str]] = []
+
+    def show(r: tuple[str, str, str]) -> None:
+        results.append(r)
+        print(f"{r[1]:9} {r[0]}" + (f"   [first failure: {r[2]}]" if r[2] else ""), flush=True)
+
+    with ThreadPoolExecutor(max_workers=int(os.environ.get("NS_MUT_JOBS", "4"))) as pool:
+        for r in pool.map(lambda m: run_one(m, env), plain):
+            show(r)
+    for m in shared:
+        show(run_one(m, env))
+    survived = [r[0] for r in results if r[1] == "SURVIVED"]
+    print(f"{len(results) - len(survived)}/{len(results)} mutations detected", flush=True)
     return 1 if survived else 0
 
 

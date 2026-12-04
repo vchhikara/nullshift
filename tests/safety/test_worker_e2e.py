@@ -116,6 +116,8 @@ def test_a_restarted_publisher_does_not_send_again(rig: Rig, tmp_path: Path) -> 
     ("bad interval", {"NS_WORKER_INTERVAL": "0"}, "NS_WORKER_INTERVAL"),
     ("no IGA url", {"NS_IGA_URL": ""}, "NS_IGA_URL"),
     ("bad port", {"NS_PG_PORT": "abc"}, "NS_PG_PORT"),
+    ("IGA timeout too long", {"NS_IGA_TIMEOUT": "9999"}, "NS_IGA_TIMEOUT"),
+    ("IGA timeout not a number", {"NS_IGA_TIMEOUT": "soon"}, "NS_IGA_TIMEOUT"),
 ])
 def test_bad_settings_stop_the_worker_at_start_with_a_plain_message(rig: Rig, tmp_path: Path, name: str,
                                                                     over: dict[str, str], words: str) -> None:
@@ -168,3 +170,33 @@ def test_a_worker_with_the_database_down_keeps_running_and_reports_unhealthy(rig
     _out, err = p.communicate(timeout=15)
     assert p.returncode == 0 and "OperationalError" in err
     assert rig.iga.ledger()["apply_log"] == []
+
+
+def test_drill_iga_down_sends_nothing_keeps_running_and_delivers_once_after_it_returns(rig: Rig, tmp_path: Path) -> None:
+    """The IGA address answers nothing (a stopped service). The batch stays approved and unsent. The
+    workers stay alive. When the IGA is back, one start delivers it once."""
+    sec = secrets_dir(rig, tmp_path)
+    dead = env(rig, tmp_path, sec, NS_IGA_URL="http://127.0.0.1:1")
+    b, d, v = rig.held()
+    rig.approve(b, d, v)
+    pub, rec = start("publish", dead), start("reconcile", dead)
+    try:
+        hp = tmp_path / "run" / "worker-publish.json"
+        assert until(lambda: hp.exists() and json.loads(hp.read_text())["cycles"] >= 3)
+        assert pub.poll() is None and rec.poll() is None, "a worker stopped because the IGA is down"
+        assert rig.iga.ledger()["apply_log"] == [], "something reached the real IGA through a dead address"
+        assert rig.pointers() == (1, 0) and rig.state(b) in ("approved", "publishing")
+    finally:
+        for p in (pub, rec):
+            p.send_signal(signal.SIGTERM)
+            p.communicate(timeout=15)
+    good = env(rig, tmp_path, sec)
+    pub, rec = start("publish", good), start("reconcile", good)
+    try:
+        assert until(lambda: rig.pointers() == (1, 1)), "the batch was not delivered after the IGA returned"
+    finally:
+        for p in (pub, rec):
+            p.send_signal(signal.SIGTERM)
+            p.communicate(timeout=15)
+    assert len(rig.iga.ledger()["apply_log"]) == 1
+    clean(rig)

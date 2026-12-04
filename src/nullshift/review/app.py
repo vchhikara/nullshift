@@ -37,6 +37,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from nullshift.auth import release as authz
 from nullshift.auth.tokens import Principal, TokenVerifier, Unauthenticated
 from nullshift.control.release import Refused, tenant_tx
+from nullshift.review import labels
 from nullshift.review.session import LOGIN_COOKIE, SESSION_COOKIE, Session, Sessions
 
 PAGE = 25
@@ -279,8 +280,8 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
             f'<td>{r["version"]}</td><td>{escape(str(r["created_at"])[:19])}</td>'
             f'<td>{r["row_count"]}</td><td>{r["blocking_violations"]}</td></tr>' for r in rows)
         return page("Held batches", f'<table><caption>Batches waiting for a decision</caption><thead><tr>'
-                    f'<th scope="col">Batch</th><th scope="col">Version</th><th scope="col">Sealed</th>'
-                    f'<th scope="col">Rows</th><th scope="col">Blocking violations</th></tr></thead>'
+                    f'<th scope="col">Batch reference</th><th scope="col">Version</th><th scope="col">Sealed at</th>'
+                    f'<th scope="col">Employee records</th><th scope="col">Blocking problems</th></tr></thead>'
                     f"<tbody>{body}</tbody></table>" + nav("/batches", n, total), sess=sess)
 
     def table(caption: str, head: list[str], rows: list[list[str]]) -> str:
@@ -294,7 +295,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
         p, sess = who(request)
         n = min(max(1, page_no), MAX_PAGE)
         b, a, hist = load(p, batch_id)
-        s = [(f"<section aria-labelledby='s1'><h2 id='s1'>Summary</h2><p>State {escape(b['state'])}, "
+        s = [(f"<section aria-labelledby='s1'><h2 id='s1'>Summary</h2><p>State: {escape(labels.state(b['state']))}, "
               f"version {b['version']}, digest <code>{b['candidate_digest']}</code>."
               f"{' <a href=#s8>Go to the decision</a>.' if a else ''}</p></section>")]
         if a is None:
@@ -304,7 +305,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
             s.append(_forms(b, a["id"], p, sess.csrf if sess else None))
         s.append("<section aria-labelledby='s9'><h2 id='s9'>History</h2>" + table(
             "Decisions and audit entries", ["When", "Who", "Event"],
-            [[escape(str(h["at"])[:19]), escape(h["actor"]), escape(h["event"])] for h in hist]) + "</section>")
+            [[escape(str(h["at"])[:19]), escape(h["actor"]), escape(labels.event(h["event"]))] for h in hist]) + "</section>")
         return page(f"Batch {str(batch_id)[:8]}", "".join(s), sess=sess)
 
     @app.post("/batches/{batch_id}/{action}", response_class=HTMLResponse)
@@ -429,12 +430,12 @@ def _forms(b: dict[str, Any], assessment: int, p: Principal, csrf: str | None = 
 def _evidence(ev: dict[str, Any], p: Principal, n: int, ps: Callable[[Principal, str], str],
               table: Callable[..., str], nav: Callable[..., str], batch_id: UUID) -> str:
     f, exp = ev["features"], ev["expected"]
-    rows = [[escape(k), f"{f.get(k, 0):g}", f"{v['median']:g}", f"{v['p95']:g}"] for k, v in exp.items()]
+    rows = [[escape(labels.measure(k)), f"{f.get(k, 0):g}", f"{v['median']:g}", f"{v['p95']:g}"] for k, v in exp.items()]
     u = ev["uncertainty"]
     out = ["<section aria-labelledby='s2'><h2 id='s2'>Observed and expected</h2>",
-           table("Change counts today against history", ["Measure", "Observed", "Median", "95th percentile"],
+           table("Change counts today against history", ["What was counted", "Today", "Median", "95th percentile"],
                  rows), "</section>"]
-    why = "".join(f"<li>{escape(r['feature'])}: observed {r['observed']:g}, history 95th percentile "
+    why = "".join(f"<li>{escape(labels.measure(r['feature']))}: observed {r['observed']:g}, history 95th percentile "
                   f"{r['history_p95']:g}</li>" for r in ev["reasons"]) or "<li>No single measure stands out.</li>"
     out.append(f"<section aria-labelledby='s3'><h2 id='s3'>Why it was held</h2><ul>{why}</ul>"
                f"<p>Score {ev['score']:.3f}, hold threshold {ev['threshold']:.3f} at budget {ev['budget']}. "
@@ -445,11 +446,11 @@ def _evidence(ev: dict[str, Any], p: Principal, n: int, ps: Callable[[Principal,
     imp = ev["impact"]
     effects = imp.get("effects", [])
     lo = (n - 1) * PAGE
-    erows = [[escape(ps(p, i)), escape(a)] for i, a in effects[lo:lo + PAGE]]
+    erows = [[escape(ps(p, i)), escape(labels.action(a))] for i, a in effects[lo:lo + PAGE]]
     out.append("<section aria-labelledby='s5'><h2 id='s5'>Predicted effect on access</h2>"
                f"<p>{len(effects)} effects, {len(imp.get('privileged_grants', []))} privileged grants, "
                f"{len(imp.get('role_changes', []))} role changes.</p>"
-               + table("Effects (page of the full list)", ["Identity", "Action"], erows)
+               + table("Effects (page of the full list)", ["Person", "What would happen"], erows)
                + nav(f"/batches/{batch_id}", n, len(effects)) + "</section>")
     plans = ev["authorization"]["plans"]
     prow = [[escape(str(q.get("plan_id", "plan"))), escape(str(q.get("size", "")))] for q in plans]
@@ -457,8 +458,8 @@ def _evidence(ev: dict[str, Any], p: Principal, n: int, ps: Callable[[Principal,
                + (table("Plans on record", ["Plan", "Size"], prow) if prow
                   else "<p>No authorization evidence on record.</p>") + "</section>")
     ch = ev["changes"]
-    crow = [[escape(ps(p, c["id"])), escape(", ".join(c["fields"]))] for c in ch[lo:lo + PAGE]]
+    crow = [[escape(ps(p, c["id"])), escape(", ".join(labels.field(x) for x in c["fields"]))] for c in ch[lo:lo + PAGE]]
     out.append("<section aria-labelledby='s7'><h2 id='s7'>Changed identities</h2>"
-               + table("Drill-down (page of the full list)", ["Identity", "Fields changed"], crow)
+               + table("Drill-down (page of the full list)", ["Person", "What changed"], crow)
                + nav(f"/batches/{batch_id}", n, len(ch)) + "</section>")
     return "".join(out)

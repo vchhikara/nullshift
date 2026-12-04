@@ -134,7 +134,8 @@ def test_two_person_decision_through_the_screen(ui: UI) -> None:
     assert ui.client.post(f"/batches/{b}/approve", content=body, headers=alan).status_code == 200
     assert ui.world.row("SELECT reviewer, batch_version FROM decision WHERE batch_id=%s", b) == ("alan", 0)
     assert "no longer held" in ui.client.get(f"/batches/{b}", headers=alan).text
-    assert "decision_approve" in ui.client.get(f"/batches/{b}", headers=alan).text
+    page = ui.client.get(f"/batches/{b}", headers=alan).text
+    assert "<td>Approved</td>" in page and "decision_approve" not in page, "history shows plain words"
     assert ui.client.post(f"/batches/{b}/approve", content=body, headers=alan).status_code == 409
 
 

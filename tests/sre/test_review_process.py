@@ -106,3 +106,10 @@ def test_bad_settings_stop_the_start_with_a_clear_message(env: dict[str, str], w
     out, err = p.communicate(timeout=30)
     assert p.returncode not in (0, None), (out, err)
     assert "refuse to start" in err and words in err and "Traceback" not in err
+
+
+def test_a_missing_sign_in_provider_stops_the_start_with_a_plain_message() -> None:
+    p = start({"NS_REVIEW_PORT": str(free_port()), "NS_KC_URL": "http://127.0.0.1:1"})
+    out, err = p.communicate(timeout=30)
+    assert p.returncode not in (0, None)
+    assert "refuse to start" in err and "sign-in provider" in err and "Traceback" not in err, (out, err)

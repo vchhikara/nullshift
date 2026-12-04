@@ -62,6 +62,8 @@ if __name__ == "__main__":
         application, st = build()
     except config.ConfigError as e:
         sys.exit(f"refuse to start: {e}")
+    except httpx.HTTPError as e:  # the sign-in provider is not reachable: no safe way to check tokens
+        sys.exit(f"refuse to start: cannot read the signing keys from the sign-in provider ({type(e).__name__})")
     log = logging.getLogger("nullshift.review")
     log.info("starting", extra={"fields": st.describe()})
     # Our own middleware writes one JSON line per request, so uvicorn's access log stays off.
