@@ -4,18 +4,18 @@ Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. Stock IGA test (
 
 ## 1M benchmark (2026-12-04, PLAN.md {#as-1m})
 
-State: done. The 1M full-snapshot tier finished `ok` under EXTENDED limits (8 GiB RSS, 1 GiB MemAvailable, no time limit, 30-minute stall check). It is not the section 9 condition. Details: `docs/evidence/perf/README.md`.
+State: done. The 1M full-snapshot tier finished `ok` under EXTENDED limits (8 GiB RSS, 1 GiB MemAvailable, no time limit, 30-minute stall check). Section 9 sets 10 GiB and 60 minutes, and the owner replaced those limits for this run, so the result is labeled an extended-limit run. Details: `docs/evidence/perf/README.md`.
 
 | Command | Result |
 |---|---|
 | `uv run python benchmarks/run_tier.py 1000000 --run-id m1m-20261204` | ok, 2,015 s, peak RSS sum 3.6 GiB, ledger equals diff (1,000,000 and 10,000 effects, one apply each) |
 | `uv run python benchmarks/run_tier.py 100000` (new script) | ok, 202 s, peak 655 MiB |
 | 1k and 10k, 3 runs each | all ok, medians in the README |
-| `uv run pytest tests/perf` | pause 2x33 s at 10k, kill -9 at six points, crash before send (blocked, never resent), changed data refused, guard stop and resume, stall unit test |
+| `uv run pytest tests/perf` | 12 passed in 182 s (final code, idle host): pause 2x33 s at 10k, kill -9 at six points, crash before send (blocked, never resent), changed data refused, guard stop and resume, stall unit test |
 
 Built: pause file, checkpoints, resume, guards, `--pause/--resume/--status/--clean`, `runbooks/run-a-long-benchmark.md`. One bug found and fixed (stall signal watched the wrong folder).
 
-Not done: sparse deltas at 10k and 100k, three concurrent tenants (the script has no mode for them). Pause and resume did not run inside the 1M run. Real HR data, a real IGA and other hardware are not covered.
+Sparse deltas ran at 10k and 100k (`--delta`, ledger equals the diff). Not done: three concurrent tenants (the script has no multi-tenant mode). Pause and resume did not run inside the 1M run. Real HR data, a real IGA and other hardware are not covered.
 
 Next: Continue in a new work period. Candidates: a delta and multi-tenant mode for the script, a real-target test.
 

@@ -1,6 +1,6 @@
 """PERF-01: time one workload tier through the real pipeline (see PLAN.md decision "M5 design").
 
-    uv run python benchmarks/run_tier.py <rows> [--run-id ID] [--out FILE] [--no-b] [--drill]
+    uv run python benchmarks/run_tier.py <rows> [--run-id ID] [--out FILE] [--no-b] [--delta] [--drill]
     uv run python benchmarks/run_tier.py --pause | --resume ID | --status ID | --clean ID
 
 Real PostgreSQL, real artifact store, the separate mock HR and mock IGA processes. Cycle A loads N
@@ -523,7 +523,7 @@ def ledger_counts(work: Path, gen: int) -> dict[str, int]:
                 "apply_log_all": c.execute("SELECT count(*) FROM apply_log").fetchone()[0]}
 
 
-def cycle(run: Run, tag: str, idx: int, env: dict[str, Any], procs: Procs) -> None:
+def cycle(run: Run, tag: str, idx: int, env: dict[str, Any], procs: Procs, delta: bool = False) -> None:
     res = run.res
     k = lambda s: f"{tag}_{s}"
     tenant, db, store = env["tenant"], env["db"], env["store"]
@@ -549,7 +549,8 @@ def cycle(run: Run, tag: str, idx: int, env: dict[str, Any], procs: Procs) -> No
         run.rows_done = 0
         client = BenchHr(hr["url"], hr["token"], "hr-1", "employees", Limits(timeout_s=60.0))
         client.run = run
-        held_fetch = [timed(run, k("hr_fetch"), lambda: client.fetch("snapshot"))]  # list: freed after seal
+        held_fetch = [timed(run, k("hr_fetch"), lambda: client.fetch("delta", from_generation=idx) if delta
+                            else client.fetch("snapshot"))]  # list: freed after seal
         res[k("parts")] = len(held_fetch[0].parts)
         run.pause_point(f"between {k('hr_fetch')} and {k('seal')}")
         with psycopg.connect(dsn("ns_ingestion", db)) as c:
@@ -723,7 +724,7 @@ def run_it(a: argparse.Namespace, run_id: str, n: int, st: dict[str, Any] | None
             raise Refuse(f"run {run_id} has {st['res']['rows']} rows, not {n}")
     else:
         no_b = bool(a.no_b)
-        run.meta.update(out=str(out), no_b=no_b, db="ns_b_" + run_id.replace("-", "_"), drill=bool(a.drill),
+        run.meta.update(out=str(out), no_b=no_b, delta=bool(a.delta), db="ns_b_" + run_id.replace("-", "_"), drill=bool(a.drill),
                         secrets={"hr_token": secrets.token_hex(16), "hr_control": secrets.token_hex(16),
                                  **{k: secrets.token_hex(16) for k in ("push", "readback", "oracle", "control")},
                                  "key": secrets.token_hex(32)})
@@ -770,7 +771,7 @@ def run_it(a: argparse.Namespace, run_id: str, n: int, st: dict[str, Any] | None
                "source": uuid.UUID(run.meta["source"]), "store": FileArtifactStore(work / "art"), "work": work}
         cycle(run, "A", 0, env, procs)
         if not no_b:
-            cycle(run, "B", 1, env, procs)
+            cycle(run, "B", 1, env, procs, bool(run.meta.get("delta")))
         if run.meta.get("drill"):
             run.res["drill"] = drill(db, work, env["tenant"])
         run.res["artifact_bytes"] = dir_bytes(work / "art")
@@ -805,6 +806,7 @@ def main() -> int:
     ap.add_argument("--run-id")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--no-b", action="store_true")
+    ap.add_argument("--delta", action="store_true", help="cycle B fetches a sparse delta (only the changed rows)")
     ap.add_argument("--drill", action="store_true", help="time backup and restore of this run (SRE-03)")
     ap.add_argument("--pause", action="store_true", help="create the pause file")
     ap.add_argument("--resume", metavar="RUN_ID", help="remove the pause file, or continue a stopped run")

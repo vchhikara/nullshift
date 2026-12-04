@@ -47,7 +47,7 @@ Intel Core i5-1335U (12 logical CPUs, 2 threads per core, max 4.6 GHz), 15 GiB R
 
 Label: MEASURED, one run. Run ID `m1m-20261204`, file `tier-1000000.json`, command `uv run python benchmarks/run_tier.py 1000000 --run-id m1m-20261204`, started 16:49:41 and ended about 17:23 the same day, host idle (dev stack stopped, 8.2 GiB available at the start, no other benchmark). Code: commit `8ce0bd8` (pause, resume, checkpoints, guards). Versions: PostgreSQL 18.6, Python 3.14.4, Linux 7.0.0-44.
 
-Limits of this run (owner decision 2026-12-04, PLAN.md): RSS sum at most 8 GiB, MemAvailable at least 1 GiB, stall check 30 minutes, NO wall-clock limit, mock IGA client timeout 6 hours. The section 9 condition of `docs/plan-detail.md` (10 GiB and 60 minutes) was replaced by these limits. This run is therefore an extended-limit run and is never reported as the section 9 condition. Both figures happen to lie inside the old limits (peak 3.6 GiB, 33.6 minutes), but the run did not test them.
+Limits of this run (owner decision 2026-12-04, PLAN.md): RSS sum at most 8 GiB, MemAvailable at least 1 GiB, stall check 30 minutes, NO wall-clock limit, mock IGA client timeout 6 hours. The section 9 condition of `docs/plan-detail.md` (10 GiB and 60 minutes) was replaced by these limits. This run is therefore labeled an extended-limit run and is kept apart from the section 9 condition. Both figures lie inside the old limits (peak 3.6 GiB, 33.6 minutes), but no guard of the old limits was active.
 
 Result: status `ok`, 2,015 s active time (33.6 min), no pause, one session (the resume path did not run at 1M, see below). Cycle A loaded 1,000,000 rows (200 parts). Cycle B was a second full snapshot with 10,000 changed rows (1 percent).
 
@@ -98,9 +98,20 @@ Files: `repeats/tier-<rows>-run<i>.json`. MEASURED, same host and code. Median a
 | B_publish | 0.066 (0.060 to 0.068) | 0.217 (0.216 to 0.822) |
 | Total active time | 5.57 (5.36 to 5.63) | 22.09 (20.12 to 22.52) |
 
+## Sparse deltas (`--delta`, 2026-12-04)
+
+MEASURED, one run each, files `tier-10000-delta.json` and `tier-100000-delta.json`. Cycle B fetches a delta from generation 1 (only the changed rows) instead of a full snapshot.
+
+| Tier | B diff `changed` | B ledger effects | B hr_fetch s | B seal s | B assess s | B publish s | Peak RSS sum MiB | Status |
+|---|---|---|---|---|---|---|---|---|
+| 10k | 100 | 100 | 0.02 | 0.11 | 0.79 | 0.21 | 340 | ok |
+| 100k | 1,000 | 1,000 | 0.11 | 0.90 | 1.76 | 1.77 | 619 | ok |
+
+Both runs reconcile with one apply per generation and a ledger equal to the diff. A delta at 1M did not run.
+
 ## Not run (still open)
 
-Sparse delta snapshots at 10k and 100k, and three concurrent tenants at 10k. The script has no delta or multi-tenant mode, and building one was outside this task. These PERF-01 and PERF-03 items stay open. Not shown by any result here: real HR data, a real IGA, other hardware, soak, saturation.
+Three concurrent tenants (PERF-03). The script has no multi-tenant mode, and building one (several tenants, domains and models, concurrent publishers) is a separate task. A sparse delta at 1M. Not shown by any result here: real HR data, a real IGA, other hardware, soak, saturation.
 
 ## Backup and restore timing (SRE-03, same runs with `--drill`)
 

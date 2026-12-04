@@ -4,7 +4,7 @@ Use this for `benchmarks/run_tier.py` runs that take hours (the 1M tier). Run it
 
 ## Limits of this run
 
-These are EXTENDED limits (owner decision 2026-12-04). They are not the `docs/plan-detail.md` section 9 condition (10 GiB RSS, 60 minutes). Label every result with them.
+These are EXTENDED limits (owner decision 2026-12-04). Section 9 of `docs/plan-detail.md` sets 10 GiB RSS and 60 minutes, and the owner replaced those limits for this run. Label every result as an extended-limit run.
 
 - RSS sum of the benchmark and both mock processes: at most 8 GiB.
 - MemAvailable: at least 1 GiB.
