@@ -1,0 +1,2 @@
+    Updating crates.io index
+    Scanning Cargo.lock for vulnerabilities (112 crate dependencies)
