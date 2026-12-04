@@ -85,16 +85,16 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 
 | ID | Milestone | Planned test location | Status |
 |---|---|---|---|
-| API-01 | M1 | tests/api/ | not started |
-| API-02 | M1 | tests/api/ | not started |
-| API-03 | M1 | tests/api/ | not started |
+| API-01 | M1 | tests/api/ | measured: tests/sre/test_api_contract.py (golden OpenAPI contract in docs/api/openapi.json, every route has an auth rule), tests/sre/test_review_negative.py (60 tests: bad input gives 4xx and never 500). Review API only. No ingest or connector API exists to test |
+| API-02 | M1 | tests/api/ | measured: tests/qa/test_boundaries.py (huge page, deep JSON, huge numbers, NUL byte, non-UTF-8 form, body limit) after six defects of this kind were found and fixed (docs/evidence/production-readiness.md) |
+| API-03 | M1 | tests/api/ | not done: connector capability declarations are not built. Reason: no real connector exists, only the mock HR and mock IGA |
 | API-04 | M1 | tests/api/| partial: tests/safety (bad credential, other credentials cannot import, HMAC receipts, signed cursors, expiry). Not done: rate limits, payload size limits on the gateway and mock |
 | GOV-01 | M1 | tests/gov/| partial: tests/gov/test_kernel.py, test_model_conformance.py, test_delivery_schema.py. TLA+ with delivery, leases, crash, uncertain (10980 states, bound: 3 batches, 2 workers, tokens up to 3): no error, 4 bug variants detected. The conformance test still uses a hand-written model |
 | GOV-02 | M1 | tests/gov/ | partial: tests/gov/test_kernel.py (digest, version) |
 | GOV-03 | M1 | tests/gov/| partial: tests/safety/test_push_delivery.py, test_pull_gateway.py (crash around dispatch, direct bypass, raw publisher access, independent ledger oracle). Not done: real malicious-source test beyond the mock |
 | GOV-04 | M1 | tests/gov/| partial: tests/safety/test_push_delivery.py (lease, stale token, one holder per domain, bounded retry with jitter, backpressure, tenant rotation). Not done: dead-letter queue, soak under process kill, two simultaneous conflicting domains at scale |
 | GOV-05 | M1 | tests/gov/| partial: tests/gov/test_kernel.py, tests/safety (reject then dependent, dependent waits while uncertain). Not done: rebase of a dependent delta |
-| GOV-06 | M1 | tests/gov/ | not started |
+| GOV-06 | M1 | tests/gov/ | not done: there is no rule for a high-impact batch with a low anomaly score, and the assess step passes an empty plan list. Owner decision needed (docs/evidence/production-readiness.md) |
 | GOV-07 | M1 | tests/sec/test_authz_release.py | partial: tests/sec/test_authz_release.py. Covers separate reviewer and approver, self-approval, stale recommendation, wrong scope and wrong tenant denied (real PostgreSQL). Quorum policy and emergency revocation not built |
 | GOV-08 | M1 | tests/gov/| partial: tests/safety/test_push_delivery.py (lost ack, 202, partial, duplicate, non-idempotent, authenticated receipt and readback). Not done: compensation and capability declarations |
 | GOV-09 | M1 | tests/gov/| partial: services/mock_iga (own process, own SQLite ledger, oracle credential), tests/safety. Stock connector test BLOCKED (B5) |
@@ -119,16 +119,16 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | OPSML-04 | M4 | tests/opsml/ | partial: tests/opsml/test_lifecycle.py (tamper, forged artifact, failed and slow training leave the pointer, approve during training). Memory limit fails at import. No CPU or I/O quota |
 | PERF-01 | M5 | tests/perf/ | partial: benchmarks/run_tier.py, docs/evidence/perf/README.md (1k, 10k, 100k full snapshots, two cycles each, stage split, hardware; 1M not completed: a host-memory guard stopped it before the section 9 condition). Not run: sparse deltas, 3 concurrent tenants. One run per tier, no percentiles |
 | PERF-02 | M5 | tests/perf/ | not done: no NullShift bottleneck found at 100k (seal plus assess 3.6 s), so nothing was optimized and no before/after exists. Frozen detector files untouched |
-| PERF-03 | M5 | tests/perf/ | not done: no concurrent ingest/assess/review/delivery run, no stress, no soak. Found: publisher lease TTL 30 s has no renewal (docs/evidence/perf/README.md) |
+| PERF-03 | M5 | tests/perf/ | partial: tests/safety/test_lease_renewal.py (4) and migration 0008 fix the lease that expired during a long delivery, 100k run confirmed after the fix (docs/evidence/perf/tier-100000-after-lease-renewal.json), benchmarks/http_load.py (50 and 300 clients, only 200 and 503 answers, docs/evidence/perf/http-load-2026-12-04.jsonl). Not done: soak run, concurrent ingest with delivery and review |
 | PERF-04 | M5 | tests/perf/ | partial: docs/evidence/perf/README.md states no scaling trigger fired at 100k. No ADR for added infrastructure, none needed on this evidence |
 | QA-01 | M1 | tests/qa/ | partial: tests/ (PostgreSQL, race, model-based so far) |
 | QA-02 | M1 | tests/qa/ | partial: scripts/mutation_check.py (38 of 38 detected on 2026-12-03) |
 | QA-03 | M5 | tests/qa/ | partial: ruff, mypy and pytest run on each change, uv.lock checked in M1d, pip-audit and SBOM in docs/evidence/supply/. Not done: clean-state repeat and a single CI-equivalent script for the repo |
-| QA-04 | M1 | tests/qa/ | not started |
+| QA-04 | M1 | tests/qa/ | measured: tests/qa/test_traceability.py checks this map (62 IDs, files exist, no fake status) |
 | SEC-01 | M5 | docs/threat-model/threat-model.md | draft v1 written in docs/threat-model/threat-model.md. Named independent review open |
 | SEC-02 | M1 | tests/sec/| partial: tests/sto/test_isolation.py, tests/gov/test_delivery_schema.py (roles, function rights), tests/safety (gateway and cross-tenant). Real login: tests/sec/test_keycloak.py (Keycloak 26.8.2, 3 tests), tests/sec/test_tokens.py |
 | SEC-03 | M5 | tests/sec/ | partial: detect-secrets over tracked files (4 files flagged, all false positives: config paths, SHA-256 fingerprints, fake token strings in tests/sre/test_obs.py), tests/sre/test_obs.py (log redaction by key and by secret pattern, exception logs the type only; free-text `msg` is scrubbed for secrets only, so callers must keep row values out of it), listeners bind 127.0.0.1 (scripts/pg/pg.sh, mock services). Not done: retention and erasure policy, TLS, cross-role artifact permission test |
-| SEC-04 | M1 | tests/sec/ | not started |
+| SEC-04 | M1 | tests/sec/ | measured: tests/sre/test_review_negative.py and tests/qa/test_boundaries.py (CSRF, role, scope, malformed input), tests/sec/test_realm_plan.py (production realm plan). Not done: a scan with an outside fuzzer |
 | SEC-05 | M5 | docs/evidence/supply/ | partial: docs/evidence/supply/. Lock check, pip-audit (no known flaws), SBOM, licenses. No container scan (no containers). Rerun before release |
 | SEC-06 | M1 | tests/sec/ | partial: tests/sto/test_isolation.py (append-only) |
 | SIM-01 | M2 | tests/sim/ | partial: tests/sim/test_twin.py (graph invariants each day, headcount change, calendar, persistence, determinism). Not done: dynamic role/entitlement targets, 10k and 100k tiers run |
@@ -138,13 +138,13 @@ Planned test locations use the pattern `tests/<domain>/`. "partial" names the te
 | SIM-05 | M3 | tests/sim/ | partial: Clopper-Pearson and blocked bootstrap in scripts/eval_detect.py. Sample targets met by the second draw: 754 normal days (target 500), 100 correlated_org episodes (target 25). Integrity recall measured on mock faults: 112 of 112 stopped (CP lower 96.8 %), tests/sim/test_integrity_measured.py, limited to the 5 mock fault kinds. Older episode counts were undercounted by an evaluator key bug (see detect README). Same author drew and evaluated |
 | SRE-01 | M1 | tests/sre/ | partial: src/nullshift/obs/ (JSON logs, trace id, redaction, bounded labels), tests/sre/test_obs.py. Not done: logging calls inside the pipeline stages, so no full lifecycle trace through target receipt, no saturation metrics |
 | SRE-02 | M5 | tests/sre/ | partial: obs/metrics.py business gauges (held age, unreconciled, uncertain, freshness, stale assessment), deploy/alerts.yml (5 rules), tests/sre/test_alerts.py (aged source, old held batch, stuck reconciliation and stale assessment cross thresholds on real rows), runbooks/. Not done: uncertain-operation simulation in the test, a source that never delivered reports -1 and raises no alert, drift, unsupported cohorts, false-hold rate, a live Prometheus |
-| SRE-03 | M5 | tests/sre/ | partial: src/nullshift/ops.py, tests/sre/test_restore.py (backup of database and artifacts, restore into a new database, comparison with the mock IGA, nothing sent again), runbooks/backup-restore.md. Backup 0.23 s and restore 0.57 s measured for a 100k-row run (docs/evidence/perf/README.md), RPO is the age of the last backup (no WAL archive). Not done: health and readiness endpoints, graceful shutdown drills, resume after restore (inferred fail-closed, see runbook) |
+| SRE-03 | M5 | tests/sre/ | partial: src/nullshift/ops.py, tests/sre/test_restore.py (backup of database and artifacts, restore into a new database, comparison with the mock IGA, nothing sent again), runbooks/backup-restore.md. Backup 0.23 s and restore 0.57 s measured for a 100k-row run (docs/evidence/perf/README.md), RPO is the age of the last backup (no WAL archive). Also measured: backup CLI with checksums, modes and pruning (tests/sre/test_backup_cli.py), health and readiness (tests/sre/test_review_negative.py), graceful shutdown (tests/sre/test_review_process.py). Not done: resume after restore (inferred fail-closed, see runbook), backup encryption |
 | SRE-04 | M4 | tests/sre/ | partial: tests/sre/test_review_ui.py (12: token, scope, pagination, redaction, stale refusal, role buttons, structural checks, synthetic script). Evidence is fixture-built. No assessment producer, no browser login |
-| SRE-05 | M5 | tests/sre/ | partial: runbooks/local-deploy.md (commands run in earlier milestones), tests/perf/test_tier_1k.py. Not done: clean-environment repeat, pinned images (no containers). A migration upgrade, downgrade and upgrade run passed on an empty scratch database only |
-| STO-01 | M1 | tests/sto/ | not started |
+| SRE-05 | M5 | tests/sre/ | partial: runbooks/local-deploy.md (commands run in earlier milestones), tests/perf/test_tier_1k.py. Also measured: tests/sre/test_deploy_scripts.py, tests/sre/test_migrations.py (round trip of all eight steps, schema fingerprint equal), a real systemd user-unit drill (runbooks/deployment.md, docs/evidence/production-readiness.md). Not done: clean-environment repeat on a second computer, pinned images (no containers) |
+| STO-01 | M1 | tests/sto/ | not done: no Parquet or DuckDB layer exists. Reason: not needed by the review path, decision for the owner |
 | STO-02 | M1 | tests/sto/ | partial: tests/ing/test_artifacts.py, test_seal.py, tests/sre/test_restore.py (damaged and missing artifacts after a restore are found). Not done: real full-disk test (ENOSPC is injected) |
 | STO-03 | M1 | tests/sto/ | partial: tests/sto/test_isolation.py, tests/gov/test_kernel.py |
-| STO-04 | M1 | tests/sto/ | not started |
+| STO-04 | M1 | tests/sto/ | not done: no explicit test that rebuilds derived data from the artifacts. Restore (SRE-03) covers the database only |
 | STO-05 | M1 | tests/sto/ | partial: tests/sto/test_isolation.py |
 | STO-06 | M1 | tests/sto/ | partial: tests/sre/test_restore.py (restore checks every referenced artifact digest). Not done: WAL, bloat, autovacuum and lock metrics under load |
 
