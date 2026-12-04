@@ -249,14 +249,16 @@ def run_one(m: tuple[object, ...], env: dict[str, str]) -> tuple[str, str, str]:
     tmp = None
     if kind == "src":
         tmp = Path(tempfile.mkdtemp())
-        shutil.copytree(ROOT / "src" / "nullshift", tmp / "nullshift")
-        f = tmp / (str(rest[0]) if rest else REL)
+        # Same depth as the real tree (code looks for docs/ three folders above the package).
+        shutil.copytree(ROOT / "src" / "nullshift", tmp / "src" / "nullshift")
+        (tmp / "docs").symlink_to(ROOT / "docs")
+        f = tmp / "src" / (str(rest[0]) if rest else REL)
         text = f.read_text()
         for x, y in zip(*(a, b) if isinstance(a, tuple) else ((a,), (b,)), strict=True):  # type: ignore[call-overload]
             assert x in text, x
             text = text.replace(x, y, 1)
         f.write_text(text)
-        extra = ["-o", f"pythonpath={tmp}"]
+        extra = ["-o", f"pythonpath={tmp / 'src'}"]
     else:
         run_env["NS_MUTATION_SQL"] = str(a)
     try:
@@ -305,6 +307,12 @@ def main() -> int:
         print("baseline suite fails, fix it first")
         return 2
     print("baseline: pass", flush=True)
+    # Control: a "mutation" that changes nothing must pass. If it fails, the harness itself breaks the suite.
+    control = run_one(("control", "src", '"""', '"""'), env)
+    if control[1] != "SURVIVED":
+        print(f"control run fails ({control[1]}: {control[2]}), so every detection would be false")
+        return 2
+    print("control: pass", flush=True)
     only = sys.argv[1] if len(sys.argv) > 1 else ""
     todo = [m for m in MUTATIONS if only in str(m[0])]
     if problems := preflight(todo):

@@ -1,3 +1,77 @@
-# Production readiness report
+# Production readiness report (2026-12-04)
 
-Draft. The final report replaces this page at the end of the production sweep.
+Evidence labels: **measured** (a command ran here and the result is below), **verified** (a test proves it), **inferred**, **proposed**, **vendor claim**. Zero failures in a finite test run is not a universal proof. Each result below holds for the tests that ran, on one computer, with synthetic data.
+
+## Go or no-go
+
+- **Go** for a supervised trial on one host with synthetic data. The safety rules held under every test, drill and mutation that ran.
+- **No-go** for real identity data. Fix the "must change" list in [runbooks/deployment.md](../../runbooks/deployment.md) first. The largest items: TLS for the Rust screen, Keycloak in production mode (never run here), secret storage, a first-model command for a new tenant, and a test against a real IGA (not possible here).
+
+## Commands run and exact results
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests -q` (stack up) | 592 passed, 1 skipped in 281 s. The skip needs private seeds (`tests/sim/test_integrity_measured.py`). |
+| `the local tools folder/bin/check` | Python steps PASS (types, pytest 295 s, lint). The two `cargo-test` steps FAIL. Cause: the check runs the Python suite first, and that suite rebuilds the Keycloak realm, so the live Rust test `session_ends_and_the_page_says_so` gets `invalid_grant`. Run alone after `scripts/dev.sh start`, it passes. |
+| `cargo test --no-fail-fast` in `ui-rs/` (right after `dev.sh start`) | 49 passed, 0 failed, 2 ignored (the LAN tests). Suites: 4, 14 (lib), 1, 18 (hermetic), 12. |
+| `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` | clean |
+| `uv run ruff check scripts tests src`, `uv run mypy` | clean, 61 source files |
+| `TLA_JAR=.tools/tla/tla2tools.jar formal/run.sh` | model passes (41425 states generated, 10980 distinct, no error). The four bug variants are each detected. The model has no lease renewal, so migration 0008 is covered by tests and mutations only. |
+| `uv run python scripts/mutation_check_rust.py` | 15 of 15 detected |
+| `uv run python -u scripts/mutation_check.py` (Keycloak stopped, 4 jobs) | @@MUT@@ |
+| `pip-audit`, `cargo-audit` | 52 Python packages and 112 crates, no known vulnerability. See [supply](supply/README.md) |
+| `detect-secrets` (tree and history) | only fixtures, digests and file-name strings |
+| Real systemd user-unit drill (`scripts/install.sh --enable`, curls, restart, database stop and start, `kill -9`, backup unit, `--uninstall`) | passed after three fixes (see defects 14 to 16). Units removed, database stopped, dev stack restored. |
+| Load: `benchmarks/http_load.py` (50 and 300 clients) | only 200 and 503 answers, no crash. The Rust screen refused 107 requests at 300 clients with 503 and `Retry-After`. Python `/readyz` p99 745 ms at 300 clients. File in [perf](perf/). |
+| 100k-row workload after the lease fix | one batch confirmed, none refused (233.6 s with shared CPU) |
+
+Test counts by suite (default `tests` folder, from the 592): ing, gov, safety, sre, sec, qa, sim, ml, opsml, perf, sto. The split by folder is in `uv run pytest tests --collect-only -q`.
+
+## Coverage
+
+- Python, in-process, branch coverage (`uv run --with coverage`): **85%** of 3159 statements. The run happened before the last test additions. Programs that the tests start as separate processes (`worker.py`, `review/__main__.py`, `gateway/*`) show about 0% because the tool does not follow child processes. Their behavior is tested by process tests. `ops.py` shows 55%.
+- Rust: **not measured**. No llvm tools are installed and the sweep did not add rustup components.
+
+## Defects found and fixed (each reproduced first)
+
+1. Huge page number gave a 500. Fixed: input bounds.
+2. Deeply nested JSON gave a 500. Fixed.
+3. Huge version or assessment number gave a 500. Fixed.
+4. A NUL byte in a digest gave a 500. Fixed.
+5. A form that is not UTF-8 gave a 500. Fixed.
+6. No limit on the body size. Fixed: `NS_MAX_BODY_BYTES`.
+7. A negative assessment number was accepted. Fixed.
+8. Migration downgrades 0002, 0003 and 0006 left grants and a function text behind. Fixed. Test: `tests/sre/test_migrations.py`.
+9. A bad `NS_LOG_LEVEL` crashed with a traceback. Fixed: `config.log_level`.
+10. A delivery longer than the 30 s lease lost its lease and the 100k run was refused. Fixed: migration 0008 and a heartbeat. A stale token or an expired lease still fails.
+11. The Python screen showed raw internal names. Fixed: plain labels.
+12. `var/` had open modes (0775, 0664). Fixed: 0700 and 0600.
+13. `rotate_secret.sh` gave the wrong exit code on bad usage. A stale unused example config was deleted.
+14. `Requires=` on the database unit stopped the review app when the database stopped, and did not start it again. Fixed: `Wants=`.
+15. `install.sh --uninstall` left `nullshift-postgres` running. Fixed.
+16. Docs showed wrong outputs (Rust `/readyz` body, status with the database down, exit code of a refused start). Fixed after running each command.
+
+Test assertions that changed (recorded as requirement changes): in `tests/sre/test_review_ui.py` one assertion now reads `"<td>Approved</td>" in page and "decision_approve" not in page` because the screen shows plain words. One fixture digest changed from `"x"*64` to `"e"*64` because the digest check now requires hex. No test was weakened to pass.
+
+## Production gaps fixed in this sweep
+
+Config validation with one clear refusal message. Health and readiness endpoints. JSON logs with request id. Graceful shutdown. Body size limit. Session cap in the Rust screen. Backup with checksums, modes, pruning and a verify command. Lease renewal. Deploy files, install script and a deployment runbook with rollback. Failure drills. Production mode of the realm script. Operator guide, glossary, docs index.
+
+## Gaps that remain
+
+| Gap | Why | Owner action |
+|---|---|---|
+| Rust screen has no TLS | tiny_http serves plain HTTP | Put a TLS proxy in front, set `NS_UI_SECURE=1` |
+| Keycloak production mode never run | no production Keycloak here | Run one with an external database and https. Use `NS_REALM_PRODUCTION=1` |
+| Sessions live in memory, no refresh token | not built | Accept re-sign-in after restart or build storage |
+| No per-client rate limit on the Python screen | not built | Rate limit at the proxy |
+| No command to train and promote a first model for a new tenant | not built | Decide and build. Until then new tenants stay blocked (fail closed) |
+| API-03, GOV-06, STO-01, STO-04 | not built, see [section 8](../plan-detail.md) | Owner decision on scope |
+| Backup is not encrypted, no WAL archive, no replica | out of scope here | Use an encrypted disk, plan point-in-time recovery |
+| A hung delivery keeps its lease while the heartbeat runs | by design, the lease protects against a second sender | Alert on a long lease (see alerts) |
+| Rust coverage not measured | no llvm tools | Install `llvm-tools` and run `cargo llvm-cov` |
+| No test against a real IGA, no second machine, no real certificate authority, no real full disk, no power cut | not possible here | Test in the target environment |
+
+## What cannot be proven here
+
+No OCI runtime exists, so no container was built. TLS was tested only with a test certificate. Keycloak ran in dev mode. The IGA is a mock process. Finite tests cannot prove that no defect remains.

@@ -51,7 +51,7 @@ Each unit runs with `NoNewPrivileges=yes` and `PrivateTmp=yes`. The services can
    uv run python -m nullshift.worker check publish     # "ok, last cycle N seconds ago"
    ```
 
-The review app and the workers use `Wants=` for the database unit, not `Requires=`. When the database stops, they stay up. `/readyz` answers 503 on the review app until the database returns. A worker without tenants refuses to start (exit 2).
+The review app and the workers use `Wants=` for the database unit. When the database stops, they stay up. `/readyz` answers 503 on the review app until the database returns. A worker without tenants refuses to start (exit 2).
 
 Keep the services running after you log out: `loginctl enable-linger "$USER"`.
 
