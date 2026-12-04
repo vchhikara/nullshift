@@ -31,3 +31,11 @@ The test failed once: the dark approve button was 4.41. The colour was changed. 
 
 ## Not verified
 Real screen readers (no NVDA, VoiceOver or Orca run). Windows high-contrast mode. Browsers other than the the tool built-in one (a Chromium build). Printing (a print style exists, not looked at). Zoom to 200 percent and text-only zoom. A phone with a real touch screen (a 375 px emulation only). The `title` tooltips on glossary terms do not show for keyboard users, the linked glossary page is the keyboard route. Light mode on mobile was seen for list and detail only.
+
+## Placeholder names (2026-12-04, 1100 px wide, light)
+
+Run: `uv run python scripts/dev_seed.py --rebuild`, `scripts/dev.sh start --ui`, signed in as `alan` through a curl sign-in. Headless Chromium took the shots, cropped to the changed region. The sign-in password does not appear in any image. Text was read first: the people tables show "Sample Person NNNN (emp-xxxxxxxx)" and no raw HR id.
+- `names-list.png` (copy `docs/board/img/list.png`): the held-batch list. The list shows batch references only, so no names appear here.
+- `names-detail-people.png` (copy `docs/board/img/detail-people.png`): the table "People whose records changed". Each row shows the placeholder name and the code. The note above the table says that demo data may add a name.
+- `names-approve.png` (copy `docs/board/img/approve.png`): the approve confirmation with the exact version and digest. Cancel has the focus.
+- The names are invented and belong to nobody. A real feed shows codes only.

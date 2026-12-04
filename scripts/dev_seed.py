@@ -3,6 +3,9 @@
 Usage: uv run python scripts/dev_seed.py            (idempotent: it stops if the tenant exists)
        uv run python scripts/dev_seed.py --add N    (add N more held batches to the existing demo tenant;
                                                      the Rust UI tests use this to get batches they may decide)
+       uv run python scripts/dev_seed.py --rebuild  (drop the database nullshift_dev and seed it again, for example
+                                                     to get the placeholder names. No other database is touched.
+                                                     Start the review app again afterwards: scripts/dev.sh start)
 Prints one JSON line: {"tenant": ..., "domain": ...}. Needs the database from scripts/pg/pg.sh.
 Writes fixture rows with the superuser, the way the test fixtures do. It is a demo, not a release path:
 every batch still needs a recommendation and an approval through the review app.
@@ -32,6 +35,11 @@ def dsn(role: str, db: str) -> str:
     return f"host=127.0.0.1 port={PORT} dbname={db} user={role} password={pw}"
 
 
+def demo_name(ident: str) -> str:
+    """A clearly fake placeholder name. One id always gives one name. Demo data only: a real HR feed has no names."""
+    return f"Sample Person {int(hashlib.sha256(ident.encode()).hexdigest()[:8], 16) % 10000:04d}"
+
+
 def evidence(n: int, k: int) -> dict[str, object]:
     ids = [f"HR{k:03d}-{i:05d}" for i in range(n)]
     big = n > 40
@@ -47,7 +55,7 @@ def evidence(n: int, k: int) -> dict[str, object]:
         "impact": {"effects": [[i, "update"] for i in ids], "privileged_grants": ids[:2] if big else [],
                    "role_changes": ids[:3]},
         "authorization": {"plans": [{"plan_id": f"reorg-{k}", "size": n}] if k % 3 == 0 else []},
-        "changes": [{"id": i, "fields": ["department", "manager_id"] if j % 2 else ["title"]}
+        "changes": [{"id": i, "name": demo_name(i), "fields": ["department", "manager_id"] if j % 2 else ["title"]}
                     for j, i in enumerate(ids)]}
 
 
@@ -86,6 +94,12 @@ def add_more(c: psycopg.Connection[tuple[object, ...]], count: int) -> None:
         add_batch(c, src[0], m[0], 100 + j, 5 + j, int(top[0]) + 1 + j, base)  # type: ignore[arg-type]
 
 
+def rebuild() -> None:
+    """Drop the demo database. The name is fixed here, so no other database can be dropped."""
+    with psycopg.connect(dsn("nsadmin", "postgres"), autocommit=True) as adm:
+        adm.execute(f'DROP DATABASE IF EXISTS "{DB}" WITH (FORCE)')  # type: ignore[call-overload]
+
+
 def main(add: int = 0) -> dict[str, str]:
     with psycopg.connect(dsn("nsadmin", "postgres"), autocommit=True) as adm:
         if not adm.execute("SELECT 1 FROM pg_database WHERE datname=%s", (DB,)).fetchone():
@@ -119,4 +133,6 @@ def main(add: int = 0) -> dict[str, str]:
 if __name__ == "__main__":
     if os.geteuid() == 0:
         sys.exit("refuse: do not run as root")
+    if "--rebuild" in sys.argv:
+        rebuild()
     print(json.dumps(main(int(sys.argv[sys.argv.index("--add") + 1]) if "--add" in sys.argv else 0)))

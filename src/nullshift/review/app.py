@@ -4,7 +4,8 @@ Rules:
 - The bearer token gives tenant, domains and roles. Nothing else names a tenant.
 - Every decision form carries batch id, version, digest and assessment id. The server passes them
   to the authorized release calls, which refuse a stale version, digest or model.
-- Redaction: employee ids never appear. A keyed pseudonym (`emp-xxxxxxxx`) replaces each id.
+- Redaction: employee ids never appear. A keyed pseudonym (`emp-xxxxxxxx`) replaces each id. A demo evidence list may
+  carry a placeholder `name` ("Sample Person 0017"). It is shown as "name (code)". A real feed has none.
   The key stays in the process. Category values (department, title) are shown as they are.
 - Lists are paginated (`PAGE` rows). Pages are accessible by structure: lang, landmarks, one h1,
   captions, header scopes, labels, real buttons, no positive tabindex.
@@ -41,6 +42,14 @@ from nullshift.review import labels
 from nullshift.review.session import LOGIN_COOKIE, SESSION_COOKIE, Session, Sessions
 
 PAGE = 25
+_NAME = re.compile(r"[A-Za-z0-9 .'-]{1,40}")
+
+
+def demo_names(changes: list[dict[str, Any]]) -> dict[str, str]:
+    """Placeholder names that a demo evidence list carries, by id. A real feed has none (nothing is returned).
+    A value that is not a short plain string is dropped, so it never reaches a page."""
+    return {c["id"]: c["name"] for c in changes
+            if isinstance(c.get("name"), str) and _NAME.fullmatch(c["name"])}
 MAX_PAGE = 1_000_000  # a larger page number is clamped: it could not be a real page and would overflow the OFFSET
 MAX_BODY = 64 * 1024
 INT32, INT64 = 2**31 - 1, 2**63 - 1
@@ -370,6 +379,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
         if a is not None:
             ev = a["evidence"]
             effects, ch = ev["impact"].get("effects", []), ev["changes"]
+            nm = demo_names(ch)
             out["assessment"] = {
                 "id": a["id"], "score": ev["score"], "threshold": ev["threshold"], "budget": ev["budget"],
                 "observed": [{"measure": k, "observed": ev["features"].get(k, 0), "median": v["median"],
@@ -378,10 +388,12 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
                 "impact": {"effects_total": len(effects),
                            "privileged_grants": len(ev["impact"].get("privileged_grants", [])),
                            "role_changes": len(ev["impact"].get("role_changes", [])),
-                           "effects": [{"identity": ps(p, i), "action": x} for i, x in effects[lo:lo + PAGE]]},
+                           "effects": [{"identity": ps(p, i), "action": x, **({"name": nm[i]} if i in nm else {})}
+                                       for i, x in effects[lo:lo + PAGE]]},
                 "plans": ev["authorization"]["plans"],
                 "changes_total": len(ch),
-                "changes": [{"identity": ps(p, c["id"]), "fields": c["fields"]} for c in ch[lo:lo + PAGE]]}
+                "changes": [{"identity": ps(p, c["id"]), "fields": c["fields"],
+                             **({"name": nm[c["id"]]} if c["id"] in nm else {})} for c in ch[lo:lo + PAGE]]}
             if b["state"] == "held":
                 out["actions"] = [x for x, roles in _ACTIONS if p.roles & roles]
         return JSONResponse(out)
@@ -446,7 +458,11 @@ def _evidence(ev: dict[str, Any], p: Principal, n: int, ps: Callable[[Principal,
     imp = ev["impact"]
     effects = imp.get("effects", [])
     lo = (n - 1) * PAGE
-    erows = [[escape(ps(p, i)), escape(labels.action(a))] for i, a in effects[lo:lo + PAGE]]
+    nm = demo_names(ev["changes"])
+
+    def person(i: str) -> str:
+        return escape(f"{nm[i]} ({ps(p, i)})" if i in nm else ps(p, i))
+    erows = [[person(i), escape(labels.action(a))] for i, a in effects[lo:lo + PAGE]]
     out.append("<section aria-labelledby='s5'><h2 id='s5'>Predicted effect on access</h2>"
                f"<p>{len(effects)} effects, {len(imp.get('privileged_grants', []))} privileged grants, "
                f"{len(imp.get('role_changes', []))} role changes.</p>"
@@ -458,7 +474,7 @@ def _evidence(ev: dict[str, Any], p: Principal, n: int, ps: Callable[[Principal,
                + (table("Plans on record", ["Plan", "Size"], prow) if prow
                   else "<p>No authorization evidence on record.</p>") + "</section>")
     ch = ev["changes"]
-    crow = [[escape(ps(p, c["id"])), escape(", ".join(labels.field(x) for x in c["fields"]))] for c in ch[lo:lo + PAGE]]
+    crow = [[person(c["id"]), escape(", ".join(labels.field(x) for x in c["fields"]))] for c in ch[lo:lo + PAGE]]
     out.append("<section aria-labelledby='s7'><h2 id='s7'>Changed identities</h2>"
                + table("Drill-down (page of the full list)", ["Person", "What changed"], crow)
                + nav(f"/batches/{batch_id}", n, len(ch)) + "</section>")

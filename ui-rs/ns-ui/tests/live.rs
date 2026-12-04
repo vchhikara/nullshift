@@ -296,6 +296,18 @@ fn detail_uses_plain_words_and_hides_raw_names() {
     assert!(t.contains("People whose records changed") && (t.contains("Manager") || t.contains("Job title")));
     // no raw id appears as visible text. The full id lives only inside links.
     assert!(!has_uuid(&t), "a raw UUID is visible");
+    // the demo evidence carries placeholder names: they show as "Sample Person NNNN (emp-xxxxxxxx)".
+    // The raw HR id (HRnnn-nnnnn) never shows. Needs the demo data from `dev_seed.py --rebuild`.
+    let at = t
+        .find("Sample Person ")
+        .expect("no placeholder name: run scripts/dev_seed.py --rebuild");
+    let cell = &t[at..];
+    assert!(
+        cell.chars().skip(14).take(4).all(|c| c.is_ascii_digit()) && cell[18..].starts_with(" (emp-"),
+        "{}",
+        &cell[..40]
+    );
+    assert!(!t.contains("HR1") && !t.contains("HR0"), "a raw HR id is visible");
     // the glossary terms are linked from the page
     for key in ["digest", "version", "assessment", "effect", "score"] {
         assert!(

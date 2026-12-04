@@ -101,6 +101,24 @@ fn i(v: &Value) -> i64 {
 fn s(v: &Value) -> &str {
     v.as_str().unwrap_or("")
 }
+
+/// A placeholder name from demo evidence: 1 to 40 letters, digits, space, dot, hyphen or apostrophe.
+/// Anything else is dropped, so a bad value never reaches a page.
+pub fn demo_name(v: &Value) -> Option<&str> {
+    let n = v.as_str()?;
+    let ok = (1..=40).contains(&n.chars().count())
+        && n.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '.' | '-' | '\''));
+    ok.then_some(n)
+}
+
+/// The cell for one person: "Name (emp-code)" when the evidence carries a name, else the code alone. Escaped.
+fn person(x: &Value) -> String {
+    match demo_name(&x["name"]) {
+        Some(n) => esc(&format!("{n} ({})", s(&x["identity"]))),
+        None => esc(s(&x["identity"])),
+    }
+}
 fn f(v: &Value) -> String {
     let x = v.as_f64().unwrap_or(0.0);
     if x.fract() == 0.0 {
@@ -444,7 +462,7 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
         .as_array()
         .map(|r| {
             r.iter()
-                .map(|x| vec![esc(s(&x["identity"])), esc(&labels::action(s(&x["action"])))])
+                .map(|x| vec![person(x), esc(&labels::action(s(&x["action"])))])
                 .collect()
         })
         .unwrap_or_default();
@@ -462,7 +480,7 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
             r.iter()
                 .map(|x| {
                     vec![
-                        esc(s(&x["identity"])),
+                        person(x),
                         esc(&x["fields"]
                             .as_array()
                             .map(|f| f.iter().map(|k| labels::field(s(k))).collect::<Vec<_>>().join(", "))
@@ -481,7 +499,7 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
          <section class=\"card\" aria-labelledby=\"s5\"><h2 id=\"s5\">What would change in access if you approve</h2><div class=\"facts\">\
          <div><b>{et}</b><span>{ef}</span></div><div><b>{pg}</b><span>{pv}</span></div><div><b>{rc}</b><span>Role changes</span></div></div>{eff}{epager}</section>\
          <section class=\"card\" aria-labelledby=\"s6\"><h2 id=\"s6\">{pl}</h2>{plans}</section>\
-         <section class=\"card\" aria-labelledby=\"s7\"><h2 id=\"s7\">People whose records changed</h2><p>Employee codes stand in for names. See \"{pse}\" in the glossary.</p>{chg}{cpager}</section>",
+         <section class=\"card\" aria-labelledby=\"s7\"><h2 id=\"s7\">People whose records changed</h2><p>Each person shows as an employee code. Demo data may add a placeholder name before it. See \"{pse}\" in the glossary.</p>{chg}{cpager}</section>",
         obs = table(
             "Counts today against past normal days",
             &["What was counted", "Today", &term("median", "Usual value"), "Highest normal value"],
@@ -638,4 +656,43 @@ pub fn glossary() -> String {
         .map(|t| format!("<dt id=\"{}\">{}</dt><dd>{}</dd>", t.key, esc(t.name), esc(t.text)))
         .collect();
     format!("<p class=\"lede\">The words on these pages, in plain language.</p><section class=\"card\"><dl class=\"terms\">{items}</dl></section>")
+}
+
+#[cfg(test)]
+mod name_tests {
+    use super::{demo_name, person};
+    use serde_json::json;
+
+    #[test]
+    fn a_name_shows_before_the_code() {
+        let x = json!({"identity": "emp-1a2b3c4d", "name": "Sample Person 0017"});
+        assert_eq!(person(&x), "Sample Person 0017 (emp-1a2b3c4d)");
+    }
+
+    #[test]
+    fn no_name_in_the_evidence_shows_the_code_only() {
+        assert_eq!(person(&json!({"identity": "emp-1a2b3c4d"})), "emp-1a2b3c4d");
+        assert_eq!(
+            person(&json!({"identity": "emp-1a2b3c4d", "name": null})),
+            "emp-1a2b3c4d"
+        );
+    }
+
+    #[test]
+    fn a_bad_name_is_dropped_and_never_reaches_the_page() {
+        let long = "x".repeat(41);
+        for bad in [
+            "",
+            "<script>alert(1)</script>",
+            "A&B",
+            "Line\nbreak",
+            "Tab\there",
+            long.as_str(),
+        ] {
+            assert!(demo_name(&json!(bad)).is_none(), "{bad:?}");
+            assert_eq!(person(&json!({"identity": "emp-1", "name": bad})), "emp-1", "{bad:?}");
+        }
+        assert!(demo_name(&json!(7)).is_none());
+        assert_eq!(demo_name(&json!("O'Neil-Sample Jr.")), Some("O'Neil-Sample Jr."));
+    }
 }

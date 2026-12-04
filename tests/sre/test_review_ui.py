@@ -36,14 +36,16 @@ class UI:
         self.d = world.domain(self.t)
         self.client = TestClient(create_app(idp.verifier(), lambda: connect("ns_release", db), PEPPER))
 
-    def batch(self, n_changes: int = 60, domain: uuid.UUID | None = None) -> tuple[uuid.UUID, str, int]:
+    def batch(self, n_changes: int = 60, domain: uuid.UUID | None = None,
+              names: dict[str, object] | None = None) -> tuple[uuid.UUID, str, int]:
         d = domain or self.d
         b, digest = self.world.batch(self.t, d)
         day = self.stream[522]
         ids = [f"E{i:05d}" for i in range(n_changes)]
         ev = evidence.build(
             self.loaded, day.iso, day.f,
-            changes=[{"id": i, "fields": ["department", "manager_id"]} for i in ids],
+            changes=[{"id": i, "fields": ["department", "manager_id"], **({"name": names[i]} if names and i in names else {})}
+                     for i in ids],
             impact={"effects": [[i, "update"] for i in ids], "privileged_grants": ids[:2],
                     "role_changes": ids[:3]},
             plans=[{"plan_id": "plan-7", "size": n_changes}])

@@ -1,6 +1,6 @@
 # Progress.md
 
-Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. Stock IGA test (B5) and the 1M-row run stay blocked. Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
+Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. Stock IGA test (B5) and the 1M-row run stay blocked. Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
 
 ## 1M benchmark (2026-12-04, PLAN.md {#as-1m})
 
@@ -38,6 +38,19 @@ Defects fixed: 17 (list in the report). New: migration 0008 (lease renewal), bac
 Known interaction: the Python suite rebuilds the Keycloak realm and changes the sign-in password. Run `scripts/dev.sh start` right before `cargo test`, and never run both at the same time. The expert check runs them in the wrong order, so its two `cargo-test` steps fail.
 
 Next: the owner decides on the open gaps in the report (first-model command, TLS proxy, Keycloak production mode, API-03, GOV-06, STO-01, STO-04). Continue in a new work period for that work.
+
+## Placeholder names (2026-12-04, PLAN.md {#rev-names})
+
+The demo seed adds a fake `name` ("Sample Person NNNN", from a hash of the id) to each `changes` entry. Both review screens show "name (emp-code)" in the changes table and in the access-effects table, only when the evidence carries a valid name (1 to 40 characters of letters, digits, space, dot, hyphen, apostrophe). A bad value is dropped. Output is escaped. The real producer (`review/assess.py`) never emits `name`: `tests/safety/test_assessed_release.py` runs the real seal, hold and assess path and checks every key. The twin, `detect`, `impact` and frozen evidence are unchanged. `uv run python scripts/dev_seed.py --rebuild` drops and recreates `nullshift_dev` only. Screenshots: `docs/evidence/rune-ui/names-*.png`, copies in `docs/board/img/`.
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests -q` | 608 passed, 1 skipped (4 new in `tests/sre/test_review_names.py`, 1 new producer test) |
+| `uv run ruff check scripts tests src`, `uv run mypy` | clean (mypy: 61 source files) |
+| `cargo test` in `ui-rs/` | 4 + 17 + 1 + 18 + 12 passed, 2 LAN tests ignored. 3 new unit tests for names, 1 new live assertion |
+| `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` | clean |
+
+Not verified: the Python HTML page in a browser (the pytest checks cover its text), names in the LAN stack, a real HR feed with a name field (none exists). Found, not changed: the real producer writes `changes` entries with `removed` and no `fields`, and `review/app.py` reads `c["fields"]`. A real batch page may fail on that key. It was not reproduced here.
 
 ## LAN mode (2026-12-04, PLAN.md {#rev-lan}, ADR-0014 addendum)
 

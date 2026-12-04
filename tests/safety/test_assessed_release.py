@@ -187,3 +187,19 @@ def test_reassess_one_failing_batch_does_not_stop_the_other(rig: Rig, stream: li
         done, failed = reassess_held(c, FailsForOne(), rig.tenant)  # type: ignore[arg-type]
     assert [d[0] for d in done] == [b1] and [f[0] for f in failed] == [b2]
     assert rig.world.row("SELECT count(*) FROM batch WHERE state='held' AND tenant_id=%s", rig.tenant) == (2,)
+
+
+def test_the_real_assessment_producer_never_emits_a_person_name(rig: Rig, stream: list[Day]) -> None:
+    """Names exist only in the demo seed. A real HR feed has no name field, and the producer must not invent one."""
+    champion(rig, stream)
+    b = sealed(rig)
+    with connect("ns_assessment", rig.db) as c:
+        _v, a = hold_and_assess(c, rig.store, rig.tenant, b)
+    ev = rig.world.row("SELECT evidence FROM assessment WHERE id=%s", a)[0]  # type: ignore[index]
+
+    def keys(x: object) -> set[str]:
+        if isinstance(x, dict):
+            return set(x) | {k for v in x.values() for k in keys(v)}
+        return {k for v in x for k in keys(v)} if isinstance(x, list) else set()
+    assert ev["changes"], "the test needs changes to check"
+    assert not keys(ev) & {"name", "full_name", "display_name", "first_name", "last_name"}, keys(ev)

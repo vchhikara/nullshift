@@ -57,6 +57,19 @@ Nothing listens on 0.0.0.0, so the tailscale and bridge interfaces stay closed. 
 
 Tests in LAN mode: `scripts/lan_check.sh`, and `NS_LAN_IP=<address> cargo test --test lan -- --ignored` from `ui-rs/`. The pytest and cargo default tests rebuild the realm. Run `scripts/dev.sh start --lan` again after them.
 
+## Demo names and rebuild
+
+The demo evidence carries placeholder names such as "Sample Person 0017" (clearly fake, made from a hash of the HR id, so one id always gets one name). Both review screens show them as "Sample Person 0017 (emp-1a2b3c4d)". A real HR feed has no name field. Production rows show only the employee code. The real assessment producer never emits a name (a test checks this).
+
+Demo data made before this change has no names. To get them, rebuild the demo database:
+
+```bash
+uv run python scripts/dev_seed.py --rebuild
+scripts/dev.sh start --ui
+```
+
+`--rebuild` drops the database `nullshift_dev` and builds it again with 30 held batches. The name of this database is fixed in the script, so no other database is touched. Decisions that you made in the demo are lost. The review app must be started again afterwards (`dev.sh start` does this).
+
 ## Limits
 
 - Dev mode only: HTTP, embedded H2 database, no TLS. Use it on one computer.
