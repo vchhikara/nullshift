@@ -1,0 +1,18 @@
+@page { size: A4; margin: 2.05cm 2.01cm 1.73cm 2.01cm;
+  @bottom-center { content: counter(page); font: 9pt Cambria, "Liberation Serif", serif; color: #000; } }
+body { font: 10.5pt/1.18 Cambria, "Liberation Serif", serif; color: #000; text-align: left; }
+h1 { font-size: 16pt; margin: 14pt 0 8pt; line-height: 1.1; }
+h2 { font-size: 12pt; margin: 10pt 0 4pt; }
+p { margin: 0 0 6pt; }
+ul { margin: 0 0 6pt 16pt; padding: 0; } li { margin-bottom: 3pt; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; }
+thead th { border-top: 1.5pt solid #000; border-bottom: .75pt solid #000; text-align: left; padding: 3pt 5pt; }
+tbody td { padding: 3pt 5pt; vertical-align: top; }
+tbody tr:last-child td { border-bottom: 1.5pt solid #000; }
+.small { font-size: 9pt; } .cap { font-size: 9pt; margin-top: -4pt; }
+.cover { text-align: center; padding-top: 6cm; page-break-after: always; }
+.cover h1 { font-size: 26pt; } .cover p { font-size: 12pt; }
+.pb { page-break-before: always; }
+.stat { display: inline-block; width: 24%; vertical-align: top; }
+.stat b { font-size: 20pt; display: block; line-height: 1.1; }
+tr { page-break-inside: avoid; }

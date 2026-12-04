@@ -1,6 +1,6 @@
 # Progress.md
 
-Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. Stock IGA test (B5) and the 1M-row run stay blocked. Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
+Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. The stock IGA test (B5) stays blocked. The 1M-row run finished on 2026-12-04 under extended limits (see the section below). Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
 
 ## 1M benchmark (2026-12-04, PLAN.md {#as-1m})
 
@@ -386,3 +386,11 @@ Limits (carry into claims):
 - I could not read the generated Keycloak password (permission rule), so I did not sign in to the real Keycloak page by hand. The screens were checked on a throwaway copy with a fake provider (`docs/evidence/review-ui-look.md`). No human study, no WCAG audit.
 - The threat model file has no new row for the browser session (T13 text still applies). Add rows for CSRF and fixation in the next pass.
 
+
+## Board materials (2026-12-04, PLAN.md {#boot-board})
+
+Built in `docs/board/`: a 12-slide deck with speaker notes, a board brief (5 pages), a one-page summary, a 20-question sheet, `fact-check.md` and a README. Information only, no decision requested. Placeholder employee names exist only in the demo layer (`scripts/dev_seed.py`) and the two review screens. The frozen twin is unchanged.
+
+Checks run: the Python suite (592 passed, 1 skipped), ruff and mypy clean, the deck validates and a script found no text overflow. Not done: the deck was never opened in PowerPoint or LibreOffice (no Impress on this computer), so the charts and arrows were not seen in a real renderer. Rust, mutation, model and scan numbers come from `docs/evidence/production-readiness.md` and were not rerun for the board files.
+
+Next: open the deck once in PowerPoint and read the speaker notes. Continue in a new work period for any further work.

@@ -1,0 +1,114 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NullShift: board brief</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="cover"><h1>NullShift</h1><p>A checkpoint between HR data and identity access</p><p>Board brief</p><p>Information only. No decision is requested.</p><p>4 December 2026</p></div>
+
+<h1>Summary</h1>
+<p>NullShift sits between a company's HR system and the system that turns HR data into access rights. It holds an unusual batch of HR changes until a person decides. Only an approved batch moves on.</p>
+<p>The project is a private engineering assessment. It is not a product, and no license has been chosen. All planned milestones are built. Four requirements remain open (section 7). Every result below comes from synthetic data on one computer.</p>
+<ul>
+<li><b>Safety rules held</b> under every test, drill and mutation check that ran: 592 Python tests passed (1 skipped), 49 Rust tests passed, and all 96 deliberate rule breaks were caught.</li>
+<li><b>One batch of one million records</b> went through every stage in 33.6 minutes with a peak memory of 3.6 GiB. This was one run against a mock target.</li>
+<li><b>Detection missed its goal.</b> At a 1 percent hold budget it found 67.0 percent of simulated fault days. The goal was 95 percent.</li>
+<li><b>Verdict:</b> ready for a supervised trial on one host with synthetic data. Not ready for real identity data. The blocker list is in section 6.</li>
+</ul>
+
+<h1>1. The problem</h1>
+<p>An HR system lists who works at a company, in which role and under which manager. An identity governance system (IGA) reads that list and creates accounts, groups and permissions. If the list is wrong, the access rights become wrong, and the IGA applies the change by itself.</p>
+<p>A mapping bug, a reorganization or an attack can alter thousands of records in one file. NullShift adds one question before the IGA acts: is this batch normal? If it is not, a person must decide. This brief states the problem in general terms and quotes no statistic about how often it happens.</p>
+
+<h1>2. What NullShift does</h1>
+<h2>2.1 Four steps</h2>
+<ul>
+<li><b>Seal.</b> The batch is frozen. The system records its exact fingerprint (a SHA-256 digest).</li>
+<li><b>Check.</b> The system tests that the data is complete and well formed. It scores how unusual the batch is compared with history.</li>
+<li><b>Hold.</b> An unusual batch waits. Nothing goes to the IGA.</li>
+<li><b>Decide.</b> One person recommends. A different person approves. The approval is bound to the exact fingerprint and version the person saw.</li>
+</ul>
+<h2>2.2 Six safety rules</h2>
+<ul>
+<li><b>Nothing moves without a decision.</b> No change reaches the IGA unless a recorded decision allows it.</li>
+<li><b>The detector only advises.</b> It can hold a batch. It can never release one.</li>
+<li><b>Fail closed.</b> A missing answer, a crashed worker, a dead service or a late reply all mean: do not release.</li>
+<li><b>No blind retry.</b> After an unclear send, the system reads the IGA back and a person decides.</li>
+<li><b>Two people.</b> The person who recommends cannot approve the same batch.</li>
+<li><b>Tenants are walled off.</b> The database itself stops one customer from reading the rows of another.</li>
+</ul>
+<h2>2.3 How it is built</h2>
+<p>NullShift runs as separate programs with separate database logins: ingest, seal, assess, review screens, publisher and reconciler. PostgreSQL holds the state with row-level security per tenant. Artifact files are write-once. Sign-in uses OpenID Connect through Keycloak. Two review screens exist, one in Python and one in Rust. They show plain names for every field and link terms to a glossary.</p>
+
+<h1>3. The data used for testing</h1>
+<p>All data is synthetic. A generator builds a fake company from a seed number and runs it for 730 days from 1 January 2024. Each employee row holds six fields: an id, a status, a manager, a department, a title and a flag for privileged access. The rows hold no personal names. The demo screens show placeholder names for illustration.</p>
+<ul>
+<li><b>Daily life.</b> Hires, leavers, moves, promotions, weekends, holidays and month-end peaks.</li>
+<li><b>Faults.</b> Eight kinds are injected: a bulk wrong designation, a corrupted department and manager link, a change to privileged roles, a mass termination, a broken reporting graph, a slow corruption over weeks, partial or replayed data pages, and a mapping change.</li>
+<li><b>Look-alikes.</b> Legitimate large changes, such as a reorganization or an acquisition, test whether the system can tell them from faults.</li>
+<li><b>Split.</b> Days 0 to 364 train the model, 365 to 514 calibrate it, 515 to 574 tune it, and 575 to 729 test it. Hidden test seeds were fixed by a fingerprint before any test ran.</li>
+</ul>
+<p>Limit: synthetic data cannot show how often real faults occur or what real HR data looks like.</p>
+
+<h1>4. How it was tested</h1>
+<table><thead><tr><th>Check</th><th>Result</th><th>Source</th></tr></thead><tbody>
+<tr><td>Python tests</td><td>592 passed, 1 skipped (rerun on 4 December 2026)</td><td>production-readiness.md</td></tr>
+<tr><td>Rust tests</td><td>49 passed against the real API</td><td>production-readiness.md</td></tr>
+<tr><td>Mutation checks</td><td>81 of 81 Python and 15 of 15 Rust rule breaks caught</td><td>production-readiness.md</td></tr>
+<tr><td>Formal model (TLA+)</td><td>41,425 states generated, 10,980 distinct, no error. Four broken variants each detected.</td><td>production-readiness.md</td></tr>
+<tr><td>Dependency scans</td><td>No known vulnerability in 52 Python packages and 112 Rust crates</td><td>production-readiness.md</td></tr>
+<tr><td>Python code coverage</td><td>85 percent of 3,159 statements (measured before the last test additions). Rust coverage was not measured.</td><td>production-readiness.md</td></tr>
+<tr><td>Defects found and fixed</td><td>17 in the production sweep, each reproduced first</td><td>production-readiness.md</td></tr>
+</tbody></table>
+<p>A mutation check breaks one safety rule on purpose and expects the tests to fail. A finite set of checks cannot prove that no defect remains.</p>
+
+<h1>5. Results</h1>
+<h2>5.1 Scale</h2>
+<p>One batch of 1,000,000 employee records went through fetch, seal, assess, approve, publish and reconcile in 2,015 seconds (33.6 minutes). Peak memory across all processes was 3.6 GiB. The target ledger held exactly the changes that were sent.</p>
+<table><thead><tr><th>Stage, first load</th><th>Seconds</th></tr></thead><tbody>
+<tr><td>Fetch from the HR source</td><td>2.6</td></tr><tr><td>Seal (diff and artifact writes)</td><td>8.5</td></tr><tr><td>Hold and assess</td><td>11.8</td></tr><tr><td>Approve</td><td>0.02</td></tr><tr><td>Publish to the mock IGA</td><td>1,928.3</td></tr><tr><td>Reconcile</td><td>0.04</td></tr>
+</tbody></table>
+<p>The long stage is the mock IGA writing one ledger row per change. This says nothing about a real IGA. The owner replaced the original 60-minute limit with an 8 GiB memory cap and no time limit for this run, so the report labels it an extended-limit run. It is one run.</p>
+<h2>5.2 Detection</h2>
+<table><thead><tr><th>Hold budget on normal days</th><th>False holds on normal days</th><th>Fault days found</th></tr></thead><tbody>
+<tr><td>0.5 %</td><td>3 of 754</td><td>676 of 1,039 (65.1 %)</td></tr>
+<tr><td>1 %</td><td>4 of 754 (0.53 %)</td><td>696 of 1,039 (67.0 %)</td></tr>
+<tr><td>2 %</td><td>12 of 754 (1.6 %)</td><td>754 of 1,039 (72.6 %)</td></tr>
+<tr><td>5 %</td><td>42 of 754 (5.6 %)</td><td>893 of 1,039 (86.0 %)</td></tr>
+</tbody></table>
+<p>The goal of 95 percent was not met at any budget tested. Reaching it would need the system to hold about a quarter of normal days. Slow, gradual corruption was caught in 85 of 85 episodes, and the early days of each episode are the ones missed. Broken or replayed data pages were stopped in 112 of 112 test cases that cover five fault kinds. The same engineer generated and evaluated the data, with no blinding.</p>
+
+<h1>6. Production readiness</h1>
+<p><b>Go</b> for a supervised trial on one host with synthetic data. Real drills passed: a service restart under systemd, a database stop and start, a forced kill, and a backup and restore.</p>
+<p><b>No-go</b> for real identity data until these items are done:</p>
+<ul><li>TLS for the Rust screen.</li><li>Keycloak in production mode. It never ran that way here.</li><li>A store for secrets.</li><li>Sessions that survive a restart, and refresh tokens.</li><li>A command to train a first model for a new tenant.</li><li>A test against a real IGA.</li></ul>
+<p>The backup is not encrypted, no point-in-time recovery exists, and no replica exists. The full list is in the deployment runbook.</p>
+
+<h1>7. Risks and limits</h1>
+<ul>
+<li><b>Real IGA.</b> The check against a real product is blocked. The candidate (midPoint) is licensed under the EUPL-1.2, a copyleft license. The owner has not confirmed a release or the license position, and only a development tag was seen. A legal decision and an isolated test system are needed.</li>
+<li><b>Independence.</b> One engineer built, generated and evaluated. Reviews by an external reviewer took place. No independent human review took place.</li>
+<li><b>Reviewers.</b> No study with real reviewers, no accessibility audit and no screen reader test.</li>
+<li><b>Collusion.</b> Two approvers who collude are not prevented. A quorum policy is not built.</li>
+<li><b>Open requirements.</b> Four are not built: connector capability declarations, a rule for high-impact batches with a low score, a Parquet history layer and a rebuild-from-artifacts test.</li>
+<li><b>Cost and schedule.</b> The repository holds no cost or date estimate. None is given here.</li>
+</ul>
+
+<h1>8. Options for the next stage</h1>
+<p>These options are for discussion. The board decides nothing today.</p>
+<ul>
+<li><b>A. Supervised trial.</b> Run with synthetic data and real reviewers. It measures the review workload and tests the screens with people.</li>
+<li><b>B. Real IGA validation.</b> Needs a license decision, a supported release and an isolated test system. It removes the largest open question.</li>
+<li><b>C. Production hardening.</b> The list in section 6. Options A and C can run together.</li>
+</ul>
+
+<h1>Sources</h1>
+<p class="small">docs/evidence/production-readiness.md, docs/evidence/perf/README.md, docs/evidence/perf/tier-1000000.json, docs/evidence/detect/README.md, docs/evidence/real-iga-blocked.md, docs/plan-detail.md (sections 8 and 9), docs/threat-model/threat-model.md, docs/review/architecture-redteam.md, README.md, CONTRIBUTING.md. Each number in this brief is listed with its source in docs/board/fact-check.md.</p>
+<h1>Glossary</h1>
+<table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>IGA</td><td>Identity governance system. It creates accounts and permissions from HR data.</td></tr>
+<tr><td>Batch</td><td>A set of HR changes that arrives together.</td></tr>
+<tr><td>Fingerprint (digest)</td><td>A short code that changes if any byte of the batch changes.</td></tr>
+<tr><td>Tenant</td><td>One customer. Its data stays apart from other customers.</td></tr>
+<tr><td>Row-level security</td><td>A database rule that hides rows of other tenants.</td></tr>
+<tr><td>Mutation check</td><td>A test of the tests: break one rule on purpose and expect a failure.</td></tr>
+<tr><td>Formal model</td><td>A small mathematical model of the release logic, checked over all reachable states.</td></tr>
+<tr><td>Hold budget</td><td>The share of normal days the system may hold.</td></tr>
+<tr><td>Fault day</td><td>A simulated day with an injected fault.</td></tr>
+</tbody></table>
+</body></html>

@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NullShift: one-page summary</title><link rel="stylesheet" href="style.css">
+<style>@page{margin:1.6cm 1.8cm 1.4cm 1.8cm} body{font-size:10pt} h1{font-size:20pt;margin:0 0 2pt} h2{font-size:11pt;margin:8pt 0 2pt} p{margin:0 0 4pt} ul{margin:0 0 4pt 14pt} li{margin-bottom:2pt} table{font-size:9pt;margin:3pt 0 6pt}</style></head><body>
+<h1>NullShift</h1>
+<p><b>A checkpoint between HR data and identity access.</b> Board summary, 4 December 2026. Information only. No decision is requested.</p>
+<h2>Problem</h2>
+<p>An identity governance system (IGA) turns HR data into accounts and permissions. A mapping bug, a reorganization or an attack can alter thousands of records in one file, and the IGA can apply them before a person looks.</p>
+<h2>Solution</h2>
+<p>NullShift seals each batch, checks it, and holds an unusual batch until one person recommends and a different person approves. The approval binds to the exact fingerprint and version. A timeout, a crash or a broken detector never releases anything.</p>
+<h2>Results (synthetic data, one computer)</h2>
+<table><thead><tr><th>Area</th><th>Result</th></tr></thead><tbody>
+<tr><td>Tests</td><td>592 Python passed (1 skipped), 49 Rust passed</td></tr>
+<tr><td>Mutation checks</td><td>96 of 96 deliberate rule breaks caught (81 Python, 15 Rust)</td></tr>
+<tr><td>Formal model</td><td>41,425 states checked, no error</td></tr>
+<tr><td>Scale</td><td>1,000,000 records in one batch, 33.6 minutes, peak memory 3.6 GiB (one run, mock target)</td></tr>
+<tr><td>Detection</td><td>67.0 % of fault days found at a 1 % hold budget. The 95 % goal was not met.</td></tr>
+<tr><td>Defects</td><td>17 found and fixed in the production sweep</td></tr>
+</tbody></table>
+<h2>Status</h2>
+<p><b>Go</b> for a supervised trial on one host with synthetic data. <b>No-go</b> for real identity data until TLS for the Rust screen, Keycloak in production mode, secret storage, a first-model command for new tenants and a real IGA test are done.</p>
+<h2>Risks and limits</h2>
+<ul>
+<li>Real IGA check blocked: the candidate (midPoint) uses the EUPL-1.2 license. A legal decision and an isolated test system are needed.</li>
+<li>All data is synthetic. One engineer built, generated and evaluated. No independent human review.</li>
+<li>No study with real reviewers, no accessibility audit, no screen reader test.</li>
+<li>Four requirements are not built. No cost or date estimate exists.</li>
+</ul>
+<h2>Options for the next stage (for discussion)</h2>
+<p>A. Supervised trial with real reviewers. B. Real IGA validation after a license decision. C. Production hardening. A and C can run together.</p>
+<p class="small">Sources: docs/evidence/production-readiness.md, perf/README.md, detect/README.md, real-iga-blocked.md. Numbers are listed in docs/board/fact-check.md.</p>
+</body></html>

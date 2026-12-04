@@ -17,7 +17,7 @@ tech: markdown records, git
   tech: docs/threat-model/outline.md
 - [x] Fix the test targets and numbers before any test runs {#boot-scope}
   tech: docs/plan-detail.md sections 8 and 9
-- [~] Present the project to the board: deck, brief, one-page summary and question sheet {#boot-board}
+- [x] Present the project to the board: deck, brief, one-page summary and question sheet {#boot-board}
   tech: docs/board/**. Information only, no decision requested. Every number cites its evidence file and is listed in docs/board/fact-check.md
 
 ## Keep release decisions safe in the database {#control-plane}
