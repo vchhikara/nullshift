@@ -28,7 +28,14 @@ Each unit runs with `NoNewPrivileges=yes` and `PrivateTmp=yes`. The services can
 
    The script builds the Rust screen when needed, writes `~/.config/systemd/user/nullshift-*`, writes `~/.config/nullshift/env` (mode 0600, kept when it exists), and checks every unit with `systemd-analyze`.
 3. Open `~/.config/nullshift/env`. Every setting has a comment. The file holds no secrets. Secrets are files in `var/secrets` (mode 0600, folder 0700).
-4. Start the sign-in provider (Keycloak) and create the realm. The units do not include Keycloak. The review app refuses to start while it cannot read the signing keys. A production Keycloak is yours to run (see "What a real deployment must change"). For a trial, the dev launcher starts one on 127.0.0.1:8180 (see `scripts/dev.sh`, which also runs the realm step), and the realm command is `uv run python deploy/oidc/setup_realm.py <keycloak-url> <admin-password> <tenant-id> <domain-id>`. Put the Keycloak address in `NS_KC_URL`.
+4. Start the sign-in provider (Keycloak) and create the realm. The units do not include Keycloak. The review app refuses to start while it cannot read the signing keys. A production Keycloak is yours to run (see "What a real deployment must change"). For a trial on this computer, start the dev Keycloak by hand (do not use `scripts/dev.sh start`: it starts its own review app on port 8400):
+
+   ```bash
+   scripts/pg/pg.sh start    # skip when the database already runs
+   (cd .tools/keycloak-dl/keycloak-26.8.2 && KC_BOOTSTRAP_ADMIN_USERNAME=admin KC_BOOTSTRAP_ADMIN_PASSWORD="$(cat ../../../var/secrets/kcadmin)" setsid nohup bin/kc.sh start-dev --http-host=127.0.0.1 --http-port=8180 > ../../../var/kc/kc.log 2>&1 &)
+   ```
+
+   Create the realm with `uv run python deploy/oidc/setup_realm.py http://127.0.0.1:8180 "$(cat var/secrets/kcadmin)" <tenant-id> <domain-id>`. Put the Keycloak address in `NS_KC_URL`. The drill that tested these units started Keycloak with the command above and reused a realm from earlier dev runs. The realm command itself was not run against a fresh Keycloak in that drill.
 5. Start the main services and the nightly backup.
 
    ```bash

@@ -25,7 +25,9 @@ Evidence labels: **measured** (a command ran here and the result is below), **ve
 | Load: `benchmarks/http_load.py` (50 and 300 clients) | only 200 and 503 answers, no crash. The Rust screen refused 107 requests at 300 clients with 503 and `Retry-After`. Python `/readyz` p99 745 ms at 300 clients. File in [perf](perf/). |
 | 100k-row workload after the lease fix | one batch confirmed, none refused (233.6 s with shared CPU) |
 
-Test counts by suite (default `tests` folder, from the 592): ing, gov, safety, sre, sec, qa, sim, ml, opsml, perf, sto. The split by folder is in `uv run pytest tests --collect-only -q`.
+Test counts by suite (593 collected, which is 592 passed plus 1 skipped): sre 196, ing 86, gov 69, opsml 68, safety 67, sec 39, sto 25, sim 21, ml 12, qa 9, perf 1. Rust: 4 (rules) + 14 (lib) + 1 (expiry) + 18 (hermetic) + 12 (live) = 49 passed, 2 LAN tests ignored in the default run and passed in the LAN run.
+
+Earlier mutation records: the "38 of 38" run (2026-12-03 07:12) is older than both files that caused defect 16 (the path code in `training/artifact.py`, 19:12, and `tests/opsml/test_adaptation.py`, 19:25). So that run is not affected by defect 16. No other full mutation count was recorded between those times.
 
 ## Coverage
 
@@ -69,13 +71,13 @@ Config validation with one clear refusal message. Health and readiness endpoints
 | No command to train and promote a first model for a new tenant | not built | Decide and build. Until then new tenants stay blocked (fail closed) |
 | API-03, GOV-06, STO-01, STO-04 | not built, see [section 8](../plan-detail.md) | Owner decision on scope |
 | Backup is not encrypted, no WAL archive, no replica | out of scope here | Use an encrypted disk, plan point-in-time recovery |
-| A hung delivery keeps its lease while the heartbeat runs | by design, the lease protects against a second sender | Alert on a long lease (see alerts) |
+| A hung delivery keeps its lease while the heartbeat runs | by design, the lease protects against a second sender | No alert exists for a long lease. Add one to `deploy/alerts.yml` |
 | Rust coverage not measured | no llvm tools | Install `llvm-tools` and run `cargo llvm-cov` |
 | No test against a real IGA, no second machine, no real certificate authority, no real full disk, no power cut | not possible here | Test in the target environment |
 
 ## What cannot be proven here
 
-Visual check of the two screens: the page text of the list and detail pages was read by script in loopback mode earlier in the sweep (plain words confirmed, `tests/sre/test_labels.py`). The final LAN-mode run could not repeat the scripted sign-in, and no screenshot was taken. A person must look at both screens once in a browser.
+Visual check of the two screens: the page text of the list and detail pages was read by script in loopback mode earlier in the sweep (plain words confirmed, `tests/sre/test_labels.py`). The final LAN-mode run could not repeat the scripted sign-in, and the browser window was hidden, so a screenshot failed (timeout). The signed-out pages of both screens were read as text in the in-app browser (both show "You are signed out" and a sign-in link). A person must look at both screens once in a browser.
 
 LAN checks after the sweep: `scripts/lan_check.sh` ALL PASS. `cargo test --test lan -- --ignored` 2 passed. The `ns_publisher` role has no BYPASSRLS. No scratch database is left.
 
