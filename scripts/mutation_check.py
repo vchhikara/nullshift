@@ -13,11 +13,16 @@ ROOT = Path(__file__).resolve().parent.parent
 REL = "nullshift/control/release.py"
 
 
+FN_TARGETS: dict[str, tuple[str, str]] = {}  # fn_replace SQL -> (signature, old text), for the preflight
+
+
 def fn_replace(sig: str, old: str, new: str) -> str:
     """SQL that rewrites one stored function with `old` replaced by `new`."""
-    return ("DO $$ DECLARE d text; BEGIN SELECT pg_get_functiondef('" + sig + "'::regprocedure) INTO d; "
+    sql = ("DO $$ DECLARE d text; BEGIN SELECT pg_get_functiondef('" + sig + "'::regprocedure) INTO d; "
             "IF position(" + repr(old).replace('"', "'") + " in d) = 0 THEN RAISE EXCEPTION 'mutation text not found'; END IF; "
             "EXECUTE replace(d, " + repr(old).replace('"', "'") + ", " + repr(new).replace('"', "'") + "); END $$")
+    FN_TARGETS[sql] = (sig, old)
+    return sql
 
 
 def view_without(old: str, new: str = "") -> str:
@@ -231,9 +236,9 @@ MUTATIONS = [
 def pytest(extra: list[str], env: dict[str, str]) -> tuple[int, str]:
     """Run the suite until the first failure. Return the exit code and the first failing test."""
     paths = os.environ.get("NS_MUT_PATHS", "tests").split()  # narrow the suite for a quick run
-    cmd = [sys.executable, "-m", "pytest", *paths, "-q", "-x", "-rf", "-p", "no:cacheprovider", *extra]
+    cmd = [sys.executable, "-m", "pytest", *paths, "-q", "-x", "-rfE", "-p", "no:cacheprovider", *extra]
     r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, check=False)
-    failed = next((ln[7:].split(" - ")[0] for ln in r.stdout.splitlines() if ln.startswith("FAILED ")), "")
+    failed = next((ln.split(" ", 1)[1].split(" - ")[0] for ln in r.stdout.splitlines() if ln.startswith(("FAILED ", "ERROR "))), "")
     return r.returncode, failed
 
 
@@ -264,7 +269,30 @@ def run_one(m: tuple[object, ...], env: dict[str, str]) -> tuple[str, str, str]:
             pw = (ROOT / "var/secrets/nsadmin").read_text().strip()
             psycopg.connect(f"host=127.0.0.1 port=54329 dbname=postgres user=nsadmin password={pw}",
                             autocommit=True).execute(str(b))  # type: ignore[call-overload]
-    return str(name), "detected" if code != 0 else "SURVIVED", failed
+    # exit 1 = a test failed. Any other non-zero code (interrupted, usage error) or an empty first failure
+    # proves nothing, so it is INVALID and not "detected".
+    verdict = "SURVIVED" if code == 0 else "detected" if code == 1 and failed else "INVALID"
+    return str(name), verdict, failed
+
+
+def preflight(todo: list[tuple[object, ...]]) -> list[str]:
+    """Check before the long run that every mutation still applies. Return the problems."""
+    import psycopg
+    bad: list[str] = []
+    pw = (ROOT / "var/secrets/nsadmin").read_text().strip()
+    with psycopg.connect(f"host=127.0.0.1 port=54329 dbname=nullshift_dev user=nsadmin password={pw}") as c:
+        for name, kind, a, b, *rest in todo:
+            if kind == "src":
+                text = (ROOT / "src" / (str(rest[0]) if rest else REL)).read_text()
+                for x in (a if isinstance(a, tuple) else (a,)):
+                    if text.count(x) == 0:
+                        bad.append(f"{name}: source text not found")
+            elif str(a) in FN_TARGETS:
+                sig, old = FN_TARGETS[str(a)]
+                row = c.execute("SELECT position(%s in pg_get_functiondef(%s::regprocedure))", (old, sig)).fetchone()
+                if not row or row[0] == 0:
+                    bad.append(f"{name}: text not found in stored function {sig}")
+    return bad
 
 
 def main() -> int:
@@ -279,6 +307,10 @@ def main() -> int:
     print("baseline: pass", flush=True)
     only = sys.argv[1] if len(sys.argv) > 1 else ""
     todo = [m for m in MUTATIONS if only in str(m[0])]
+    if problems := preflight(todo):
+        print("preflight failed:\n  " + "\n  ".join(problems))
+        return 2
+    print(f"preflight: {len(todo)} mutations apply", flush=True)
     shared = [m for m in todo if m[1] == "sql" and m[3]]
     plain = [m for m in todo if m not in shared]
     results: list[tuple[str, str, str]] = []
@@ -292,8 +324,16 @@ def main() -> int:
             show(r)
     for m in shared:
         show(run_one(m, env))
-    survived = [r[0] for r in results if r[1] == "SURVIVED"]
-    print(f"{len(results) - len(survived)}/{len(results)} mutations detected", flush=True)
+    # A detection whose first failure is a timing test may come from CPU load. Run it again alone.
+    timing = ("test_lease_renewal", "test_worker_e2e", "test_load", "test_perf")
+    for i, r in enumerate(results):
+        if r[1] == "detected" and any(t in r[2] for t in timing):
+            m = next(x for x in todo if x[0] == r[0])
+            again = run_one(m, env)
+            print(f"re-run alone: {again[1]:9} {r[0]}", flush=True)
+            results[i] = again if again[1] != "detected" else r
+    survived = [r[0] for r in results if r[1] in ("SURVIVED", "INVALID")]
+    print(f"{len(results) - len(survived)}/{len(results)} mutations detected" + (f"; not proven: {survived}" if survived else ""), flush=True)
     return 1 if survived else 0
 
 
