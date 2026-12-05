@@ -167,7 +167,7 @@ def test_cusum_collects_a_slow_drift_over_days() -> None:
 def test_elapsed_days_adds_a_warning_and_a_rate_and_leaves_the_score(rig, stream) -> None:  # type: ignore[no-untyped-def]
     champion(rig, stream)
     b1 = _released(rig, org(8))
-    b2 = _held(rig, _titled("Engineer L9"))
+    b2 = _held(rig, _titled("Engineer L3"))
     one = _ev(rig, b2)
     assert one["elapsed_days"] == 1 and one["rate_per_day"] is None and one["warnings"] == []
     rig.world.admin.execute("ALTER TABLE batch_manifest DISABLE TRIGGER USER")

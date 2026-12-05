@@ -281,7 +281,7 @@ def test_b5_reasons_use_the_weekday_context_of_the_score() -> None:
     weekday, weekend = "2025-06-04", "2025-06-07"  # a Wednesday and a Saturday
     assert bank.reasons(m, f) == []  # old code: all-history p95 is 50, so 30 never shows
     r = evidence.reasons(m, weekday, f)
-    assert [x["feature"] for x in r] == ["n_chg"] and r[0]["history_p95"] == 5.0 and r[0]["context"] == "weekday"
+    assert [x["feature"] for x in r] == ["n_chg"] and r[0]["history_p95"] == 5.0 and r[0]["context"] == "regular"  # F11: three contexts (regular, off, promo)
     assert evidence.reasons(m, weekend, f) == []  # 30 is normal for a weekend
 
 
