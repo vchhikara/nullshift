@@ -72,7 +72,7 @@ class Org:
                  if r["status"] == "active" and r["department"] == dept and i != avoid
                  and self.latent[i]["grade"] > grade and self.latent[i]["grade"] >= 3
                  and len(self.reports[i]) < self.cfg.span]
-        return str(self.rng.choice(sorted(cands))) if cands else self.heads[dept]
+        return str(self.rng.choice(sorted(cands))) if cands else self.heads.get(dept) or next(iter(self.rows))  # D00 has no head: the root
 
     def managers_by_dept(self) -> dict[str, list[str]]:
         out: dict[str, list[str]] = {}
