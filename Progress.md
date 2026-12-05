@@ -12,11 +12,11 @@ Figures (13 tuning configs, 1,017 normal days, synthetic, in-sample with selecti
 - Live features (the serving path): router union 9.4% (bulk n_title 1.5%, correlated n_dept 2.2%, privileged score 1.5%, mass n_status 1.5%, mapping n_unseen 4.9%, graph rule 0.2%). One shared score with the same margins: 9.3%. The router does not lower false holds on the live path. It names the fired check. All 6 families: every tuning fault day caught (in-sample).
 - Remaining miss risk about 1/(n+1) per family (0.7% at n=145). No threshold certifies 100%.
 
-Checks run: `uv run ruff check scripts tests src` pass, `uv run mypy` pass, `uv run pytest tests/opsml tests/safety tests/ml` pass (220 plus 41, against the main checkout database), new `tests/opsml/test_router.py` (3). Tests changed: `test_artifact.py` (params has the router key), `test_adaptation.py` (the false-hold gate test clears the router). Mutation entries added (4, name prefix "router"): NOT RUN (3 hours, needs the full suite and Keycloak stopped).
+Checks run: `uv run ruff check scripts tests src` pass, `uv run mypy` pass, `uv run pytest tests/opsml tests/safety tests/ml` pass (220 plus 41, against the main checkout database), new `tests/opsml/test_router.py` (3). Tests changed: `test_artifact.py` (params has the router key), `test_adaptation.py` (the false-hold gate test clears the router). Mutation entries added (4, name prefix "router"): RUN 2026-12-06 with `uv run python scripts/mutation_check.py router` (Keycloak stopped), baseline and control passed, 4 of 4 detected. First failures: `test_adaptation.py::test_legitimate_drift_challenger_lowers_false_holds_and_keeps_severe_cases` (check never fires, hold ignores the checks), `test_router.py::test_router_holds_on_any_check_and_names_it` (drops the integrity rule), `test_router.py::test_changed_router_is_refused` (load skips the cut comparison). Log: `var/mut-router.txt`.
 
 Not verified: fresh draw stream half, full suite (`tests/sim`, `qa`, `sec`, `sre` not run in this worktree), Keycloak or UI paths, mutation run, audit-log read restriction to trainers (insert tested, read policy not checked), real HR data.
 
-LOCKED by the owner on 2026-12-06: the router stays as built and the 5 misses are accepted (PLAN.md decisions). Next: a mutation run with `scripts/mutation_check.py router`.
+LOCKED by the owner on 2026-12-06: the router stays as built and the 5 misses are accepted (PLAN.md decisions). Next: nothing open for the router except the owner's call on the privileged_exposure misses.
 
 
 ## Outside gap review, wave 1 (2026-12-05, PLAN.md {#rev-detail-fix}, {#rev-empty}, {#as-fresh})
