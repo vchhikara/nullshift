@@ -287,7 +287,7 @@ def test_b5_reasons_use_the_weekday_context_of_the_score() -> None:
 
 def test_b6_no_reason_shows_the_plain_text(ui: UI) -> None:
     day = ui.stream[522]
-    f = dict(day.f, **{k: float(sorted(ui.loaded.model.all[k])[0]) for k in evidence.bank.BANK_FEATS})
+    f = dict(day.f, **{k: float(min(ui.loaded.model.all[k])) for k in evidence.bank.BANK_FEATS})
     ev = evidence.build(ui.loaded, day.iso, f, changes=[], impact={"effects": []}, plans=[])
     assert ev["reasons"] == [] and ev["reasons_note"] == "no single reason found"
     b, digest = ui.world.batch(ui.t, ui.d)
@@ -319,3 +319,43 @@ def test_b10_rate_limit_returns_429_per_client_and_health_is_exempt(db: str) -> 
     assert c.get("/healthz").status_code == 200
     now[0] = 11.0
     assert c.get("/batches", headers={"Authorization": "Bearer junk"}).status_code == 401
+
+
+# ---- S4: F5 F7 F9 (evaluation scripts, read-only on the stored reports) -----------------------
+def test_f5_rates_table_has_each_class_next_to_fault_recall() -> None:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
+    import eval_rates
+    rep = json.loads((Path(__file__).parents[2] / "docs/evidence/detect/test-report.json").read_text())
+    t = eval_rates.table(rep)
+    head = next(x for x in t.splitlines() if x.startswith("| budget"))
+    assert [c.strip() for c in head.strip("|").split("|")] == [
+        "budget", "normal", "legit_ev", "legit_noev", "repair", "fault recall"]
+    one = next(x for x in t.splitlines() if x.startswith("| 1% "))
+    assert "5/284" in one and "3/8" in one and "6/7" in one and "79/93" in one and "250/358" in one
+
+
+def test_f7_eval_counts_agree() -> None:
+    import subprocess
+    import sys
+    from pathlib import Path
+    r = subprocess.run([sys.executable, str(Path(__file__).parents[2] / "scripts/check_eval_counts.py")],
+                       capture_output=True, text=True, check=False)
+    assert r.returncode == 0, r.stdout
+    assert "79" in r.stdout and "85" in r.stdout and "numbers agree" in r.stdout
+
+
+def test_f9_pooled_and_own_calibration_use_their_own_thresholds() -> None:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
+    import eval_calibration as c
+    rec = lambda split, sc: {"split": split, "scores": sc}
+    recs = [rec("calibration", 1.0), rec("calibration", 2.0), rec("calibration", 3.0), rec("test", 2.5)]
+    s = [1.0, 2.0, 3.0, 2.5]
+    assert c.threshold(recs, s, 0.5) == 2.0  # own: 2.5 is above, so it is held
+    assert c.threshold(recs, [10.0, 20.0, 30.0, 2.5], 0.5) == 20.0  # a pooled threshold from other tenants
+    md = (Path(__file__).parents[2] / "docs/evidence/eval-calibration.md").read_text()
+    assert "| all | pooled | 5/284 | 79/93 | 250/358 |" in md  # equals test-report.json at the 1 % budget
+    assert "| all | own |" in md
