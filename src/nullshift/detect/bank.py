@@ -10,7 +10,7 @@ import numpy as np
 from sklearn.ensemble import IsolationForest  # type: ignore[import-untyped]
 
 from nullshift.detect import plans
-from nullshift.detect.calendar import context as context  # three contexts (F11)
+from nullshift.detect.calendar import context  # three contexts (F11)
 from nullshift.detect.features import NAMES, Extractor
 from nullshift.twin.feed import ObservedDay
 from nullshift.twin.policy import POLICY_VERSION

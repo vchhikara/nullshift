@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from test_detect import base, day, row
+from test_detect import base, day
 
 from nullshift.detect import bank
 from nullshift.detect.calendar import CONTEXTS, context

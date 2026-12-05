@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 
 from nullshift.detect import bank
+from nullshift.detect.calendar import context
 from nullshift.review import labels
 from nullshift.training.artifact import Loaded
 
@@ -15,7 +16,7 @@ NO_REASON = labels.NO_REASON
 
 def pool(m: bank.Model, iso: str) -> dict[str, np.ndarray]:
     """History of the same weekday context as the score. Sparse context pools to all days (like score_raw)."""
-    h = m.ctx.get(bank.context(iso))
+    h = m.ctx.get(context(iso))
     return m.all if h is None or len(h["n_chg"]) < bank.MIN_CONTEXT else h
 
 
@@ -23,7 +24,7 @@ def reasons(m: bank.Model, iso: str, f: dict[str, float]) -> list[dict[str, Any]
     """Features above the p95 of the score's own weekday context, largest tail first. Max 3."""
     p = pool(m, iso)
     out: list[dict[str, Any]] = [{"feature": k, "observed": f[k], "history_p95": float(np.quantile(p[k], 0.95)),
-            "tail": bank._tail(p[k], f[k]), "context": bank.context(iso)} for k in bank.BANK_FEATS]
+            "tail": bank._tail(p[k], f[k]), "context": context(iso)} for k in bank.BANK_FEATS]
     return sorted((o for o in out if o["observed"] > o["history_p95"]), key=lambda o: -float(o["tail"]))[:3]
 
 
