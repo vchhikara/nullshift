@@ -8,6 +8,10 @@ groups:
         expr: nullshift_source_freshness_seconds > 7200
         for: 10m
         runbook: runbooks/source-stale.md
+      - alert: SourceNeverDelivered
+        expr: nullshift_sources_never_delivered > 0
+        for: 10m
+        runbook: runbooks/source-stale.md
       - alert: ReviewBacklogOld
         expr: nullshift_batch_oldest_age_seconds{state="held"} > 86400
         for: 15m

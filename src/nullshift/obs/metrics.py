@@ -62,7 +62,8 @@ class Registry:
 
     def render(self) -> str:
         def lab(names: tuple[str, ...], vals: tuple[str, ...], extra: str = "") -> str:
-            parts = [f'{n}="{v}"' for n, v in zip(names, vals, strict=True)]
+            esc = [v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") for v in vals]  # Prometheus text format
+            parts = [f'{n}="{v}"' for n, v in zip(names, esc, strict=True)]
             if extra:
                 parts.append(extra)
             return "{" + ",".join(parts) + "}" if parts else ""
@@ -103,10 +104,20 @@ def business_metrics(conn: psycopg.Connection[Any], tenant: UUID, reg: Registry)
                     " FROM identity_domain")
         reg.set("nullshift_unreconciled_generations", "Approved generations not yet reconciled",
                 float(cur.fetchone()["n"]))  # type: ignore[index]
-        cur.execute("SELECT coalesce(max(extract(epoch FROM now() - ingested_at)), -1) AS age FROM"
-                    " (SELECT max(ingested_at) AS ingested_at FROM batch_manifest) x")
-        reg.set("nullshift_source_freshness_seconds", "Seconds since the last sealed batch (-1: none)",
-                float(cur.fetchone()["age"]))  # type: ignore[index]
+        cur.execute("SELECT s.external_id AS source, extract(epoch FROM now() - max(m.ingested_at)) AS age"
+                    " FROM source s LEFT JOIN batch_manifest m ON m.tenant_id = s.tenant_id"
+                    " AND m.source_id = s.id GROUP BY s.id, s.external_id")
+        worst: dict[str, float] = {}  # one external_id can exist in two domains: keep the staler one
+        never = 0
+        for r in cur.fetchall():
+            if r["age"] is None:  # no sealed batch: nothing to age, so it is only counted
+                never += 1
+            else:
+                worst[r["source"]] = max(worst.get(r["source"], 0.0), float(r["age"]))
+        for src, age in sorted(worst.items(), key=lambda kv: -kv[1]):  # stalest first, so the cap keeps it
+            reg.set("nullshift_source_freshness_seconds", "Seconds since the newest sealed batch of each source",
+                    age, ("source",), (src,))
+        reg.set("nullshift_sources_never_delivered", "Sources that never sealed a batch", never)
         cur.execute("SELECT count(*) AS n FROM batch b WHERE b.state = 'held' AND NOT EXISTS ("
                     " SELECT 1 FROM assessment a JOIN model_pointer p ON p.champion_id = a.model_id"
                     " WHERE a.batch_id = b.id AND a.batch_version = b.version)")

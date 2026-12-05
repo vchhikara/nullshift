@@ -78,3 +78,10 @@ def test_business_gauges_read_real_rows_and_a_stale_assessment_shows(db: str, wo
         business_metrics(c, t, reg2)
     assert "nullshift_held_without_current_assessment 0.0" in reg2.render()
     assert str(b) not in text and str(t) not in text  # ids are never labels
+
+
+def test_label_values_are_escaped_in_the_text_output() -> None:
+    from nullshift.obs.metrics import Registry
+    reg = Registry()
+    reg.set("nullshift_probe", "probe", 1.0, ("source",), ('a"b\\c\nd',))
+    assert 'nullshift_probe{source="a\\"b\\\\c\\nd"} 1.0' in reg.render()

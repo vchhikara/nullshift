@@ -15,9 +15,20 @@ def threshold(expr: str) -> tuple[str, str, float]:
     return m.group(1), m.group(3) or "", float(m.group(4))
 
 
+def fired_alerts(text: str) -> set[str]:
+    """An alert fires when any series of its metric (with its label, if any) is above the limit."""
+    fired: set[str] = set()
+    for name, expr, _ in RULES:
+        metric, state, limit = threshold(expr)
+        for m in re.finditer(rf"^{re.escape(metric)}(\{{([^}}]*)\}})? ([-\d.eE+]+)$", text, re.MULTILINE):
+            if (not state or f'state="{state}"' in (m.group(2) or "")) and float(m.group(3)) > limit:
+                fired.add(name)
+    return fired
+
+
 def test_every_alert_has_a_real_metric_and_runbook() -> None:
     src = (ROOT / "src/nullshift/obs/metrics.py").read_text()
-    assert len(RULES) == 5
+    assert len(RULES) == 6
     for name, expr, rb in RULES:
         metric, _, _ = threshold(expr)
         assert f'"{metric}"' in src, name
@@ -37,22 +48,40 @@ def test_simulated_faults_cross_the_alert_thresholds(db: str, world: World) -> N
     reg = Registry()
     with connect("ns_release", db) as c:
         business_metrics(c, t, reg)
-    text = reg.render()
-    fired = set()
-    for name, expr, _ in RULES:
-        metric, state, limit = threshold(expr)
-        sel = f'{metric}{{state="{state}"}}' if state else metric
-        m = re.search(rf"^{re.escape(sel)} ([\d.-]+)$", text, re.MULTILINE)
-        if m and float(m.group(1)) > limit:
-            fired.add(name)
     # no operation is uncertain in this fixture (that alert is not simulated here)
-    assert fired == {"SourceStale", "ReviewBacklogOld", "ReconciliationStuck", "AssessmentMissingOrStale"}
+    assert fired_alerts(reg.render()) == {"SourceStale", "ReviewBacklogOld", "ReconciliationStuck",
+                                          "AssessmentMissingOrStale"}
 
 
-def test_a_source_that_never_delivered_reports_minus_one_and_raises_no_alert(db: str, world: World) -> None:
+def test_a_source_that_never_delivered_is_counted_and_raises_the_never_delivered_alert(db: str, world: World) -> None:
     t = world.tenant()
-    world.domain(t)
+    d = world.domain(t)
+    world.source(t, d)  # registered source, no sealed batch
     reg = Registry()
     with connect("ns_release", db) as c:
         business_metrics(c, t, reg)
-    assert "nullshift_source_freshness_seconds -1.0" in reg.render()  # known gap: SourceStale ignores it
+    text = reg.render()
+    assert "nullshift_sources_never_delivered 1.0" in text
+    assert "nullshift_source_freshness_seconds{" not in text  # no age for it, so SourceStale cannot see it
+    assert fired_alerts(text) == {"SourceNeverDelivered"}
+
+
+def test_a_stale_source_alerts_while_a_fresh_source_does_not(db: str, world: World) -> None:
+    t = world.tenant()
+    d = world.domain(t)
+    stale_batch, _ = world.batch(t, d, state="assessing")  # manifest for source hr-1
+    fresh_batch, _ = world.batch(t, d, state="assessing")  # moved to source hr-2 below
+    fresh_src = world.source(t, d, "hr-2")
+    with world.admin.transaction():  # test setup only: skip the append-only guard
+        world.admin.execute("SET LOCAL session_replication_role = replica")
+        world.admin.execute("UPDATE batch_manifest SET ingested_at = now() - interval '3 hours'"
+                            " WHERE batch_id = %s", (stale_batch,))
+        world.admin.execute("UPDATE batch_manifest SET source_id = %s WHERE batch_id = %s",
+                            (fresh_src, fresh_batch))
+    reg = Registry()
+    with connect("ns_release", db) as c:
+        business_metrics(c, t, reg)
+    text = reg.render()
+    ages = dict(re.findall(r'nullshift_source_freshness_seconds\{source="([^"]+)"\} ([-\d.eE+]+)', text))
+    assert float(ages["hr-1"]) > 7200 and float(ages["hr-2"]) < 7200
+    assert fired_alerts(text) == {"SourceStale"}

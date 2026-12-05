@@ -1,6 +1,28 @@
 # Progress.md
 
-Updated: 2026-12-04. Milestones M1a to M5 are built and pushed. The stock IGA test (B5) stays blocked. The 1M-row run finished on 2026-12-04 under extended limits (see the section below). Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
+Updated: 2026-12-05 (outside gap review, wave 1, first section below). Milestones M1a to M5 are built and pushed. The stock IGA test (B5) stays blocked. The 1M-row run finished on 2026-12-04 under extended limits (see the section below). Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
+
+## Outside gap review, wave 1 (2026-12-05, PLAN.md {#rev-detail-fix}, {#rev-empty}, {#as-fresh})
+
+State: wave 1 is done. Source: [docs/review/gap-register-2026-12-05.md](docs/review/gap-register-2026-12-05.md) (70 items, 63 Yes, 2 Partly, 5 No). Plan and rules: PLAN.md `## decisions`, entry 2026-12-05.
+
+Fixed in wave 1:
+- B1 to B4: real assessments open on both detail routes (probe returned HTTP 500 before). Old and new values show for the first 1,000 changes. Manager values show as keyed pseudonyms. The heading reads "What the detector found". The score text no longer says "out of 1".
+- F12: an empty batch is assessed, held and marked "abstain".
+- D3, D4: freshness is reported for each source. A source that never delivered raises `SourceNeverDelivered`. Label values are escaped in the metrics text. The assertion that expected -1 was replaced (requirement change).
+- E2: runbook says `sealed`. B8, F10, F14 confirmed as Yes.
+- ADR-0015 proposes saved scoring state for A1 to A6.
+
+a helper use: three read-only or narrow jobs. One (E5) stopped correctly because `ns_training` cannot read `training_policy`. A fourth job is not needed in this wave.
+
+Not done (next work period, in this order):
+1. Safety wave, by the main stream: migration 0009 (C1 recommendation check in the trigger, E5 `ns_training_cap()`), C7 operation ID with the domain (check in-flight batches first), C5, C6, E6, E7, then mutation entries for the new rules.
+2. After the owner answers ADR-0015: A1 to A6.
+3. Owner decisions in one batch: D5, A4, F1 to F6, F11, E12, B7, C3, G4, G5, G7 (production part), F15, H2.
+4. Small items for helper: B5, B6, B9, B10, C8, G6, G8 (disjoint files, one each).
+
+Commands run: new tests `tests/safety/test_review_real_assessment.py` (3 passed), Rust `change_tests` (2 passed), `tests/sre/test_alerts.py`, `tests/sre/test_obs.py`, ruff, mypy, clippy, fmt. Full suite result: see the line below.
+Full suite after wave 1: 601 passed, 13 skipped (Keycloak off, private seeds) in 462 s. Before wave 1: 596 passed.
 
 ## 1M benchmark (2026-12-04, PLAN.md {#as-1m})
 

@@ -221,7 +221,7 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 - [ ] Make the promotion gate check protected cases and the current champion {#rev-gate-fix}
   tech: gap register E8, E9
   from: roadmap
-- [ ] Alert when a source never delivered and track freshness for each source {#as-fresh}
+- [x] Alert when a source never delivered and track freshness for each source {#as-fresh}
   tech: gap register D3, D4. metrics.py, alerts.yml, test_alerts.py
 
 ## decisions
