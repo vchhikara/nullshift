@@ -69,7 +69,7 @@ def score_raw(m: Model, iso: str, f: dict[str, float]) -> dict[str, float]:
         "rate": f["n_chg"] / f["headcount"],
         "seasonal": (f["n_chg"] - med) / mad,
         "designation": f["n_title"] / f["headcount"],
-        "bank": max(_tail(pool[k], f[k]) for k in BANK_FEATS),
+        "bank": float(np.mean(sorted((_tail(pool[k], f[k]) for k in BANK_FEATS), reverse=True)[:2])),  # K5
         "iforest": float(-m.forest.score_samples(vec(f).reshape(1, -1))[0]),
     }
     return s
@@ -127,7 +127,7 @@ class Stream:
         return Decision(od.day, s, False, n_expl, reasons(self.model, f))
 
 
-COMBINED = ("bank", "iforest", "designation")
+COMBINED = ("bank", "iforest", "designation", "seasonal")  # K2
 
 
 def combine(cal: dict[str, np.ndarray], s: dict[str, float]) -> float:

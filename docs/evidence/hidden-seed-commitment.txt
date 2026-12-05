@@ -1,0 +1,4 @@
+sha256 054426debd90f841b7ae1fd5b9d665430e17879c9fb465c0cfe8dc4b7bb1b49f
+time_utc 2026-12-05T16:02:59Z
+scheme sha256 of the secret text (64 hex characters)
+label process-blinded

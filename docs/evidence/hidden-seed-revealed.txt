@@ -1,0 +1,15 @@
+{'seed': 8541763858631383068, 'variant': 'A', 'population': 1000}
+{'seed': 18084225300911860135, 'variant': 'A', 'population': 1000}
+{'seed': 8221853716577430126, 'variant': 'A', 'population': 1000}
+{'seed': 2610493429864246615, 'variant': 'A', 'population': 1000}
+{'seed': 16720390055277331114, 'variant': 'A', 'population': 1000}
+{'seed': 8987240869225848368, 'variant': 'A', 'population': 1000}
+{'seed': 6901832601598564502, 'variant': 'A', 'population': 1000}
+{'seed': 15367995000264123702, 'variant': 'B', 'population': 1000}
+{'seed': 5025522831388350929, 'variant': 'B', 'population': 1000}
+{'seed': 15857154665533684644, 'variant': 'B', 'population': 1000}
+{'seed': 14304588960610476409, 'variant': 'B', 'population': 1000}
+{'seed': 13965572681196113388, 'variant': 'B', 'population': 1000}
+{'seed': 17283424308780931334, 'variant': 'B', 'population': 1000}
+{'seed': 3300103940604957826, 'variant': 'B', 'population': 1000}
+2026-12-05T16:39:18Z
