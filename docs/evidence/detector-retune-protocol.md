@@ -82,3 +82,7 @@ No window or CUSUM term enters the hold score (ADR-0015 rule 6). So no candidate
 - Synthetic twin. No real data.
 - The detector tests include a frozen-hash test. After the refit it must read the new hash. That is a recorded requirement change and is the only reason to edit that test.
 - Saved models carry the old detector hash and the old feature version. After the refreeze they are rejected on load. They must be refitted (a lead action after merge). Written in the report.
+
+## Amendment 1 (2026-12-05, before any result was seen)
+
+Seed 3004 (variant B) stops inside the twin generator with `KeyError: 'D00'` (`twin/org.py` `pick_manager`). The generator is outside this stream. The simulation of all 13 tuning seeds was tried once, only to find this crash, and no score was computed. Seed 3004 is replaced by seed 3009 (variant B). The list is now: 1001 to 1005, 3001, 3002, 3003, 3005, 3006, 3007, 3008, 3009. The generator defect is reported to the lead. If a hidden config crashes the same way, the run is reported as blocked for that config and the config is not replaced.

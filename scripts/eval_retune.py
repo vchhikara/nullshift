@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LAG = 7  # days between a day and the moment its checked state becomes visible to scoring
 FIRST_EVAL = SPLITS["development"][0]
 TUNING = [make(s) for s in (1001, 1002, 1003, 1004, 1005)] + [
-    make(3000 + i, "A" if i % 2 else "B") for i in range(1, 9)]
+    make(3000 + i, "A" if i % 2 else "B") for i in (1, 2, 3, 5, 6, 7, 8, 9)]  # 3004 crashes the twin (Amendment 1)
 
 
 def allow(cfgs: list[Config]) -> None:
