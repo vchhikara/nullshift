@@ -2,13 +2,13 @@
 
 Source: three outside reports written by a session that could read only the GitHub repository (project report, requirements fit report, tech stack report). The owner excluded two findings on purpose: the UI image that differs from the product, and the real IGA and real HR data that wait for a later phase.
 
-Each item was checked against this repository at commit `d0565aa`. Columns: **Gap Now?** is Yes while the gap still exists and No after a fix or when the item was never a gap. **Kind** is defect, design limit, owner decision or minor. **Status** is Fixed, Open or Deferred (Not needed for items that are no gap). Deferred now applies to G7 only, because it needs a production setup that does not exist yet. The owner ordered on 2026-12-05 that every other item is Open and done now.
+Each item was checked against this repository at commit `d0565aa`. Columns: **Gap Now?** is Yes while the gap still exists and No after a fix or when the item was never a gap. **Kind** is defect, design limit, owner decision or minor. **Status** is Fixed, Open or Deferred (Not needed for items that are no gap). Deferred applies to items that need something that does not exist yet: G7 (a production setup), F11 (a real HR field set) and F15 (a real IGA role model). The owner ordered on 2026-12-05 that every other item is Open and done now.
 
 The first check used four verdict words (Yes, Partly, Unverified, No). The tables now show the current state only. Partly items (B10, E9, E2) count as Yes until fully fixed.
 
 Runs done on 2026-12-05: a probe through the real seal, assess and detail flow (B1), a replay of dev seed 1001 through the stream path and the live path (A1, A2), a zero-headcount call (F12), and the full test suite (596 passed, 13 skipped because Keycloak was off, 459 s). The probe file was deleted.
 
-Totals at the first check (commit `d0565aa`): 63 Yes, 2 Partly, 5 No. Gap Now on 2026-12-05: 52 Yes, 18 No (13 fixed, 5 never a gap). Of the 52, 51 are Open and 1 (G7) is Deferred. E2 and E9 and B10 were Partly and count as Yes until fully fixed.
+Totals at the first check (commit `d0565aa`): 63 Yes, 2 Partly, 5 No. Gap Now on 2026-12-05: 52 Yes, 18 No (13 fixed, 5 never a gap). Of the 52, 49 are Open and 3 (G7, F11, F15) are Deferred. E2 and E9 and B10 were Partly and count as Yes until fully fixed.
 
 ## A. Live scoring differs from the tested scoring
 
@@ -89,11 +89,11 @@ Totals at the first check (commit `d0565aa`): 63 Yes, 2 Partly, 5 No. Gap Now on
 | F8 | No | none | Not needed | The final results key episodes by `(config, id)` (README line 43). |
 | F9 | Yes | design limit | Open | The evaluation pools calibration across configurations. Live serving uses per-tenant calibration. From the report. |
 | F10 | Yes | defect | Open | helper search: no test injects a single privileged identity change. `test_impact.py` covers a mixed batch. |
-| F11 | Yes | owner decision | Open | `canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar. |
+| F11 | Yes | owner decision | Deferred | `canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar. |
 | F12 | No | defect | Fixed | Zero headcount raises `ZeroDivisionError` in `score_raw`. `evidence.build` scores before it reports abstention. |
 | F13 | Yes | defect | Open | The 60-row minimum counts fitting rows. Several rows can share one day. |
 | F14 | Yes | defect | Open | helper search: no test gives one feature vector to two models and expects different holds. |
-| F15 | Yes | owner decision | Open | The impact policy `roles-1` is a toy title rule. No real entitlement mapping. |
+| F15 | Yes | owner decision | Deferred | The impact policy `roles-1` is a toy title rule. No real entitlement mapping. |
 
 ## G. Scale, storage and operations
 
@@ -129,3 +129,4 @@ The work covers every item marked Yes or Partly (62 items), after the three Unve
 - 2026-12-05 status table update: D3 and D4 (per-source freshness and the never-delivered alert) were fixed in wave 1 and are now marked. C5 stays open and needs an ADR first. Mutation run for the new entries not done yet.
 - 2026-12-05 owner decisions locked for 16 items (reviewer record linked above). Status changed to Deferred for 14 and Open for B7 and F5. Gap Now is unchanged.
 - 2026-12-05 owner order: every Deferred item becomes Open and is done now, except G7 (needs a production setup). Open 51, Deferred 1 (G7). The reviewer record still describes the recommended approach for each item.
+- 2026-12-05 owner rule: items that need a real HR field or a real IGA model stay Deferred. F11 and F15 go back to Deferred. Open 49, Deferred 3 (G7, F11, F15).

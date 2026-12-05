@@ -51,11 +51,11 @@ F. Detection quality (synthetic data),F7,Yes,minor,Open,"Gradual episodes: 79 in
 F. Detection quality (synthetic data),F8,No,none,Not needed,"The final results key episodes by `(config, id)` (README line 43)."
 F. Detection quality (synthetic data),F9,Yes,design limit,Open,The evaluation pools calibration across configurations. Live serving uses per-tenant calibration. From the report.
 F. Detection quality (synthetic data),F10,Yes,defect,Open,helper search: no test injects a single privileged identity change. `test_impact.py` covers a mixed batch.
-F. Detection quality (synthetic data),F11,Yes,owner decision,Open,"`canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar."
+F. Detection quality (synthetic data),F11,Yes,owner decision,Deferred,"`canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar."
 F. Detection quality (synthetic data),F12,No,defect,Fixed,Zero headcount raises `ZeroDivisionError` in `score_raw`. `evidence.build` scores before it reports abstention.
 F. Detection quality (synthetic data),F13,Yes,defect,Open,The 60-row minimum counts fitting rows. Several rows can share one day.
 F. Detection quality (synthetic data),F14,Yes,defect,Open,helper search: no test gives one feature vector to two models and expects different holds.
-F. Detection quality (synthetic data),F15,Yes,owner decision,Open,The impact policy `roles-1` is a toy title rule. No real entitlement mapping.
+F. Detection quality (synthetic data),F15,Yes,owner decision,Deferred,The impact policy `roles-1` is a toy title rule. No real entitlement mapping.
 "G. Scale, storage and operations",G1,Yes,design limit,Open,Materialization is in memory. The gateway reloads the artifact for each page. Peak RSS at 1M rows: about 3.5 GiB.
 "G. Scale, storage and operations",G2,Yes,design limit,Open,"The 1M run used a 6-hour IGA timeout. The worker limit is 300 seconds. Service limits: 512 MiB (review, publisher, reconciler), 256 MiB (Rust UI)."
 "G. Scale, storage and operations",G3,Yes,design limit,Open,"No multi-tenant, saturation or soak test. No 1M sparse-delta run."
