@@ -301,6 +301,22 @@
     "summary": "Api Log"
    }
   },
+  "/api/models/selection": {
+   "get": {
+    "operationId": "selection_report_api_models_selection_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Selection Report"
+   }
+  },
   "/api/models/{model}/promote": {
    "post": {
     "operationId": "promote_api_models__model__promote_post",

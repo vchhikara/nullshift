@@ -168,7 +168,7 @@ function ns_release ns_assessment_current(p_assessment bigint, p_batch uuid, p_v
 function ns_release ns_batch_history(p_batch uuid)
 function ns_release ns_cur_tenant()
 function ns_release ns_has_recommendation(p_batch uuid, p_version integer, p_digest text, p_not_by text, p_max_age integer)
-function ns_release ns_label_add(p_batch uuid, p_status text, p_method text, p_verifier text, p_verifier_subject text)
+function ns_release ns_label_add(p_batch uuid, p_status text, p_method text, p_verifier text, p_verifier_subject text, p_family text)
 function ns_release ns_model_bootstrap(p_model uuid, p_actor text)
 function ns_release ns_model_freeze(p_on boolean, p_actor text, p_domain uuid)
 function ns_release ns_model_promote(p_model uuid, p_expected_gen integer, p_actor text)
@@ -176,6 +176,7 @@ function ns_release ns_model_rollback(p_model uuid, p_expected_gen integer, p_ac
 function ns_release ns_release_abandon(p_batch uuid, p_actor text)
 function ns_release ns_resolve_domain(p_domain uuid)
 function ns_release ns_review_ok(p_assessment bigint, p_batch uuid, p_version integer, p_digest text, p_not_by text, p_max_age integer)
+function ns_release ns_selection_report_latest()
 function ns_release operation_guard()
 table ns_training tenant: SELECT
 table ns_training training_eligible: SELECT
