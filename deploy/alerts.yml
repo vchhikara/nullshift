@@ -1,5 +1,5 @@
 # Prometheus alert rules for the gauges in src/nullshift/obs/metrics.py (business_metrics).
-# Each rule names one runbook. tests/sre/test_alerts.py checks the metric names, the thresholds
+# Each rule names one runbook in annotations (Prometheus refuses unknown rule fields). tests/sre/test_alerts.py checks the metric names, the thresholds
 # against real rows and the runbook files. Rules are not loaded into a live Prometheus here.
 groups:
   - name: nullshift
@@ -7,36 +7,45 @@ groups:
       - alert: SourceStale
         expr: nullshift_source_freshness_seconds > 7200
         for: 10m
-        runbook: runbooks/source-stale.md
+        annotations:
+          runbook: runbooks/source-stale.md
       - alert: SourceNeverDelivered
         expr: nullshift_sources_never_delivered > 0
         for: 10m
-        runbook: runbooks/source-stale.md
+        annotations:
+          runbook: runbooks/source-stale.md
       - alert: ReviewBacklogOld
         expr: nullshift_batch_oldest_age_seconds{state="held"} > 86400
         for: 15m
-        runbook: runbooks/review-backlog.md
+        annotations:
+          runbook: runbooks/review-backlog.md
       - alert: DeliveryUncertain
         expr: nullshift_operations_uncertain > 0
         for: 1m
-        runbook: runbooks/uncertain-delivery.md
+        annotations:
+          runbook: runbooks/uncertain-delivery.md
       - alert: ReconciliationStuck
         expr: nullshift_unreconciled_generations > 0
         for: 30m
-        runbook: runbooks/stuck-reconciliation.md
+        annotations:
+          runbook: runbooks/stuck-reconciliation.md
       - alert: AssessmentMissingOrStale
         expr: nullshift_held_without_current_assessment > 0
         for: 10m
-        runbook: runbooks/stale-assessment.md
+        annotations:
+          runbook: runbooks/stale-assessment.md
       - alert: ScoreAnomalous
         expr: nullshift_held_score_ratio_max > 3
         for: 5m
-        runbook: runbooks/anomalous-scores.md
+        annotations:
+          runbook: runbooks/anomalous-scores.md
       - alert: HoldRateHigh
         expr: nullshift_hold_rate_24h > 0.1
         for: 30m
-        runbook: runbooks/anomalous-scores.md
+        annotations:
+          runbook: runbooks/anomalous-scores.md
       - alert: DriftWatchRaised
         expr: nullshift_drift_alert_batches > 0
         for: 5m
-        runbook: runbooks/anomalous-scores.md
+        annotations:
+          runbook: runbooks/anomalous-scores.md

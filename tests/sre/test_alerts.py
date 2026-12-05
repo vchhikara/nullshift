@@ -5,7 +5,7 @@ from pathlib import Path
 from conftest import ROOT, World, connect
 from nullshift.obs import Registry, business_metrics
 
-RULES = re.findall(r"- alert: (\w+)\n\s+expr: (.+)\n\s+for: \S+\n\s+runbook: (\S+)",
+RULES = re.findall(r"- alert: (\w+)\n\s+expr: (.+)\n\s+for: \S+\n\s+annotations:\n\s+runbook: (\S+)",
                    (ROOT / "deploy" / "alerts.yml").read_text())
 
 

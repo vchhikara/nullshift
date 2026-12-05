@@ -11,12 +11,12 @@ from concurrent.futures import ThreadPoolExecutor
 from conftest import ROOT
 
 sys.path.insert(0, str(ROOT / "tests" / "sre"))
-from test_review_ui import UI, loaded, ui  # type: ignore[import-not-found]  # noqa: E402,F401
+from test_review_ui import UI, loaded, ui  # type: ignore[import-not-found]  # noqa: F401
 
 BATCHES, BROWSERS, ROUNDS = 24, 8, 6
 
 
-def test_signed_in_browsing_and_decisions_under_concurrency(ui: UI) -> None:
+def test_signed_in_browsing_and_decisions_under_concurrency(ui: UI) -> None:  # noqa: F811
     doms = [ui.world.domain(ui.t) for _ in range(BATCHES)]  # one domain each: a domain takes one approval per generation
     items = [ui.batch(30, domain=d) for d in doms]
     rita, alan = ui.h("rita", "reviewer", domains=doms), ui.h("alan", "approver", domains=doms)
@@ -53,7 +53,7 @@ def test_signed_in_browsing_and_decisions_under_concurrency(ui: UI) -> None:
     assert statistics.quantiles(lat, n=20)[18] < 5.0  # p95 of a request, loose bound
 
 
-def test_two_batches_of_one_domain_get_one_approval_under_a_race(ui: UI) -> None:
+def test_two_batches_of_one_domain_get_one_approval_under_a_race(ui: UI) -> None:  # noqa: F811
     pair = [ui.batch(10), ui.batch(10)]  # same domain, same base generation
     rita, alan = ui.h("rita", "reviewer"), ui.h("alan", "approver")
     for b, digest, a in pair:

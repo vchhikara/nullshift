@@ -1,0 +1,15 @@
+# Prometheus for NullShift (D2). Target: scripts/metrics_exporter.py (one per tenant, port 9097). No service serves /metrics itself.
+# Rules: alerts.yml. Alerts go to the local Alertmanager on 9093.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files:
+  - alerts.yml
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["127.0.0.1:9093"]
+scrape_configs:
+  - job_name: nullshift
+    static_configs:
+      - targets: ["127.0.0.1:9097"]
