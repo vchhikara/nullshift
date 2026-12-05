@@ -5,8 +5,9 @@ from .store import (
     ArtifactMissing,
     ArtifactStore,
     FileArtifactStore,
+    load_key,
     sha256_hex,
 )
 
 __all__ = ["ArtifactCorrupt", "ArtifactError", "ArtifactMissing", "ArtifactStore",
-           "FileArtifactStore", "sha256_hex"]
+           "FileArtifactStore", "load_key", "sha256_hex"]
