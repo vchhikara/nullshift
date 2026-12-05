@@ -7,11 +7,13 @@ import signal
 from pathlib import Path
 
 from test_assessed_release import champion, rig  # noqa: F401
+from test_single_privileged_change import approved_base
 from test_worker_e2e import env, start, until
 
 from conftest import SECRETS, connect
 from delfix import Rig
 from hrfix import org
+from nullshift.detect.features import digest
 from nullshift.ingest.hr_client import HrClient, Limits
 from nullshift.worker import ingest_once
 from opfix import Day
@@ -118,3 +120,73 @@ def test_ingest_settings_are_checked_at_start(rig: Rig, tmp_path: Path) -> None:
     p = start("ingest", env(rig, tmp_path, secrets(rig, tmp_path), NS_HR_URL="ftp://hr"))
     _out, err = p.communicate(timeout=20)
     assert p.returncode == 2 and "NS_HR_URL" in err and "Traceback" not in err
+
+
+def latest_evidence(rig: Rig) -> dict:  # type: ignore[type-arg]
+    return rig.world.row("SELECT evidence FROM assessment WHERE tenant_id=%s ORDER BY id DESC LIMIT 1", rig.tenant)[0]  # type: ignore[index,no-any-return]
+
+
+def retitle(rig: Rig, ids: list[int]) -> None:
+    rows = org(8)
+    for i in ids:
+        rows[i] = {**rows[i], "title": "Engineer L2"}
+    rig.hr.publish(rows, page_size=3)
+
+
+def test_a_cycle_advances_the_saved_state_after_a_batch_is_reconciled_and_labelled(rig: Rig, stream: list[Day]) -> None:
+    approved_base(rig, stream)  # base batch: held, recommended, approved, published, reconciled
+    rig.world.admin.execute("INSERT INTO training_policy (tenant_id, label_delay) VALUES (%s, '0 seconds')", (rig.tenant,))
+    count = lambda: rig.world.row("SELECT count(*) FROM scoring_state WHERE tenant_id=%s", rig.tenant)
+    r = cycle(rig)  # no label yet: the database refuses, the state stays
+    assert r["advanced"] == 0 and count() == (0,)
+    b = rig.world.row("SELECT id FROM batch WHERE tenant_id=%s AND state='reconciled'", rig.tenant)[0]  # type: ignore[index]
+    rig.world.admin.execute("INSERT INTO training_label (tenant_id, batch_id, status, method, verifier)"
+                            " VALUES (%s,%s,'verified_clean','human_check','vera')", (rig.tenant, b))
+    assert cycle(rig)["advanced"] == 1 and count() == (1,)
+    assert rig.world.row("SELECT batch_id FROM scoring_state WHERE tenant_id=%s", rig.tenant) == (b,)
+    assert cycle(rig)["advanced"] == 0 and count() == (1,)  # nothing new: no second row
+
+
+def test_a_plan_on_record_reaches_the_evidence_and_covers_the_changes(rig: Rig, stream: list[Day]) -> None:
+    """A3: HR plan feed -> manifest key `plans` -> assess. Three people get a new title. A plan names exactly them."""
+    approved_base(rig, stream)
+    retitle(rig, [3, 4, 5])
+    plan = {"plan_id": "P1", "scope_digest": digest(["e3", "e4", "e5"]), "size": 3, "note": "not kept"}
+    rig.hr._c("POST", "/_control/plans", json={"date": "2026-01-02", "plans": [plan]})
+    assert cycle(rig)["held"] == 1
+    ev = latest_evidence(rig)
+    assert ev["authorization"]["plans"] == [{"plan_id": "P1", "scope_digest": plan["scope_digest"], "size": 3}]
+    assert sorted(ev["impact"]["plan_covered"]) == ["e3", "e4", "e5"]
+    man = rig.world.row("SELECT manifest_text FROM batch_manifest WHERE tenant_id=%s ORDER BY source_generation DESC LIMIT 1", rig.tenant)[0]  # type: ignore[index]
+    assert json.loads(man)["plans"] == ev["authorization"]["plans"]
+
+
+def test_no_plan_gives_an_empty_list_and_a_wrong_digest_covers_nothing(rig: Rig, stream: list[Day]) -> None:
+    approved_base(rig, stream)
+    retitle(rig, [3, 4, 5])
+    assert cycle(rig)["held"] == 1
+    ev = latest_evidence(rig)
+    assert ev["authorization"]["plans"] == [] and ev["impact"]["plan_covered"] == []
+    assert json.loads(rig.world.row("SELECT manifest_text FROM batch_manifest WHERE tenant_id=%s ORDER BY source_generation DESC LIMIT 1", rig.tenant)[0])["plans"] == []  # type: ignore[index]
+
+
+def test_a_plan_that_does_not_match_the_changes_covers_nothing(rig: Rig, stream: list[Day]) -> None:
+    approved_base(rig, stream)
+    retitle(rig, [3, 4, 5])
+    rig.hr._c("POST", "/_control/plans", json={"date": "2026-01-02", "plans": [
+        {"plan_id": "P2", "scope_digest": digest(["e1", "e2"]), "size": 2}]})
+    assert cycle(rig)["held"] == 1
+    ev = latest_evidence(rig)
+    assert len(ev["authorization"]["plans"]) == 1 and ev["impact"]["plan_covered"] == []
+
+
+def test_the_plan_feed_needs_the_same_credential_as_the_data(rig: Rig) -> None:
+    import httpx
+    assert httpx.get(rig.hr.url + "/v1/plans", params={"date": "2026-01-02"}, timeout=5).status_code == 401
+    bad = HrClient(rig.hr.url, "wrong-token", "hr-1", "employees", Limits(retries=0))
+    import pytest
+
+    from nullshift.ingest.errors import SourceUnavailable
+    with pytest.raises(SourceUnavailable):
+        bad.fetch_plans("2026-01-02")
+    assert rig.hr.client().fetch_plans("2026-01-02") == []

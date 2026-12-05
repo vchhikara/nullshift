@@ -148,8 +148,9 @@ def ingest_once(connect_ing: Callable[[], psycopg.Connection[Any]], connect_asm:
                 try:
                     # shortcut: a full fetch every cycle, seal answers a known generation from its manifest
                     # upgrade to a cheap generation probe when the source is large
-                    out["sealed"] += seal(ci, store, t, src["domain_id"], src["id"], hr.source_id,
-                                          hr.fetch("snapshot")).created
+                    fetched = hr.fetch("snapshot")
+                    fetched.plans = hr.fetch_plans(fetched.info["as_of"][:10])  # A3: the plan feed
+                    out["sealed"] += seal(ci, store, t, src["domain_id"], src["id"], hr.source_id, fetched).created
                 except IngestError as e:
                     refuse(ci, t, type(e).__name__, str(e))
                     out["refused"] += 1
