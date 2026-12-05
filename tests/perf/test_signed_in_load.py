@@ -89,6 +89,7 @@ def test_saturation_with_more_signed_in_clients_than_database_connections(ui: UI
     opens one. The service must answer 200 or a clear 503, never hang, and answer normally afterwards."""
     ui.batch(30)
     rita = ui.h("rita", "reviewer")
+    before = ui.world.row("SELECT count(*), count(*) FILTER (WHERE state = 'held') FROM batch")
     end = time.perf_counter() + 6
     codes: dict[int, int] = {}
     worst = [0.0]
@@ -106,6 +107,7 @@ def test_saturation_with_more_signed_in_clients_than_database_connections(ui: UI
     with ThreadPoolExecutor(150) as pool:
         list(pool.map(hammer, range(150)))
     print("saturation", codes, round(worst[0], 2))
-    assert set(codes) <= {200, 503}, codes
+    assert set(codes) <= {200, 429, 503}, codes  # the G3 stop rule: only these answers
+    assert ui.world.row("SELECT count(*), count(*) FILTER (WHERE state = 'held') FROM batch") == before  # no batch lost or moved
     assert worst[0] < 30
     assert ui.client.get("/batches", headers=rita).status_code == 200  # it recovers

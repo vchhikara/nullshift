@@ -1,8 +1,10 @@
 # ruff: noqa: F811
 """G3: three tenants release at the same time, and a soak with real worker processes.
 
-The soak length comes from NS_SOAK_SECONDS (default 12 s, a smoke run). The evidence run uses 1800 s and
-NS_SOAK_OUT=<file> for the JSON result. The soak drives one batch after another through the two real worker
+The soak length comes from NS_SOAK_SECONDS (default 12 s, a smoke run). The rate comes from NS_SOAK_RATE
+(batches per second, default 1). The evidence run uses 1800 s and NS_SOAK_OUT=<file> for the JSON result.
+ADR-0017 rule: after the first NS_SOAK_WARMUP seconds (default 300) the worker memory stays within 10% of its
+value at that time. The rule applies only when the run is longer than twice the warm-up. The soak drives one batch after another through the two real worker
 processes and samples worker memory, database size and connection count."""
 import json
 import os
@@ -82,8 +84,19 @@ def rss_kb(pid: int) -> int:
     return 0
 
 
+def smaps_kb(pid: int) -> dict[str, int]:
+    out = {}
+    for ln in Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines():
+        k, _, v = ln.partition(":")
+        if k in ("Anonymous", "Private_Dirty"):
+            out[k] = int(v.split()[0])
+    return out
+
+
 def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
     seconds = float(os.environ.get("NS_SOAK_SECONDS", "12"))
+    period = 1 / float(os.environ.get("NS_SOAK_RATE", "1"))
+    warmup = float(os.environ.get("NS_SOAK_WARMUP", "300"))
     sec = secrets_dir(rig, tmp_path)
     e = env(rig, tmp_path, sec, NS_WORKER_INTERVAL="0.3")
     logs = {m: open(tmp_path / f"{m}.log", "w") for m in ("publish", "reconcile")}  # a pipe would fill in a long run  # noqa: SIM115
@@ -93,6 +106,7 @@ def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
     done, t0, i = 0, time.time(), 0
     try:
         while time.time() - t0 < seconds:
+            tick = time.time()
             b, d, v = held_with_date(rig, org(8 + i % 40), i)
             rig.approve(b, d, v)
             i += 1
@@ -109,7 +123,9 @@ def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
                 db = rig.world.row("SELECT pg_database_size(current_database()),"
                                    " (SELECT count(*) FROM pg_stat_activity)")
                 samples.append({"t": round(time.time() - t0, 1), "batches": i, "pub_rss_kb": rss_kb(pub.pid),
-                                "rec_rss_kb": rss_kb(rec.pid), "db_bytes": db[0], "connections": db[1]})  # type: ignore[index]
+                                "rec_rss_kb": rss_kb(rec.pid), "db_bytes": db[0], "connections": db[1],
+                                "pub_anon_kb": smaps_kb(pub.pid)["Anonymous"], "rec_anon_kb": smaps_kb(rec.pid)["Anonymous"]})  # type: ignore[index]
+            time.sleep(max(0.0, period - (time.time() - tick)))  # fixed rate
     finally:
         for p in (pub, rec):
             p.send_signal(signal.SIGTERM)
@@ -123,10 +139,15 @@ def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
     assert done >= 1 and len(rig.iga.ledger()["apply_log"]) == done
     assert unapproved_effects(rig.world, rig.iga) == []
     model_invariants(rig.world, rig.iga, rig.tenant)
-    first, last = samples[len(samples) // 2], samples[-1]  # the second half: the first half is warm-up (see docs/evidence/g3-soak-multitenant-saturation.md)
-    growth_mb = max(last["pub_rss_kb"] - first["pub_rss_kb"], last["rec_rss_kb"] - first["rec_rss_kb"]) / 1024
-    result = {"seconds": round(time.time() - t0), "batches": done, "worker_rss_growth_mib": round(growth_mb, 1),
+    held_left = rig.world.admin.execute("SELECT state, count(*) FROM batch GROUP BY state").fetchall()
+    assert [r[0] for r in held_left if r[0] in ("sealed", "assessing", "held", "approved")] == [], held_left  # no hold left behind
+    assert rig.world.row("SELECT count(*) FROM outbox WHERE status <> 'done'")[0] == 0  # type: ignore[index]
+    late = [x for x in samples if x["t"] >= warmup]
+    ratios = {k: max(x[k] for x in late) / late[0][k] for k in ("pub_rss_kb", "rec_rss_kb")} if late else {}
+    result = {"seconds": round(time.time() - t0), "batches": done, "rate_per_s": 1 / period, "warmup_s": warmup,
+              "peak_over_warmup_value": ratios, "batch_states": [list(r) for r in held_left],
               "max_connections": max(s["connections"] for s in samples), "samples": samples}
     if out := os.environ.get("NS_SOAK_OUT"):
         Path(out).write_text(json.dumps(result, indent=1))
-    assert growth_mb < 100, result
+    if seconds > 2 * warmup:
+        assert all(r <= 1.10 for r in ratios.values()), result  # ADR-0017 G3 (3)
