@@ -98,9 +98,13 @@ def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
     period = 1 / float(os.environ.get("NS_SOAK_RATE", "1"))
     warmup = float(os.environ.get("NS_SOAK_WARMUP", "300"))
     sec = secrets_dir(rig, tmp_path)
-    e = env(rig, tmp_path, sec, NS_WORKER_INTERVAL="0.3")
+    e = env(rig, tmp_path, sec, NS_WORKER_INTERVAL=os.environ.get("NS_SOAK_INTERVAL", "0.3"))
     logs = {m: open(tmp_path / f"{m}.log", "w") for m in ("publish", "reconcile")}  # a pipe would fill in a long run  # noqa: SIM115
-    pub, rec = (subprocess.Popen([sys.executable, "-m", "nullshift.worker", m], env=e, text=True,
+    trace = os.environ.get("NS_SOAK_TRACE")  # debug: heap snapshots, see trace_worker.py
+    if trace:
+        e = {**e, "NS_TRACE_DIR": trace}
+    pub, rec = (subprocess.Popen([sys.executable, str(Path(__file__).with_name("trace_worker.py")), m] if trace
+                                 else [sys.executable, "-m", "nullshift.worker", m], env=e, text=True,
                                  stdout=logs[m], stderr=subprocess.STDOUT) for m in ("publish", "reconcile"))
     samples: list[dict[str, float]] = []
     done, t0, i = 0, time.time(), 0

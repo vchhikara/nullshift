@@ -1,0 +1,949 @@
+{
+ "seconds": 961,
+ "batches": 923,
+ "rate_per_s": 1.0,
+ "warmup_s": 300.0,
+ "peak_over_warmup_value": {
+  "pub_rss_kb": 1.4728252867169478,
+  "rec_rss_kb": 1.4526337482482896
+ },
+ "batch_states": [
+  [
+   "reconciled",
+   926
+  ]
+ ],
+ "max_connections": 22,
+ "samples": [
+  {
+   "t": 38.1,
+   "batches": 1,
+   "pub_rss_kb": 268576,
+   "rec_rss_kb": 268848,
+   "db_bytes": 9721535,
+   "connections": 21,
+   "pub_anon_kb": 205328,
+   "rec_anon_kb": 205236
+  },
+  {
+   "t": 47.8,
+   "batches": 11,
+   "pub_rss_kb": 275588,
+   "rec_rss_kb": 275852,
+   "db_bytes": 9877183,
+   "connections": 19,
+   "pub_anon_kb": 212340,
+   "rec_anon_kb": 212240
+  },
+  {
+   "t": 57.8,
+   "batches": 21,
+   "pub_rss_kb": 282632,
+   "rec_rss_kb": 282876,
+   "db_bytes": 9991871,
+   "connections": 21,
+   "pub_anon_kb": 219384,
+   "rec_anon_kb": 219264
+  },
+  {
+   "t": 67.8,
+   "batches": 31,
+   "pub_rss_kb": 289784,
+   "rec_rss_kb": 289936,
+   "db_bytes": 10294975,
+   "connections": 22,
+   "pub_anon_kb": 226536,
+   "rec_anon_kb": 226324
+  },
+  {
+   "t": 77.6,
+   "batches": 41,
+   "pub_rss_kb": 296896,
+   "rec_rss_kb": 297016,
+   "db_bytes": 10442431,
+   "connections": 13,
+   "pub_anon_kb": 233672,
+   "rec_anon_kb": 233404
+  },
+  {
+   "t": 87.6,
+   "batches": 51,
+   "pub_rss_kb": 304044,
+   "rec_rss_kb": 304120,
+   "db_bytes": 10557119,
+   "connections": 11,
+   "pub_anon_kb": 240796,
+   "rec_anon_kb": 240508
+  },
+  {
+   "t": 97.5,
+   "batches": 61,
+   "pub_rss_kb": 311180,
+   "rec_rss_kb": 311216,
+   "db_bytes": 10630847,
+   "connections": 11,
+   "pub_anon_kb": 247932,
+   "rec_anon_kb": 247604
+  },
+  {
+   "t": 108.1,
+   "batches": 71,
+   "pub_rss_kb": 318356,
+   "rec_rss_kb": 318312,
+   "db_bytes": 10729151,
+   "connections": 15,
+   "pub_anon_kb": 255108,
+   "rec_anon_kb": 254700
+  },
+  {
+   "t": 117.6,
+   "batches": 81,
+   "pub_rss_kb": 325472,
+   "rec_rss_kb": 325412,
+   "db_bytes": 10852031,
+   "connections": 14,
+   "pub_anon_kb": 262224,
+   "rec_anon_kb": 261800
+  },
+  {
+   "t": 127.6,
+   "batches": 91,
+   "pub_rss_kb": 332624,
+   "rec_rss_kb": 332508,
+   "db_bytes": 11056831,
+   "connections": 14,
+   "pub_anon_kb": 269376,
+   "rec_anon_kb": 268896
+  },
+  {
+   "t": 137.4,
+   "batches": 101,
+   "pub_rss_kb": 339752,
+   "rec_rss_kb": 339608,
+   "db_bytes": 11155135,
+   "connections": 14,
+   "pub_anon_kb": 276504,
+   "rec_anon_kb": 275996
+  },
+  {
+   "t": 147.6,
+   "batches": 111,
+   "pub_rss_kb": 346912,
+   "rec_rss_kb": 346716,
+   "db_bytes": 11278015,
+   "connections": 14,
+   "pub_anon_kb": 283664,
+   "rec_anon_kb": 283104
+  },
+  {
+   "t": 157.6,
+   "batches": 121,
+   "pub_rss_kb": 354084,
+   "rec_rss_kb": 353820,
+   "db_bytes": 11384511,
+   "connections": 13,
+   "pub_anon_kb": 290836,
+   "rec_anon_kb": 290208
+  },
+  {
+   "t": 167.6,
+   "batches": 131,
+   "pub_rss_kb": 361192,
+   "rec_rss_kb": 360916,
+   "db_bytes": 11474623,
+   "connections": 12,
+   "pub_anon_kb": 297944,
+   "rec_anon_kb": 297304
+  },
+  {
+   "t": 177.8,
+   "batches": 141,
+   "pub_rss_kb": 368328,
+   "rec_rss_kb": 368028,
+   "db_bytes": 11548351,
+   "connections": 13,
+   "pub_anon_kb": 305080,
+   "rec_anon_kb": 304416
+  },
+  {
+   "t": 187.8,
+   "batches": 151,
+   "pub_rss_kb": 375504,
+   "rec_rss_kb": 375128,
+   "db_bytes": 11835071,
+   "connections": 13,
+   "pub_anon_kb": 312256,
+   "rec_anon_kb": 311516
+  },
+  {
+   "t": 197.8,
+   "batches": 161,
+   "pub_rss_kb": 382648,
+   "rec_rss_kb": 382224,
+   "db_bytes": 11933375,
+   "connections": 12,
+   "pub_anon_kb": 319400,
+   "rec_anon_kb": 318612
+  },
+  {
+   "t": 207.6,
+   "batches": 171,
+   "pub_rss_kb": 389764,
+   "rec_rss_kb": 389308,
+   "db_bytes": 11990719,
+   "connections": 12,
+   "pub_anon_kb": 326516,
+   "rec_anon_kb": 325696
+  },
+  {
+   "t": 218.0,
+   "batches": 181,
+   "pub_rss_kb": 396932,
+   "rec_rss_kb": 396428,
+   "db_bytes": 12138175,
+   "connections": 12,
+   "pub_anon_kb": 333684,
+   "rec_anon_kb": 332816
+  },
+  {
+   "t": 227.6,
+   "batches": 191,
+   "pub_rss_kb": 404048,
+   "rec_rss_kb": 403508,
+   "db_bytes": 12293823,
+   "connections": 11,
+   "pub_anon_kb": 340812,
+   "rec_anon_kb": 339896
+  },
+  {
+   "t": 237.6,
+   "batches": 201,
+   "pub_rss_kb": 411208,
+   "rec_rss_kb": 410608,
+   "db_bytes": 12416703,
+   "connections": 11,
+   "pub_anon_kb": 347960,
+   "rec_anon_kb": 346996
+  },
+  {
+   "t": 247.8,
+   "batches": 211,
+   "pub_rss_kb": 418356,
+   "rec_rss_kb": 417712,
+   "db_bytes": 12588735,
+   "connections": 13,
+   "pub_anon_kb": 355108,
+   "rec_anon_kb": 354100
+  },
+  {
+   "t": 257.9,
+   "batches": 221,
+   "pub_rss_kb": 422716,
+   "rec_rss_kb": 418488,
+   "db_bytes": 12678847,
+   "connections": 12,
+   "pub_anon_kb": 359404,
+   "rec_anon_kb": 354812
+  },
+  {
+   "t": 267.6,
+   "batches": 231,
+   "pub_rss_kb": 422724,
+   "rec_rss_kb": 418488,
+   "db_bytes": 12842687,
+   "connections": 13,
+   "pub_anon_kb": 359412,
+   "rec_anon_kb": 354812
+  },
+  {
+   "t": 277.8,
+   "batches": 241,
+   "pub_rss_kb": 422740,
+   "rec_rss_kb": 418488,
+   "db_bytes": 12965567,
+   "connections": 13,
+   "pub_anon_kb": 359428,
+   "rec_anon_kb": 354812
+  },
+  {
+   "t": 287.8,
+   "batches": 251,
+   "pub_rss_kb": 422744,
+   "rec_rss_kb": 418488,
+   "db_bytes": 13022911,
+   "connections": 13,
+   "pub_anon_kb": 359432,
+   "rec_anon_kb": 354812
+  },
+  {
+   "t": 297.8,
+   "batches": 261,
+   "pub_rss_kb": 422744,
+   "rec_rss_kb": 418488,
+   "db_bytes": 13104831,
+   "connections": 12,
+   "pub_anon_kb": 359432,
+   "rec_anon_kb": 354812
+  },
+  {
+   "t": 307.8,
+   "batches": 271,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485240,
+   "db_bytes": 13235903,
+   "connections": 13,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421548
+  },
+  {
+   "t": 317.6,
+   "batches": 281,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485240,
+   "db_bytes": 13326015,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421548
+  },
+  {
+   "t": 327.8,
+   "batches": 291,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485240,
+   "db_bytes": 13399743,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421548
+  },
+  {
+   "t": 337.8,
+   "batches": 301,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485248,
+   "db_bytes": 13481663,
+   "connections": 13,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421556
+  },
+  {
+   "t": 347.8,
+   "batches": 311,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485248,
+   "db_bytes": 13604543,
+   "connections": 13,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421556
+  },
+  {
+   "t": 357.6,
+   "batches": 321,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485248,
+   "db_bytes": 13751999,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421556
+  },
+  {
+   "t": 367.6,
+   "batches": 331,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485248,
+   "db_bytes": 13711039,
+   "connections": 13,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421556
+  },
+  {
+   "t": 377.6,
+   "batches": 341,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485248,
+   "db_bytes": 13784767,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421556
+  },
+  {
+   "t": 387.4,
+   "batches": 351,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485248,
+   "db_bytes": 13907647,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421556
+  },
+  {
+   "t": 397.8,
+   "batches": 361,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485248,
+   "db_bytes": 14014143,
+   "connections": 13,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421556
+  },
+  {
+   "t": 407.8,
+   "batches": 371,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485248,
+   "db_bytes": 14096063,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421556
+  },
+  {
+   "t": 417.8,
+   "batches": 381,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485284,
+   "db_bytes": 14202559,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421592
+  },
+  {
+   "t": 427.6,
+   "batches": 391,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485388,
+   "db_bytes": 14333631,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421696
+  },
+  {
+   "t": 437.8,
+   "batches": 401,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485500,
+   "db_bytes": 14440127,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421808
+  },
+  {
+   "t": 447.6,
+   "batches": 411,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485612,
+   "db_bytes": 14505663,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421920
+  },
+  {
+   "t": 457.6,
+   "batches": 421,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485684,
+   "db_bytes": 14579391,
+   "connections": 13,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 421992
+  },
+  {
+   "t": 467.4,
+   "batches": 431,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485696,
+   "db_bytes": 14735039,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 422004
+  },
+  {
+   "t": 477.6,
+   "batches": 441,
+   "pub_rss_kb": 488984,
+   "rec_rss_kb": 485704,
+   "db_bytes": 14907071,
+   "connections": 12,
+   "pub_anon_kb": 425656,
+   "rec_anon_kb": 422012
+  },
+  {
+   "t": 487.6,
+   "batches": 451,
+   "pub_rss_kb": 489008,
+   "rec_rss_kb": 485712,
+   "db_bytes": 15005375,
+   "connections": 13,
+   "pub_anon_kb": 425680,
+   "rec_anon_kb": 422020
+  },
+  {
+   "t": 497.7,
+   "batches": 461,
+   "pub_rss_kb": 489176,
+   "rec_rss_kb": 485712,
+   "db_bytes": 15079103,
+   "connections": 12,
+   "pub_anon_kb": 425848,
+   "rec_anon_kb": 422020
+  },
+  {
+   "t": 507.8,
+   "batches": 471,
+   "pub_rss_kb": 489364,
+   "rec_rss_kb": 485712,
+   "db_bytes": 15177407,
+   "connections": 12,
+   "pub_anon_kb": 426036,
+   "rec_anon_kb": 422020
+  },
+  {
+   "t": 517.6,
+   "batches": 481,
+   "pub_rss_kb": 489536,
+   "rec_rss_kb": 489232,
+   "db_bytes": 15292095,
+   "connections": 12,
+   "pub_anon_kb": 426208,
+   "rec_anon_kb": 425540
+  },
+  {
+   "t": 527.9,
+   "batches": 491,
+   "pub_rss_kb": 496356,
+   "rec_rss_kb": 496040,
+   "db_bytes": 15357631,
+   "connections": 12,
+   "pub_anon_kb": 433028,
+   "rec_anon_kb": 432348
+  },
+  {
+   "t": 537.6,
+   "batches": 501,
+   "pub_rss_kb": 503212,
+   "rec_rss_kb": 502868,
+   "db_bytes": 15472319,
+   "connections": 12,
+   "pub_anon_kb": 439884,
+   "rec_anon_kb": 439176
+  },
+  {
+   "t": 547.8,
+   "batches": 511,
+   "pub_rss_kb": 510084,
+   "rec_rss_kb": 509688,
+   "db_bytes": 15587007,
+   "connections": 12,
+   "pub_anon_kb": 446756,
+   "rec_anon_kb": 445996
+  },
+  {
+   "t": 558.0,
+   "batches": 521,
+   "pub_rss_kb": 516972,
+   "rec_rss_kb": 516516,
+   "db_bytes": 15726271,
+   "connections": 12,
+   "pub_anon_kb": 453644,
+   "rec_anon_kb": 452824
+  },
+  {
+   "t": 567.8,
+   "batches": 531,
+   "pub_rss_kb": 523820,
+   "rec_rss_kb": 523336,
+   "db_bytes": 15808191,
+   "connections": 12,
+   "pub_anon_kb": 460492,
+   "rec_anon_kb": 459644
+  },
+  {
+   "t": 577.7,
+   "batches": 541,
+   "pub_rss_kb": 530668,
+   "rec_rss_kb": 530152,
+   "db_bytes": 15873727,
+   "connections": 14,
+   "pub_anon_kb": 467340,
+   "rec_anon_kb": 466460
+  },
+  {
+   "t": 587.7,
+   "batches": 551,
+   "pub_rss_kb": 537540,
+   "rec_rss_kb": 536964,
+   "db_bytes": 15980223,
+   "connections": 13,
+   "pub_anon_kb": 474212,
+   "rec_anon_kb": 473272
+  },
+  {
+   "t": 597.8,
+   "batches": 561,
+   "pub_rss_kb": 544428,
+   "rec_rss_kb": 543792,
+   "db_bytes": 16111295,
+   "connections": 13,
+   "pub_anon_kb": 481100,
+   "rec_anon_kb": 480100
+  },
+  {
+   "t": 607.8,
+   "batches": 571,
+   "pub_rss_kb": 551276,
+   "rec_rss_kb": 550616,
+   "db_bytes": 16185023,
+   "connections": 12,
+   "pub_anon_kb": 487948,
+   "rec_anon_kb": 486924
+  },
+  {
+   "t": 617.7,
+   "batches": 581,
+   "pub_rss_kb": 558120,
+   "rec_rss_kb": 557432,
+   "db_bytes": 16291519,
+   "connections": 12,
+   "pub_anon_kb": 494792,
+   "rec_anon_kb": 493740
+  },
+  {
+   "t": 627.7,
+   "batches": 591,
+   "pub_rss_kb": 565016,
+   "rec_rss_kb": 564248,
+   "db_bytes": 16373439,
+   "connections": 11,
+   "pub_anon_kb": 501688,
+   "rec_anon_kb": 500556
+  },
+  {
+   "t": 637.9,
+   "batches": 601,
+   "pub_rss_kb": 572124,
+   "rec_rss_kb": 571096,
+   "db_bytes": 16512703,
+   "connections": 12,
+   "pub_anon_kb": 508796,
+   "rec_anon_kb": 507404
+  },
+  {
+   "t": 647.9,
+   "batches": 611,
+   "pub_rss_kb": 579216,
+   "rec_rss_kb": 577928,
+   "db_bytes": 16570047,
+   "connections": 13,
+   "pub_anon_kb": 515888,
+   "rec_anon_kb": 514236
+  },
+  {
+   "t": 657.9,
+   "batches": 621,
+   "pub_rss_kb": 586308,
+   "rec_rss_kb": 584972,
+   "db_bytes": 16668351,
+   "connections": 11,
+   "pub_anon_kb": 522980,
+   "rec_anon_kb": 521280
+  },
+  {
+   "t": 667.5,
+   "batches": 631,
+   "pub_rss_kb": 593424,
+   "rec_rss_kb": 592024,
+   "db_bytes": 16791231,
+   "connections": 13,
+   "pub_anon_kb": 530096,
+   "rec_anon_kb": 528332
+  },
+  {
+   "t": 677.7,
+   "batches": 641,
+   "pub_rss_kb": 600568,
+   "rec_rss_kb": 599104,
+   "db_bytes": 16889535,
+   "connections": 15,
+   "pub_anon_kb": 537240,
+   "rec_anon_kb": 535412
+  },
+  {
+   "t": 687.7,
+   "batches": 651,
+   "pub_rss_kb": 607664,
+   "rec_rss_kb": 606172,
+   "db_bytes": 16946879,
+   "connections": 12,
+   "pub_anon_kb": 544336,
+   "rec_anon_kb": 542480
+  },
+  {
+   "t": 697.7,
+   "batches": 661,
+   "pub_rss_kb": 614792,
+   "rec_rss_kb": 613240,
+   "db_bytes": 17094335,
+   "connections": 13,
+   "pub_anon_kb": 551464,
+   "rec_anon_kb": 549548
+  },
+  {
+   "t": 707.9,
+   "batches": 671,
+   "pub_rss_kb": 621920,
+   "rec_rss_kb": 620324,
+   "db_bytes": 17184447,
+   "connections": 14,
+   "pub_anon_kb": 558592,
+   "rec_anon_kb": 556632
+  },
+  {
+   "t": 717.7,
+   "batches": 681,
+   "pub_rss_kb": 629052,
+   "rec_rss_kb": 627420,
+   "db_bytes": 17323711,
+   "connections": 13,
+   "pub_anon_kb": 565728,
+   "rec_anon_kb": 563728
+  },
+  {
+   "t": 727.7,
+   "batches": 691,
+   "pub_rss_kb": 636156,
+   "rec_rss_kb": 634492,
+   "db_bytes": 17389247,
+   "connections": 12,
+   "pub_anon_kb": 572828,
+   "rec_anon_kb": 570800
+  },
+  {
+   "t": 737.7,
+   "batches": 701,
+   "pub_rss_kb": 643272,
+   "rec_rss_kb": 641560,
+   "db_bytes": 17479359,
+   "connections": 12,
+   "pub_anon_kb": 579944,
+   "rec_anon_kb": 577868
+  },
+  {
+   "t": 747.5,
+   "batches": 711,
+   "pub_rss_kb": 650368,
+   "rec_rss_kb": 648628,
+   "db_bytes": 17585855,
+   "connections": 14,
+   "pub_anon_kb": 587040,
+   "rec_anon_kb": 584936
+  },
+  {
+   "t": 757.7,
+   "batches": 721,
+   "pub_rss_kb": 657516,
+   "rec_rss_kb": 655728,
+   "db_bytes": 17684159,
+   "connections": 13,
+   "pub_anon_kb": 594188,
+   "rec_anon_kb": 592036
+  },
+  {
+   "t": 767.7,
+   "batches": 731,
+   "pub_rss_kb": 664632,
+   "rec_rss_kb": 662808,
+   "db_bytes": 17749695,
+   "connections": 14,
+   "pub_anon_kb": 601304,
+   "rec_anon_kb": 599116
+  },
+  {
+   "t": 777.7,
+   "batches": 741,
+   "pub_rss_kb": 671732,
+   "rec_rss_kb": 669872,
+   "db_bytes": 17856191,
+   "connections": 13,
+   "pub_anon_kb": 608404,
+   "rec_anon_kb": 606180
+  },
+  {
+   "t": 787.9,
+   "batches": 751,
+   "pub_rss_kb": 678880,
+   "rec_rss_kb": 676972,
+   "db_bytes": 17954495,
+   "connections": 12,
+   "pub_anon_kb": 615552,
+   "rec_anon_kb": 613280
+  },
+  {
+   "t": 797.7,
+   "batches": 761,
+   "pub_rss_kb": 685992,
+   "rec_rss_kb": 681920,
+   "db_bytes": 18110143,
+   "connections": 12,
+   "pub_anon_kb": 622664,
+   "rec_anon_kb": 618228
+  },
+  {
+   "t": 807.5,
+   "batches": 771,
+   "pub_rss_kb": 693088,
+   "rec_rss_kb": 681920,
+   "db_bytes": 18224831,
+   "connections": 12,
+   "pub_anon_kb": 629760,
+   "rec_anon_kb": 618228
+  },
+  {
+   "t": 817.7,
+   "batches": 781,
+   "pub_rss_kb": 695256,
+   "rec_rss_kb": 681920,
+   "db_bytes": 18290367,
+   "connections": 12,
+   "pub_anon_kb": 631928,
+   "rec_anon_kb": 618228
+  },
+  {
+   "t": 827.7,
+   "batches": 791,
+   "pub_rss_kb": 695256,
+   "rec_rss_kb": 681920,
+   "db_bytes": 18413247,
+   "connections": 12,
+   "pub_anon_kb": 631928,
+   "rec_anon_kb": 618228
+  },
+  {
+   "t": 837.7,
+   "batches": 801,
+   "pub_rss_kb": 695256,
+   "rec_rss_kb": 681928,
+   "db_bytes": 18536127,
+   "connections": 12,
+   "pub_anon_kb": 631928,
+   "rec_anon_kb": 618236
+  },
+  {
+   "t": 847.9,
+   "batches": 811,
+   "pub_rss_kb": 695260,
+   "rec_rss_kb": 681932,
+   "db_bytes": 18601663,
+   "connections": 13,
+   "pub_anon_kb": 631932,
+   "rec_anon_kb": 618240
+  },
+  {
+   "t": 857.7,
+   "batches": 821,
+   "pub_rss_kb": 695260,
+   "rec_rss_kb": 681936,
+   "db_bytes": 18699967,
+   "connections": 13,
+   "pub_anon_kb": 631932,
+   "rec_anon_kb": 618244
+  },
+  {
+   "t": 867.7,
+   "batches": 831,
+   "pub_rss_kb": 695260,
+   "rec_rss_kb": 681936,
+   "db_bytes": 18847423,
+   "connections": 12,
+   "pub_anon_kb": 631932,
+   "rec_anon_kb": 618244
+  },
+  {
+   "t": 877.7,
+   "batches": 841,
+   "pub_rss_kb": 695260,
+   "rec_rss_kb": 681936,
+   "db_bytes": 19003071,
+   "connections": 12,
+   "pub_anon_kb": 631932,
+   "rec_anon_kb": 618244
+  },
+  {
+   "t": 887.5,
+   "batches": 851,
+   "pub_rss_kb": 695260,
+   "rec_rss_kb": 681936,
+   "db_bytes": 19076799,
+   "connections": 12,
+   "pub_anon_kb": 631932,
+   "rec_anon_kb": 618244
+  },
+  {
+   "t": 898.1,
+   "batches": 861,
+   "pub_rss_kb": 695260,
+   "rec_rss_kb": 681936,
+   "db_bytes": 19175103,
+   "connections": 12,
+   "pub_anon_kb": 631932,
+   "rec_anon_kb": 618244
+  },
+  {
+   "t": 907.9,
+   "batches": 871,
+   "pub_rss_kb": 719896,
+   "rec_rss_kb": 704868,
+   "db_bytes": 19306175,
+   "connections": 12,
+   "pub_anon_kb": 656568,
+   "rec_anon_kb": 641176
+  },
+  {
+   "t": 917.7,
+   "batches": 881,
+   "pub_rss_kb": 719920,
+   "rec_rss_kb": 704868,
+   "db_bytes": 19412671,
+   "connections": 12,
+   "pub_anon_kb": 656592,
+   "rec_anon_kb": 641176
+  },
+  {
+   "t": 927.7,
+   "batches": 891,
+   "pub_rss_kb": 720020,
+   "rec_rss_kb": 704868,
+   "db_bytes": 19494591,
+   "connections": 12,
+   "pub_anon_kb": 656692,
+   "rec_anon_kb": 641176
+  },
+  {
+   "t": 938.1,
+   "batches": 901,
+   "pub_rss_kb": 720124,
+   "rec_rss_kb": 704876,
+   "db_bytes": 19584703,
+   "connections": 12,
+   "pub_anon_kb": 656796,
+   "rec_anon_kb": 641184
+  },
+  {
+   "t": 947.7,
+   "batches": 911,
+   "pub_rss_kb": 720188,
+   "rec_rss_kb": 704876,
+   "db_bytes": 19740351,
+   "connections": 12,
+   "pub_anon_kb": 656860,
+   "rec_anon_kb": 641184
+  },
+  {
+   "t": 957.7,
+   "batches": 921,
+   "pub_rss_kb": 720188,
+   "rec_rss_kb": 704876,
+   "db_bytes": 19830463,
+   "connections": 12,
+   "pub_anon_kb": 656860,
+   "rec_anon_kb": 641184
+  }
+ ]
+}
