@@ -36,6 +36,7 @@ class State:
         self.as_of: dict[int, str] = {0: "1970-01-01T00:00:00Z"}
         self.page_size = 100
         self.faults: dict[str, Any] = {}
+        self.plans: dict[str, list[Row]] = {}  # date (YYYY-MM-DD) to plan records
         self.sessions: dict[str, dict[str, Any]] = {}
         self.requests_seen = 0
         self.cursor_key = secrets.token_bytes(32)
@@ -103,6 +104,13 @@ def create_app(token: str, control_token: str, source_id: str = "hr-1",
             st.page_size = int(body["page_size"])
         return {"generation": g}
 
+    @app.post("/_control/plans", dependencies=[Depends(control)])
+    async def publish_plans(request: Request) -> dict[str, int]:
+        """Plan records for one date: [{plan_id, scope_digest, size}]. The source keeps those fields only."""
+        body = await request.json()
+        st.plans[body["date"]] = [{k: x[k] for k in ("plan_id", "scope_digest", "size")} for x in body["plans"]]
+        return {"plans": len(st.plans[body["date"]])}
+
     @app.put("/_control/faults", dependencies=[Depends(control)])
     async def set_faults(request: Request) -> dict[str, Any]:
         st.faults = await request.json()
@@ -134,6 +142,11 @@ def create_app(token: str, control_token: str, source_id: str = "hr-1",
             "first_cursor": st.sign({"sid": sid, "seq": 0, "exp": time.time() + 600}),
         }
         return info
+
+    @app.get("/v1/plans", dependencies=[Depends(auth)])
+    async def plans(date: str) -> dict[str, Any]:
+        """Authorized plan records for one date. An empty list when the source has none."""
+        return {"source_id": st.source_id, "date": date, "plans": st.plans.get(date, [])}
 
     @app.post("/v1/snapshots", dependencies=[Depends(auth)])
     async def open_snapshot(request: Request) -> dict[str, Any]:
