@@ -51,5 +51,6 @@ def label(conn: psycopg.Connection[Any], p: Principal, batch: UUID, status: str,
     """A person records an independent correctness label. Domain scope applies."""
     with tenant_tx(conn, p.tenant) as cur:
         _scope(p, cur, batch, "verifier" in p.roles)
-        cur.execute("SELECT ns_label_add(%s, %s, %s, %s) AS id", (batch, status, method, p.name))
+        cur.execute("SELECT ns_label_add(%s, %s, %s, %s, %s) AS id",
+                    (batch, status, method, p.name, p.subject))
         return int(cur.fetchone()["id"])  # type: ignore[index]
