@@ -8,7 +8,7 @@ The first check used four verdict words (Yes, Partly, Unverified, No). The table
 
 Runs done on 2026-12-05: a probe through the real seal, assess and detail flow (B1), a replay of dev seed 1001 through the stream path and the live path (A1, A2), a zero-headcount call (F12), and the full test suite (596 passed, 13 skipped because Keycloak was off, 459 s). The probe file was deleted.
 
-Totals at the first check (commit `d0565aa`): 63 Yes, 2 Partly, 5 No. Gap Now on 2026-12-05: 52 Yes, 18 No (13 fixed, 5 never a gap). Final state: 11 Yes (8 Residual, 3 Deferred) and 59 No (54 Fixed, 5 never a gap). Details of each residual are in `docs/plan-detail.md`.
+Totals at the first check (commit `d0565aa`): 63 Yes, 2 Partly, 5 No. Gap Now on 2026-12-05: 52 Yes, 18 No (13 fixed, 5 never a gap). Final state on 2026-12-06: 8 Yes (7 Residual, 1 Deferred) and 62 No (56 Fixed, 6 not needed). Details of each residual are in `docs/plan-detail.md`.
 
 ## A. Live scoring differs from the tested scoring
 
@@ -89,11 +89,11 @@ Totals at the first check (commit `d0565aa`): 63 Yes, 2 Partly, 5 No. Gap Now on
 | F8 | No | none | Not needed | The final results key episodes by `(config, id)` (README line 43). |
 | F9 | No | design limit | Fixed | The evaluation pools calibration across configurations. Live serving uses per-tenant calibration. From the report. |
 | F10 | No | defect | Fixed | helper search: no test injects a single privileged identity change. `test_impact.py` covers a mixed batch. |
-| F11 | Yes | design limit | Open | `canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar. |
+| F11 | No | design limit | Fixed | `canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar. Built on synthetic fields. No real HR feed tested. No measured detection gain. |
 | F12 | No | defect | Fixed | Zero headcount raises `ZeroDivisionError` in `score_raw`. `evidence.build` scores before it reports abstention. |
 | F13 | No | defect | Fixed | The 60-row minimum counts fitting rows. Several rows can share one day. |
 | F14 | No | defect | Fixed | helper search: no test gives one feature vector to two models and expects different holds. |
-| F15 | Yes | design limit | Open | The impact policy `roles-1` is a toy title rule. No real entitlement mapping. |
+| F15 | No | design limit | Fixed | The impact policy `roles-1` is a toy title rule. No real entitlement mapping. Built as a synthetic entitlement catalog (ent-1). Not a real IGA model. |
 
 ## G. Scale, storage and operations
 
@@ -101,9 +101,9 @@ Totals at the first check (commit `d0565aa`): 63 Yes, 2 Partly, 5 No. Gap Now on
 |---|---|---|---|---|
 | G1 | No | design limit | Fixed | Materialization is in memory. The gateway reloads the artifact for each page. Peak RSS at 1M rows: about 3.5 GiB. |
 | G2 | Yes | design limit | Residual | The 1M run used a 6-hour IGA timeout. The worker limit is 300 seconds. Service limits: 512 MiB (review, publisher, reconciler), 256 MiB (Rust UI). |
-| G3 | Yes | design limit | Open | No multi-tenant, saturation or soak test. No 1M sparse-delta run. |
+| G3 | Yes | design limit | Residual | No multi-tenant, saturation or soak test. No 1M sparse-delta run. Two tenant, saturation and 1M delta runs pass. The 30 minute soak fails the memory rule (1.70x). Cause not found. |
 | G4 | No | design limit | Fixed | No WAL archive. Restore has no atomic rollback across storage. |
-| G5 | Yes | design limit | Open | No encryption at rest. No independent immutable audit store. |
+| G5 | Yes | design limit | Residual | No encryption at rest. No independent immutable audit store. Encryption is on by default and an independent audit store exists. A same-host key is not a KMS. A same-user store is not WORM. |
 | G6 | No | minor | Fixed | Orphan artifact files remain after failed transactions. From the report. |
 | G7 | Yes | design limit | Deferred | Sessions live in process memory. Production OIDC and TLS are unverified. |
 | G8 | No | minor | Fixed | Health load tests do not cover signed-in browsing or decisions. Minor. |
@@ -132,3 +132,4 @@ The work covers every item marked Yes or Partly (62 items), after the three Unve
 - 2026-12-05 owner rule: items that need a real HR field or a real IGA model stay Deferred. F11 and F15 go back to Deferred. Open 49, Deferred 3 (G7, F11, F15).
 - 2026-12-05 the owner took the decisions, so the Kind value "owner decision" is gone. B7 and F5 are defects. The other former owner-decision items are design limits, and H2 stays minor.
 - 2026-12-05 finish phase: all 49 open items were worked in six streams and merged. Fixed 54. Residual (Gap Now stays Yes): F1 to F4 (the retune protocol ran, recall at the 1% budget went from 837 to 857 of 1,228 on 12 hidden configurations, no target reached, live false holds rose from 15 to 21 of 892), F6 (process-blinded only, a second person is the residual), G5 (KMS and WORM storage belong to the platform), G2 and G3 (measured on this host, a longer run at real IGA speed needs more hardware). Deferred: G7, F11, F15.
+- 2026-12-06 owner order (ADR-0017): F6 removed from the scope (synthetic data, Not needed). F11, F15, G3 and G5 were built in three streams and merged. F11 and F15 are Fixed on synthetic data with no measured detection gain. G3 and G5 stay Residual: the 30 minute soak fails the memory rule (1.70x, cause not found), and a same-host key is not a KMS and a same-user store is not WORM. Final: Fixed 56, Residual 7 (F1 to F4, G2, G3, G5), Not needed 6, Deferred 1 (G7). Gap Now Yes 8, No 62.

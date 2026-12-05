@@ -24,6 +24,27 @@ Not done (next work period, in this order):
 Commands run: new tests `tests/safety/test_review_real_assessment.py` (3 passed), Rust `change_tests` (2 passed), `tests/sre/test_alerts.py`, `tests/sre/test_obs.py`, ruff, mypy, clippy, fmt. Full suite result: see the line below.
 Full suite after wave 1: 601 passed, 13 skipped (Keycloak off, private seeds) in 462 s. Before wave 1: 596 passed.
 
+## Outside gap review, finish phase and owner items (2026-12-05 and 2026-12-06)
+
+State: all 49 items were worked in six streams and merged. The owner then removed F6 (synthetic data), and F11, F15, G3 and G5 were built in three more streams and merged into main (ADR-0017). Register: `docs/review/gap-register-2026-12-05.md`. Finish plan: `docs/plan-detail.md`.
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests -q` (after the merge of all branches) | run 1: 796 passed, 8 failed. Cause: encryption on by default and test helpers that start workers without a key, plus one per-database count. Fixed in tests only. Run 2: 803 passed, 1 failed (soak test counted other tests' batches). Fixed. Run 3 result is in `Progress.md` below or the commit log |
+| `formal/run.sh` (TLA+) | all checks passed (before the last merges, model unchanged) |
+| `uv run ruff check scripts tests src`, `uv run mypy` | clean |
+| `cargo test`, clippy, fmt in `ui-rs/` | passed, live tests included (before the last merges, UI unchanged) |
+| `scripts/mutation_check.py` | NOT complete. The run was stopped at 35 of about 115 (all detected) because the F11 and F15 refreeze changes the code it tests. A new full run is needed |
+
+Not verified or open:
+- F1 to F4: no target reached. F11 and F15 gave no measured gain (fresh draw 949 to 964 of 1,443 complete-policy recall, tuning 931 to 905).
+- G3 item 3: the 30 minute soak FAILS the 10 percent memory rule (worker memory 1.70 times the value at 5 minutes). Cause not found. Next: profile the worker heap, or run workers under `MemoryMax` of 1 GiB.
+- G5: a key on the same host is not a KMS and a store under the same Unix user is not WORM.
+- Saved models and the dev demo need a refit after the F11 and F15 refreeze (`dev_seed.py --rebuild` was run on the merged main).
+- Not done: a full mutation run on the merged main.
+
+Next: run `uv run python scripts/mutation_check.py` (stop Keycloak first, about 3 hours on a busy host), then refit saved models. Continue in a new work period.
+
 ## Outside gap review, safety wave (2026-12-05, PLAN.md {#rd-gap-fixes}, {#rev-cap}, {#rev-elig-fix})
 
 Done (uncommitted until the full suite below passes): C1 and E5, E6, E7 (migration 0009), C7 (domain in `op_id`, stored operation ID wins for in-flight batches), C6 (migration 0010: the reconciler reads back `manual_recovery` batches. A matching readback reconciles. Worker setting `NS_MANUAL_AFTER`, default 10). New mutation entries: 11 (run `scripts/mutation_check.py` with Keycloak stopped, about 70 minutes, not run yet). Requirement changes in tests: default batch state in the ops rig is `reconciled`, the audit count ignores `review_recommend`, the sec fixture opts out of the fixture recommendation, privileges golden has `ns_training_cap()` and `MANUAL -> CONFIRMED` is a legal operation edge.
