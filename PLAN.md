@@ -208,7 +208,7 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 - [x] Say "too little data" for an empty batch instead of failing {#rev-empty}
   tech: gap register F12. Guard in assess.py, detector stays frozen
 - [ ] Read the training limit from the database policy {#rev-cap}
-  tech: gap register E5. training/runner.py reads training_policy.max_fraction
+  tech: gap register E5. helper check 2026-12-05: `ns_training` has no right on `training_policy` (column `max_adapt_fraction`). Needs migration 0009 with a SECURITY DEFINER function `ns_training_cap()`, the privilege golden file and then runner.py. Moved to the safety wave
 - [ ] Keep the live scoring history between batches {#rev-live-state}
   tech: gap register A1 to A6. Needs an ADR first. Saved extractor state per domain, plans, replay test
   from: roadmap

@@ -20,4 +20,4 @@ A tenant is one customer. It has its own rows, walled off in the database. Addin
 
 ## Not covered by this page
 
-A new tenant has no champion model. The detector cannot score a batch without one. The system then fails closed: it holds the batch and approval is refused. Training and promoting the first model has no operator command yet. See the production readiness report, section "Gaps that remain".
+A new tenant has no champion model. The detector cannot score a batch without one. The system then fails closed: the batch stays in the `sealed` state (it does not reach `held`), no assessment exists, and approval is refused. Training and promoting the first model has no operator command yet. See the production readiness report, section "Gaps that remain".
