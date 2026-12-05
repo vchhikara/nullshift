@@ -39,6 +39,7 @@ start)
   scripts/pg/pg.sh status >/dev/null 2>&1 || scripts/pg/pg.sh start
   [ -d "$KCDIR" ] || { echo "Keycloak is missing: see docs/evidence/keycloak-rootless.md" >&2; exit 1; }
   [ -s "$SEC/kcadmin" ] || openssl rand -hex 16 > "$SEC/kcadmin"
+  [ -s "$SEC/artifact_key" ] || uv run python scripts/make_artifact_key.py  # artifacts are encrypted by default (G5)
   if [ "$(up "$KC_ADMIN_URL/realms/master")" != 200 ]; then
     ( cd "$KCDIR"; export KC_BOOTSTRAP_ADMIN_USERNAME=admin KC_BOOTSTRAP_ADMIN_PASSWORD="$(cat "$SEC/kcadmin")"
       setsid nohup bin/kc.sh start-dev --http-host=127.0.0.1 --http-port=8180 >"$KCLOG" 2>&1 </dev/null &

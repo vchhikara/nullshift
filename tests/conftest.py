@@ -12,6 +12,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
+os.environ.setdefault("NS_ARTIFACT_ENCRYPT", "0")  # tests use plain files unless they turn encryption on (G5)
+
 pytest_plugins = ["hrfix", "igafix", "opfix"]  # mock HR and mock IGA process fixtures
 
 ROOT = Path(__file__).resolve().parent.parent
