@@ -7,6 +7,7 @@ processes and samples worker memory, database size and connection count."""
 import json
 import os
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -14,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "safety"))  # reuse the worker test helpers
 from test_push_delivery import rig  # noqa: F401
-from test_worker_e2e import env, secrets_dir, start, until
+from test_worker_e2e import env, secrets_dir, until
 
 from conftest import connect
 from delfix import Rig, model_invariants, unapproved_effects
@@ -59,6 +60,21 @@ def test_three_tenants_release_concurrently_without_crossing(rig: Rig, tmp_path:
         assert all(r.store.inventory(x.tenant) == [] for x in others)  # no artifact of another tenant in its store
 
 
+def held_with_date(r: Rig, rows: list[dict[str, object]], i: int) -> tuple[object, str, int]:
+    """Like Rig.held, but each generation gets its own as_of (the mock HR default allows only 31 days)."""
+    from datetime import UTC, datetime, timedelta
+
+    from nullshift.ingest.seal import hold_for_review, seal
+    as_of = (datetime(2026, 1, 1, tzinfo=UTC) + timedelta(hours=i + 1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    r.hr._c("POST", "/_control/generations", json={"rows": rows, "page_size": 3, "as_of": as_of})
+    f = r.hr.client().fetch("snapshot")
+    with connect("ns_ingestion", r.db) as c:
+        s = seal(c, r.store, r.tenant, r.domain, r.source, "hr-1", f)
+    with connect("ns_assessment", r.db) as c:
+        v = hold_for_review(c, r.tenant, s.batch_id)
+    return s.batch_id, s.manifest_digest, v
+
+
 def rss_kb(pid: int) -> int:
     for ln in Path(f"/proc/{pid}/status").read_text().splitlines():
         if ln.startswith("VmRSS:"):
@@ -70,15 +86,24 @@ def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
     seconds = float(os.environ.get("NS_SOAK_SECONDS", "12"))
     sec = secrets_dir(rig, tmp_path)
     e = env(rig, tmp_path, sec, NS_WORKER_INTERVAL="0.3")
-    pub, rec = start("publish", e), start("reconcile", e)
+    logs = {m: open(tmp_path / f"{m}.log", "w") for m in ("publish", "reconcile")}  # a pipe would fill in a long run
+    pub, rec = (subprocess.Popen([sys.executable, "-m", "nullshift.worker", m], env=e, text=True,
+                                 stdout=logs[m], stderr=subprocess.STDOUT) for m in ("publish", "reconcile"))
     samples: list[dict[str, float]] = []
     done, t0, i = 0, time.time(), 0
     try:
         while time.time() - t0 < seconds:
-            b, d, v = rig.held(org(8 + i % 40))
+            b, d, v = held_with_date(rig, org(8 + i % 40), i)
             rig.approve(b, d, v)
             i += 1
-            assert until(lambda: rig.pointers() == (i, i), 60), f"batch {i} was not delivered"
+            assert until(lambda: rig.pointers() == (i, i), 60), (
+                f"batch {i} was not delivered", rig.pointers(), ("pub alive", pub.poll(), "rec alive", rec.poll()),
+                rig.world.admin.execute("SELECT holder, expires_at > now() AS live, expires_at FROM lease").fetchall(),
+                rig.world.row("SELECT state FROM batch WHERE id=%s", b),
+                rig.world.admin.execute("SELECT state, count(*) FROM operation GROUP BY state").fetchall(),
+                rig.world.admin.execute("SELECT state, count(*) FROM batch GROUP BY state").fetchall(),
+                rig.world.admin.execute("SELECT o.status, o.release_generation, o.created_at FROM outbox o"
+                                        " WHERE o.batch_id = %s", (b,)).fetchall())
             done = i
             if i % 10 == 1 or time.time() - t0 >= seconds:
                 db = rig.world.row("SELECT pg_database_size(current_database()),"
@@ -89,7 +114,12 @@ def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
         for p in (pub, rec):
             p.send_signal(signal.SIGTERM)
         for p in (pub, rec):
-            p.communicate(timeout=30)
+            p.wait(timeout=30)
+        for m in logs:
+            lines = (tmp_path / f"{m}.log").read_text().splitlines()
+            print(m, "log tail:", *lines[-6:], sep="\n  ")
+            if out := os.environ.get("NS_SOAK_OUT"):  # keep the log: a failed soak needs it
+                Path(out).with_suffix(f".{m}.log").write_text("\n".join(lines[-400:]) + "\n")
     assert done >= 1 and len(rig.iga.ledger()["apply_log"]) == done
     assert unapproved_effects(rig.world, rig.iga) == []
     model_invariants(rig.world, rig.iga, rig.tenant)
