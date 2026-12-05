@@ -1,5 +1,5 @@
 {
- "generator_sha256": "96c7f13746394d1221e1264d034b896e0f443155fee662e773a5114142283d5c",
+ "generator_sha256": "9fd0bb5259cbee30266c0e4c6bece8c768838a9c6a4935b86927fa738ae3eaed",
  "numpy": "2.5.5",
  "splits": {
   "train": [
@@ -76,5 +76,12 @@
   ],
   "population": 1000,
   "note": "Drawn after the PLAN.md decision. Same author draws and evaluates."
+ },
+ "generator_sha256_before_d00_fix": "96c7f13746394d1221e1264d034b896e0f443155fee662e773a5114142283d5c",
+ "generator_fix": {
+  "date": "2026-12-05",
+  "file": "src/nullshift/twin/org.py",
+  "change": "pick_manager falls back to the root when a department has no head (D00)",
+  "output_check": "tests/sim/test_twin_d00.py: run_digest of seeds 1002 (300 people) and 1001 (1000 people) equal the values before the fix"
  }
 }

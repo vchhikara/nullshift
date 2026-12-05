@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -163,9 +164,10 @@ def metrics(ev: list[dict[str, Any]], holds: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def summarize(recs: list[dict[str, Any]], modes: set[str], split_from: int) -> dict[str, Any]:
+def summarize(recs: list[dict[str, Any]], modes: set[str], split_from: int,
+              only: set[int] | None = None) -> dict[str, Any]:
     res: dict[str, Any] = {}
-    ev = [r for r in recs if r["day"] >= split_from]
+    ev = [r for r in recs if r["day"] >= split_from and (only is None or r["seed"] in only)]
     if "stream" in modes:
         cal = [r for r in recs if r["split"] == "calibration" and cls_of(r) == "normal" and not r["abstain"]]
         calh = {k: np.array([r["scores"][k] for r in cal]) for k in bank.COMBINED}
@@ -226,17 +228,21 @@ def main(which: str, out: str, modes: set[str]) -> None:
             continue
         recs += by_cfg[-1]
     res = summarize(recs, modes, FIRST_EVAL)
+    only = {int(x) for x in os.environ.get("RETUNE_ONLY", "").split(",") if x}  # config indices to report apart
+    if only:  # pooled thresholds stay those of all configs
+        res["subset"] = summarize(recs, modes, FIRST_EVAL, only)
     res["meta"] = {"warmup_feature_days_different_from_stream": [r[0].get("warm_diff") for r in by_cfg],
                    "blocked_configs": blocked, "which": which, "n_configs": len(cfgs), "eval_days": f"{FIRST_EVAL}-729",
                    "config_digests": [c.digest() for c in cfgs],
                    "detector_hash": __import__("freeze_detector").detector_hash()}
     Path(out).write_text(json.dumps(res, indent=1, default=list))
-    for mode, d in res.items():
-        if mode == "meta":
-            continue
-        for k, m in d.items():
-            if isinstance(m, dict) and "budgets" in m:
-                print(line(f"{mode}/{k}", m))
+    for part, top in (("", {k: v for k, v in res.items() if k != "subset"}), ("subset ", res.get("subset", {}))):
+        for mode, d in top.items():
+            if mode == "meta":
+                continue
+            for k, m in d.items():
+                if isinstance(m, dict) and "budgets" in m:
+                    print(line(f"{part}{mode}/{k}", m))
     print(res["meta"]["detector_hash"])
 
 
