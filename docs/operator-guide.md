@@ -33,7 +33,7 @@ Open a batch. Read the sections from the top. The page keeps this order on purpo
 
 1. **About this batch.** State, version, batch reference and the fingerprint. Your decision applies to exactly this version and fingerprint.
 2. **What the system saw today, compared with normal days.** Counts today against the usual value and the highest normal value. A large gap explains the hold.
-3. **Why it was held.** The counts that stand out, and the unusualness score. The score is advice. Read it as a rank, with no probability meaning. The detector can only recommend a hold. It can never release a batch.
+3. **What the detector found.** The counts that stand out, and the unusualness score. The score is advice. Read it as a rank, with no probability meaning. The detector can only recommend a hold. It can never release a batch.
 4. **How sure the system is.** How much history it learned from. A short history means the system holds more.
 5. **What would change in access if you approve.** The number of changes to access, privileged grants and role changes, with a page of people. Look at privileged grants and role changes first.
 6. **Approved plans that cover these changes.** A plan on record means someone approved a reorganisation that covers part of the batch. An empty list means no plan is on record.

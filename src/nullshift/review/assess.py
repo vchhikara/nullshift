@@ -17,13 +17,29 @@ from nullshift.artifacts import ArtifactStore
 from nullshift.control.release import Refused, tenant_tx
 from nullshift.detect.features import Extractor
 from nullshift.impact.evaluate import evaluate
-from nullshift.ingest.canon import parse_ndjson
+from nullshift.ingest.canon import FIELDS, parse_ndjson
 from nullshift.ingest.seal import hold_for_review
 from nullshift.review import evidence
 from nullshift.training import registry
 from nullshift.twin.feed import ObservedDay
 
 Rows = dict[str, dict[str, Any]]
+DETAIL_CAP = 1000  # old and new values are stored for the first rows only, to keep the evidence small
+_FIELDS = tuple(f for f in FIELDS if f != "id")
+
+
+def _change(i: str, new: dict[str, Any] | None, base: Rows, n: int) -> dict[str, Any]:
+    """One change item for the review screens: which fields changed and (for the first rows) old and new values."""
+    old = base.get(i)
+    if new is None:
+        return {"id": i, "removed": True, "fields": ["removed"]}
+    if old is None:
+        return {"id": i, "removed": False, "fields": ["added"]}
+    ff = [f for f in _FIELDS if old.get(f) != new.get(f)]
+    item: dict[str, Any] = {"id": i, "removed": False, "fields": ff}
+    if n < DETAIL_CAP:
+        item["old"], item["new"] = {f: old.get(f) for f in ff}, {f: new.get(f) for f in ff}
+    return item
 
 
 def _clean(rows: Rows) -> Rows:  # the feature code reads text fields, the source may send null
@@ -68,9 +84,16 @@ def assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
         ex.step(ObservedDay(0, iso, "live", _clean(base), {}))
     f = ex.step(ObservedDay(1, iso, "live", _clean(cand),
                             {i: (None if r is None else _clean({i: r})[i]) for i, r in changes.items()}))
+    empty = not cand
+    if empty:
+        f = {**f, "headcount": 1.0}  # score_raw divides by headcount. An empty batch is held and marked "abstain"
     ev = evidence.build(model, iso, f,
-                        changes=[{"id": i, "removed": r is None} for i, r in sorted(changes.items())],
+                        changes=[_change(i, r, base, n) for n, (i, r) in enumerate(sorted(changes.items()))],
                         impact=evaluate(base, cand), plans=[])
+    if empty:
+        ev["features"]["headcount"] = 0.0
+        ev["hold"] = True
+        ev["uncertainty"].update(abstain=True, note=ev["uncertainty"]["note"] + "; the batch has no people, so rates mean nothing")
     with tenant_tx(conn, tenant) as cur:
         cur.execute("SELECT ns_assessment_add(%s, %s, %s, %s, %s::jsonb) AS id",
                     (batch_id, version, m["manifest_digest"], model_id, json.dumps(ev)))

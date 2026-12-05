@@ -479,11 +479,31 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
         .map(|r| {
             r.iter()
                 .map(|x| {
+                    let values = x["values"].as_array().cloned().unwrap_or_default();
+                    let shown = |v: &Value| match v {
+                        Value::Null => "empty".to_string(),
+                        Value::String(t) if t.is_empty() => "empty".to_string(),
+                        Value::String(t) => t.clone(),
+                        other => other.to_string(),
+                    };
                     vec![
                         person(x),
                         esc(&x["fields"]
                             .as_array()
-                            .map(|f| f.iter().map(|k| labels::field(s(k))).collect::<Vec<_>>().join(", "))
+                            .map(|f| {
+                                f.iter()
+                                    .map(|k| match values.iter().find(|v| v["field"] == *k) {
+                                        Some(v) => format!(
+                                            "{}: {} to {}",
+                                            labels::field(s(k)),
+                                            shown(&v["old"]),
+                                            shown(&v["new"])
+                                        ),
+                                        None => labels::field(s(k)),
+                                    })
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            })
                             .unwrap_or_default()),
                     ]
                 })
@@ -493,8 +513,8 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
     let path = format!("/batches/{id}");
     format!(
         "<section class=\"card\" aria-labelledby=\"s2\"><h2 id=\"s2\">What the system saw today, compared with normal days</h2>{obs}</section>\
-         <section class=\"card\" aria-labelledby=\"s3\"><h2 id=\"s3\">Why it was held</h2><ul class=\"plain\">{reasons}</ul>\
-         <p>{sc}: {score:.3} out of 1. The batch is held above {thr:.3}, with a hold {bud} of {budv}. The detector only recommends a hold. It can never release a batch.</p></section>\
+         <section class=\"card\" aria-labelledby=\"s3\"><h2 id=\"s3\">What the detector found</h2><ul class=\"plain\">{reasons}</ul>\
+         <p>{sc}: {score:.3}. The hold threshold is {thr:.3}, with a hold {bud} of {budv}. {verdict} The detector can never release a batch.</p></section>\
          <section class=\"card\" aria-labelledby=\"s4\"><h2 id=\"s4\">How sure the system is</h2><p>It learned from {hd} days of history and checked itself on {cd} more days. {note}.{abstain}</p></section>\
          <section class=\"card\" aria-labelledby=\"s5\"><h2 id=\"s5\">What would change in access if you approve</h2><div class=\"facts\">\
          <div><b>{et}</b><span>{ef}</span></div><div><b>{pg}</b><span>{pv}</span></div><div><b>{rc}</b><span>Role changes</span></div></div>{eff}{epager}</section>\
@@ -509,6 +529,11 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
         sc = term("score", "Unusualness score"),
         score = a["score"].as_f64().unwrap_or(0.0),
         thr = a["threshold"].as_f64().unwrap_or(0.0),
+        verdict = if a["hold"].as_bool().unwrap_or(true) {
+            "The detector recommends a hold."
+        } else {
+            "The detector does not recommend a hold. The batch still waits for a person."
+        },
         bud = "budget",
         budv = esc(&a["budget"].to_string()),
         hd = i(&u["history_days"]),
@@ -694,5 +719,41 @@ mod name_tests {
         }
         assert!(demo_name(&json!(7)).is_none());
         assert_eq!(demo_name(&json!("O'Neil-Sample Jr.")), Some("O'Neil-Sample Jr."));
+    }
+}
+
+#[cfg(test)]
+mod change_tests {
+    use super::detail;
+    use serde_json::json;
+
+    fn page(changes: serde_json::Value, hold: bool) -> String {
+        let d = json!({"id": "b1", "state": "held", "version": 3, "digest": "d".repeat(64), "page": 1,
+            "actions": [], "history": [],
+            "assessment": {"id": 7, "score": 4.2, "threshold": 3.0, "budget": 0.01, "hold": hold,
+                "observed": [], "reasons": [], "plans": [], "changes_total": 2, "changes": changes,
+                "uncertainty": {"history_days": 540, "calibration_days": 150, "abstain": false, "note": "n"},
+                "impact": {"effects_total": 0, "privileged_grants": 0, "role_changes": 0, "effects": []}}});
+        detail(&d, 1, "csrf")
+    }
+
+    #[test]
+    fn old_and_new_values_show_and_a_row_without_values_still_renders() {
+        let h = page(
+            json!([
+            {"identity": "emp-1", "fields": ["title"], "values": [{"field": "title", "old": "A", "new": "B"}]},
+            {"identity": "emp-2", "fields": ["added"]}]),
+            true,
+        );
+        assert!(h.contains("Job title: A to B"), "{h}");
+        assert!(h.contains("emp-2") && h.contains("Added"));
+    }
+
+    #[test]
+    fn the_score_has_no_scale_and_the_wording_follows_the_recommendation() {
+        let yes = page(json!([]), true);
+        assert!(!yes.contains("out of 1") && yes.contains("The detector recommends a hold."));
+        let no = page(json!([]), false);
+        assert!(no.contains("does not recommend a hold") && no.contains("still waits for a person"));
     }
 }

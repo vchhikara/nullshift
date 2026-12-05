@@ -267,7 +267,7 @@ fn detail_uses_plain_words_and_hides_raw_names() {
     for want in [
         "About this batch",
         "What the system saw today, compared with normal days",
-        "Why it was held",
+        "What the detector found",
         "How sure the system is",
         "What would change in access if you approve",
         "People whose records changed",

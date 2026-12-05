@@ -7,7 +7,7 @@ Use this page when a batch is in the list "Waiting for a decision". Both screens
 3. Open the batch. Read these parts in order:
    - **Summary.** State, version and fingerprint (digest).
    - **Observed and expected.** Today's counts against past normal days. A large gap explains the hold.
-   - **Why it was held.** The measures that stand out. The score is advice. It is not a probability.
+   - **What the detector found.** The measures that stand out. The score is advice. It is not a probability.
    - **Predicted effect on access.** What the IGA would change. Look at privileged access and role changes first.
    - **Authorization evidence.** A plan on record means someone approved a reorganisation that covers part of the batch. An empty list means no plan is on record.
    - **Changed identities.** The drill-down. Each person shows as a code (`emp-1a2b3c4d`). The employee number is never shown.

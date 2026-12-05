@@ -382,7 +382,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
             nm = demo_names(ch)
             out["assessment"] = {
                 "id": a["id"], "score": ev["score"], "threshold": ev["threshold"], "budget": ev["budget"],
-                "observed": [{"measure": k, "observed": ev["features"].get(k, 0), "median": v["median"],
+                "hold": ev["hold"], "observed": [{"measure": k, "observed": ev["features"].get(k, 0), "median": v["median"],
                               "p95": v["p95"]} for k, v in ev["expected"].items()],
                 "reasons": ev["reasons"], "uncertainty": ev["uncertainty"],
                 "impact": {"effects_total": len(effects),
@@ -392,7 +392,8 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
                                        for i, x in effects[lo:lo + PAGE]]},
                 "plans": ev["authorization"]["plans"],
                 "changes_total": len(ch),
-                "changes": [{"identity": ps(p, c["id"]), "fields": c["fields"],
+                "changes": [{"identity": ps(p, c["id"]), "fields": c.get("fields", []),
+                             "values": _changed(p, c, ps),
                              **({"name": nm[c["id"]]} if c["id"] in nm else {})} for c in ch[lo:lo + PAGE]]}
             if b["state"] == "held":
                 out["actions"] = [x for x, roles in _ACTIONS if p.roles & roles]
@@ -439,6 +440,16 @@ def _forms(b: dict[str, Any], assessment: int, p: Principal, csrf: str | None = 
     return "".join(out) + "</section>"
 
 
+def _changed(p: Principal, c: dict[str, Any], ps: Callable[[Principal, str], str]) -> list[dict[str, Any]]:
+    """Old and new value of each changed field. Rows beyond the stored detail cap have none.
+    A manager value is an employee ID, so it shows as a keyed pseudonym."""
+    def val(f: str, v: Any) -> Any:
+        return ps(p, v) if f == "manager_id" and isinstance(v, str) and v else v
+    o, n = c.get("old", {}), c.get("new", {})
+    return [{"field": f, "old": val(f, o[f]), "new": val(f, n[f])}
+            for f in c.get("fields", []) if f in o and f in n]
+
+
 def _evidence(ev: dict[str, Any], p: Principal, n: int, ps: Callable[[Principal, str], str],
               table: Callable[..., str], nav: Callable[..., str], batch_id: UUID) -> str:
     f, exp = ev["features"], ev["expected"]
@@ -449,9 +460,11 @@ def _evidence(ev: dict[str, Any], p: Principal, n: int, ps: Callable[[Principal,
                  rows), "</section>"]
     why = "".join(f"<li>{escape(labels.measure(r['feature']))}: observed {r['observed']:g}, history 95th percentile "
                   f"{r['history_p95']:g}</li>" for r in ev["reasons"]) or "<li>No single measure stands out.</li>"
-    out.append(f"<section aria-labelledby='s3'><h2 id='s3'>Why it was held</h2><ul>{why}</ul>"
+    verdict = ("The detector recommends a hold." if ev["hold"]
+               else "The detector does not recommend a hold. The batch still waits for a person.")
+    out.append(f"<section aria-labelledby='s3'><h2 id='s3'>What the detector found</h2><ul>{why}</ul>"
                f"<p>Score {ev['score']:.3f}, hold threshold {ev['threshold']:.3f} at budget {ev['budget']}. "
-               f"The detector recommends a hold. It cannot release.</p></section>")
+               f"{verdict} It cannot release.</p></section>")
     out.append(f"<section aria-labelledby='s4'><h2 id='s4'>Uncertainty</h2><p>History {u['history_days']} days, "
                f"calibration {u['calibration_days']} days. {escape(u['note'])}. "
                f"{'Too little history: the model abstains and holds.' if u['abstain'] else ''}</p></section>")
@@ -474,7 +487,13 @@ def _evidence(ev: dict[str, Any], p: Principal, n: int, ps: Callable[[Principal,
                + (table("Plans on record", ["Plan", "Size"], prow) if prow
                   else "<p>No authorization evidence on record.</p>") + "</section>")
     ch = ev["changes"]
-    crow = [[person(c["id"]), escape(", ".join(labels.field(x) for x in c["fields"]))] for c in ch[lo:lo + PAGE]]
+    def what(c: dict[str, Any]) -> str:
+        v = {x["field"]: x for x in _changed(p, c, ps)}
+        return escape(", ".join(
+            f"{labels.field(f)}: {v[f]['old'] if v[f]['old'] not in (None, '') else 'empty'} to "
+            f"{v[f]['new'] if v[f]['new'] not in (None, '') else 'empty'}" if f in v else labels.field(f)
+            for f in c.get("fields", [])))
+    crow = [[person(c["id"]), what(c)] for c in ch[lo:lo + PAGE]]
     out.append("<section aria-labelledby='s7'><h2 id='s7'>Changed identities</h2>"
                + table("Drill-down (page of the full list)", ["Person", "What changed"], crow)
                + nav(f"/batches/{batch_id}", n, len(ch)) + "</section>")

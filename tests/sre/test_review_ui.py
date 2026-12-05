@@ -94,7 +94,7 @@ def test_detail_shows_observed_expected_reasons_uncertainty_impact_and_history(u
     ui.world.admin.execute("INSERT INTO audit_log (tenant_id, actor, event, detail) VALUES (%s,'sealer','sealed',%s)",
                            (ui.t, json.dumps({"batch": str(b)})))
     html = ui.client.get(f"/batches/{b}", headers=ui.h("rita", "reviewer")).text
-    for needle in ("Observed and expected", "95th percentile", "Why it was held", "history 95th percentile",
+    for needle in ("Observed and expected", "95th percentile", "What the detector found", "history 95th percentile",
                    "Uncertainty", "not a probability", "Predicted effect on access", "3 role changes",
                    "2 privileged grants", "Authorization evidence", "plan-7", "Changed identities",
                    "History", "sealer", digest):

@@ -11,7 +11,7 @@ Each item was checked against this repository at commit `d0565aa`. Verdict words
 
 Runs done on 2026-12-05: a probe through the real seal, assess and detail flow (B1), a replay of dev seed 1001 through the stream path and the live path (A1, A2), a zero-headcount call (F12), and the full test suite (596 passed, 13 skipped because Keycloak was off, 459 s). The probe file was deleted.
 
-Totals: 60 Yes, 2 Partly, 3 Unverified, 5 No.
+Totals: 63 Yes, 2 Partly, 0 Unverified, 5 No (B8, F10 and F14 were confirmed as Yes on 2026-12-05).
 
 ## A. Live scoring differs from the tested scoring
 
@@ -33,7 +33,7 @@ Totals: 60 Yes, 2 Partly, 3 Unverified, 5 No.
 | B5 | Yes | Reasons use all-history p95. The score uses the weekday context. |
 | B6 | Yes | A forest-only score can show no reasons. |
 | B7 | Yes | The score is a rank score that saturates. It has no probability meaning and no impact term. |
-| B8 | Unverified | `recommend` may not check the held state. `ns_assessment_current` was not read. |
+| B8 | Yes | Confirmed by a read-only helper check and by me: `ns_assessment_current` and `recommend` never read `batch.state`, and any older assessment with the same version, digest and champion passes. Low risk, because approve refuses a non-held batch. |
 | B9 | Yes | The Rust list loads at most 1,000 batches. The page tells the user. Minor. |
 | B10 | Partly | The Python service and the gateway have no per-client rate limit (API-04 not done). The gateway page size is server config, so no client cap is needed. |
 
@@ -91,11 +91,11 @@ Totals: 60 Yes, 2 Partly, 3 Unverified, 5 No.
 | F7 | Yes | Gradual episodes: 79 in `hidden2-counts.json`, 85 in the README. README and `test-report.json` differ (236 and 225, 80 and 79). Only 79 and 85 were checked. |
 | F8 | No | The final results key episodes by `(config, id)` (README line 43). |
 | F9 | Yes | The evaluation pools calibration across configurations. Live serving uses per-tenant calibration. From the report. |
-| F10 | Unverified | A privileged exposure family exists. No single-identity high-privilege test was searched for. |
+| F10 | Yes | helper search: no test injects a single privileged identity change. `test_impact.py` covers a mixed batch. |
 | F11 | Yes | `canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar. |
 | F12 | Yes | Zero headcount raises `ZeroDivisionError` in `score_raw`. `evidence.build` scores before it reports abstention. |
 | F13 | Yes | The 60-row minimum counts fitting rows. Several rows can share one day. |
-| F14 | Unverified | No test found that two tenants with different baselines decide differently. The search was not exhaustive. |
+| F14 | Yes | helper search: no test gives one feature vector to two models and expects different holds. |
 | F15 | Yes | The impact policy `roles-1` is a toy title rule. No real entitlement mapping. |
 
 ## G. Scale, storage and operations
@@ -124,3 +124,7 @@ Totals: 60 Yes, 2 Partly, 3 Unverified, 5 No.
 ## Fix scope
 
 The work covers every item marked Yes or Partly (62 items), after the three Unverified items are checked. Items marked No need no fix. The excluded findings (real IGA, real HR data, UI image) stay out of scope. Some Yes items are owner decisions or design limits (D5, C3, B7, G4, G5). They get a documented owner decision, and code only where the owner asks for it.
+
+## Status log
+
+- 2026-12-05 wave 1: B1, B2, B3, B4 and F12 fixed. Tests: `tests/safety/test_review_real_assessment.py` (3), Rust `change_tests` (2). The detail routes now open for real assessments, show old and new values (manager values as keyed pseudonyms, first 1,000 rows only) and the heading reads "What the detector found".

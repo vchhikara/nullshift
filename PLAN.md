@@ -203,9 +203,9 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
   tech: docs/evidence/production-readiness.md is the final report
 - [x] Run a real 1M-row benchmark with pause, resume and checkpoints {#as-1m}
   tech: benchmarks/run_tier.py (pause file var/bench.pause, checkpoint per stage, stall check, --pause/--resume/--status), tests/perf/, runbooks/run-a-long-benchmark.md. Extended-limit run: section 9 of plan-detail sets 10 GiB and 60 minutes, and the owner replaced those limits for this run. Result: 1M ok in 2,015 s, peak RSS sum 3.6 GiB, ledger equals diff. Pause and resume tested at 1k and 10k only. Sparse deltas ran at 10k and 100k (`--delta`). Not run: 3 concurrent tenants (the script has no multi-tenant mode, building one is a separate task)
-- [~] Show real changed fields and old and new values on both detail screens {#rev-detail-fix}
+- [x] Show real changed fields and old and new values on both detail screens {#rev-detail-fix}
   tech: gap register B1 to B4. assess.py writes `fields` plus pseudonymised old and new manager values, both consumers use `.get`, Rust hermetic tests, committed probe test
-- [ ] Say "too little data" for an empty batch instead of failing {#rev-empty}
+- [x] Say "too little data" for an empty batch instead of failing {#rev-empty}
   tech: gap register F12. Guard in assess.py, detector stays frozen
 - [ ] Read the training limit from the database policy {#rev-cap}
   tech: gap register E5. training/runner.py reads training_policy.max_fraction
