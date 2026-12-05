@@ -6,7 +6,8 @@
       Live. BIN are binaries the OWNER downloaded and approved. The script never downloads anything.
       1 promtool check rules (when given). 2 start Alertmanager, post a test alert, wait for the webhook.
       3 start Prometheus with the real rules and a fake exporter that shows an uncertain operation, wait
-      until DeliveryUncertain reaches the webhook. --fast rewrites every `for:` to 0s in a TEMP copy.
+      until DeliveryUncertain reaches the webhook. 4 record a silence (the acknowledgement) and check that
+      Alertmanager holds it and suppresses the alert. --fast rewrites every `for:` to 0s in a TEMP copy.
 Everything runs on 127.0.0.1 in a temp folder. Exit 0 only when both deliveries arrived."""
 import argparse
 import json
@@ -57,6 +58,7 @@ class Exporter(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         body = b"nullshift_operations_uncertain 1\n"
         self.send_response(200)
+        self.send_header("Content-Type", "text/plain; version=0.0.4")  # Prometheus 3 refuses a blank type
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -116,7 +118,29 @@ def live(a: argparse.Namespace) -> dict[str, object]:
                                        f"--web.listen-address=127.0.0.1:{PROM}", f"--storage.tsdb.path={tmp / 'tsdb'}"],
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         out["rule_alert_delivered"] = wait_alert("DeliveryUncertain", 40 if a.fast else 150)
-        out["passed"] = bool(out["test_alert_delivered"] and out["rule_alert_delivered"])
+        al = json.loads(urllib.request.urlopen(
+            f"http://127.0.0.1:{PROM}/api/v1/alerts", timeout=5).read())["data"]["alerts"]
+        out["prometheus_alerts"] = [(x["labels"]["alertname"], x["state"]) for x in al]
+        out["webhook_payloads"] = [(p.get("status"), sorted({x["labels"]["alertname"] for x in p.get("alerts", [])}))
+                                   for p in Hook.got]
+        sil = urllib.request.Request(f"http://127.0.0.1:{AM}/api/v2/silences", method="POST",
+                                     headers={"Content-Type": "application/json"},
+                                     data=json.dumps({"matchers": [{"name": "alertname", "value": "DeliveryUncertain",
+                                                                    "isRegex": False, "isEqual": True}],
+                                                      "startsAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 5)),
+                                                      "endsAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 600)),
+                                                      "createdBy": "alert-delivery-test",
+                                                      "comment": "acknowledged by the delivery test"}).encode())
+        out["silence_id_returned"] = bool(json.loads(urllib.request.urlopen(sil, timeout=5).read())["silenceID"])
+        time.sleep(2)
+        stored = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{AM}/api/v2/silences", timeout=5).read())
+        out["silence_active"] = any(x["status"]["state"] == "active" and x["createdBy"] == "alert-delivery-test"
+                                    for x in stored)
+        alerts = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{AM}/api/v2/alerts", timeout=5).read())
+        out["alert_silenced_in_alertmanager"] = any(
+            a["labels"]["alertname"] == "DeliveryUncertain" and a["status"]["state"] == "suppressed" for a in alerts)
+        out["passed"] = bool(out["test_alert_delivered"] and out["rule_alert_delivered"] and out["silence_active"]
+                             and out["alert_silenced_in_alertmanager"])
         return out
     finally:
         for p in procs:
