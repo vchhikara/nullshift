@@ -25,3 +25,11 @@ def view(mod: str, attr: str, name: str) -> str:
     hit = re.search(rf"CREATE (?:OR REPLACE )?VIEW {name} AS.*?;\n", src(mod, attr), re.S)
     assert hit, name
     return hit.group(0).replace("CREATE VIEW", "CREATE OR REPLACE VIEW")
+
+
+def mod(name: str):  # type: ignore[no-untyped-def]
+    spec = importlib.util.spec_from_file_location(name, VERSIONS / f"{name}.py")
+    assert spec and spec.loader
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
