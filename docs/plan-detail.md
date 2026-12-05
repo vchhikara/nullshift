@@ -81,6 +81,8 @@ If a tool does not apply, write the reason in `docs/evidence/`.
 
 ## 8. Requirement-to-test map
 
+Update 2026-12-05: the finish phase added tests for 49 gap items. The per-item test names and final statuses are in `docs/plan-detail.md` (table) and `docs/review/gap-register-2026-12-05.md`. The rows below were not rewritten one by one. Where a row and the finish-plan table differ, the finish-plan table is newer.
+
 Planned test locations use the pattern `tests/<domain>/`. "partial" names the tests that exist and passed on 2026-12-03. Rows marked "not started" have no test yet.
 
 | ID | Milestone | Planned test location | Status |

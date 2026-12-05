@@ -84,16 +84,16 @@ Totals at the first check (commit `d0565aa`): 63 Yes, 2 Partly, 5 No. Gap Now on
 | F3 | Yes | design limit | Residual | The served combined score holds 631 of 1,039 (about 61%). |
 | F4 | Yes | design limit | Residual | Legitimate and repair days: 9 of 28, 13 of 19, 205 of 271 held. |
 | F5 | No | defect | Fixed | The test mix has many fault days (754 normal, 1,039 fault). The quiet-normal rate leaves out legitimate and repair days. |
-| F6 | Yes | design limit | Residual | Hidden configurations were fingerprinted. They were not independently blinded. |
+| F6 | Yes | design limit | Open | Hidden configurations were fingerprinted. They were not independently blinded. |
 | F7 | No | minor | Fixed | Gradual episodes: 79 in `hidden2-counts.json`, 85 in the README. README and `test-report.json` differ (236 and 225, 80 and 79). Only 79 and 85 were checked. |
 | F8 | No | none | Not needed | The final results key episodes by `(config, id)` (README line 43). |
 | F9 | No | design limit | Fixed | The evaluation pools calibration across configurations. Live serving uses per-tenant calibration. From the report. |
 | F10 | No | defect | Fixed | helper search: no test injects a single privileged identity change. `test_impact.py` covers a mixed batch. |
-| F11 | Yes | design limit | Deferred | `canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar. |
+| F11 | Yes | design limit | Open | `canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar. |
 | F12 | No | defect | Fixed | Zero headcount raises `ZeroDivisionError` in `score_raw`. `evidence.build` scores before it reports abstention. |
 | F13 | No | defect | Fixed | The 60-row minimum counts fitting rows. Several rows can share one day. |
 | F14 | No | defect | Fixed | helper search: no test gives one feature vector to two models and expects different holds. |
-| F15 | Yes | design limit | Deferred | The impact policy `roles-1` is a toy title rule. No real entitlement mapping. |
+| F15 | Yes | design limit | Open | The impact policy `roles-1` is a toy title rule. No real entitlement mapping. |
 
 ## G. Scale, storage and operations
 
@@ -101,9 +101,9 @@ Totals at the first check (commit `d0565aa`): 63 Yes, 2 Partly, 5 No. Gap Now on
 |---|---|---|---|---|
 | G1 | No | design limit | Fixed | Materialization is in memory. The gateway reloads the artifact for each page. Peak RSS at 1M rows: about 3.5 GiB. |
 | G2 | Yes | design limit | Residual | The 1M run used a 6-hour IGA timeout. The worker limit is 300 seconds. Service limits: 512 MiB (review, publisher, reconciler), 256 MiB (Rust UI). |
-| G3 | Yes | design limit | Residual | No multi-tenant, saturation or soak test. No 1M sparse-delta run. |
+| G3 | Yes | design limit | Open | No multi-tenant, saturation or soak test. No 1M sparse-delta run. |
 | G4 | No | design limit | Fixed | No WAL archive. Restore has no atomic rollback across storage. |
-| G5 | Yes | design limit | Residual | No encryption at rest. No independent immutable audit store. |
+| G5 | Yes | design limit | Open | No encryption at rest. No independent immutable audit store. |
 | G6 | No | minor | Fixed | Orphan artifact files remain after failed transactions. From the report. |
 | G7 | Yes | design limit | Deferred | Sessions live in process memory. Production OIDC and TLS are unverified. |
 | G8 | No | minor | Fixed | Health load tests do not cover signed-in browsing or decisions. Minor. |

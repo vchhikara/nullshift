@@ -293,6 +293,12 @@ MUTATIONS = [
     ("screen ignores the token domains", "src",
      '"SELECT * FROM batch WHERE id = %s AND domain_id = ANY(%s)"',
      '"SELECT * FROM batch WHERE id = %s AND (%s::uuid[] IS NOT NULL)"', "nullshift/review/app.py"),
+    ("seasonal score left out of the combined score", "src",
+     'COMBINED = ("bank", "iforest", "designation", "seasonal")',
+     'COMBINED = ("bank", "iforest", "designation")', "nullshift/detect/bank.py"),
+    ("bank score takes the largest tail", "src",
+     '"bank": float(np.mean(sorted((_tail(pool[k], f[k]) for k in BANK_FEATS), reverse=True)[:2])),',
+     '"bank": max(_tail(pool[k], f[k]) for k in BANK_FEATS),', "nullshift/detect/bank.py"),
 ]
 
 
