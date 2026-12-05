@@ -21,12 +21,17 @@ from typing import Any
 from uuid import UUID, uuid5
 
 import psycopg
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
 
 from nullshift.artifacts import ArtifactError, ArtifactStore
 from nullshift.control.release import tenant_tx
 from nullshift.delivery.publisher import NS
+from nullshift.gateway.pages import PageCache
 from nullshift.ingest.verify import TamperDetected, verify_view
+from nullshift.review.ratelimit import MESSAGE, RateLimit, client_key
+
+DEFAULT_RATE = 6000  # requests per minute for each client. A pull of N lines needs N / page_rows requests, so size it for that
 
 
 @dataclass(frozen=True)
@@ -54,8 +59,19 @@ def unsign(key: bytes, cursor: str) -> dict[str, Any]:
 
 def create_app(connect: Callable[[], psycopg.Connection[Any]], store: ArtifactStore,
                grants: dict[str, Grant], key: bytes, *, page_rows: int = 3,
-               reader_ttl: int = 300, cursor_ttl: int = 300) -> FastAPI:
+               reader_ttl: int = 300, cursor_ttl: int = 300, cache_bytes: int = 256 * 1024 * 1024,
+               rate_limit: RateLimit | None = None) -> FastAPI:
     app = FastAPI(title="nullshift-gateway")
+    limiter = rate_limit or RateLimit(limit=DEFAULT_RATE)
+    cache = PageCache(cache_bytes)  # G1. cache_bytes=0 turns it off: every page then reloads the artifact
+
+    @app.middleware("http")
+    async def limit(request: Request, call_next: Callable[[Request], Any]) -> Response:
+        # Data routes only. A 429 releases nothing: it answers before any database call.
+        if request.url.path not in ("/healthz", "/readyz") and not limiter.allow(
+                client_key(request.headers, request.client.host if request.client else None)):
+            return JSONResponse({"detail": MESSAGE}, status_code=429, headers={"Retry-After": str(limiter.retry_after())})
+        return await call_next(request)  # type: ignore[no-any-return]
 
     def grant_for(authorization: str) -> Grant:
         for token, g in grants.items():
@@ -126,15 +142,13 @@ def create_app(connect: Callable[[], psycopg.Connection[Any]], store: ArtifactSt
         g = grant_for(authorization)
         with connect() as conn:
             p, info = check(g, cursor_, conn)
-        try:
-            body = store.get(g.tenant, info["canonical_digest"])
+        try:  # split on newline only (not splitlines): U+2028 stays in a row
+            part, total = cache.page(store, g.tenant, info["canonical_digest"], p["o"], page_rows)
         except ArtifactError:
             raise HTTPException(500, "artifact check failed") from None
-        lines = [x.decode() for x in body.split(b"\n")[:-1]]  # not splitlines: U+2028 stays in a row
-        part = lines[p["o"]:p["o"] + page_rows]
         end = p["o"] + len(part)
         nxt = cursor(g, {"generation": p["g"], "batch": p["b"]}, p["l"], end) \
-            if end < len(lines) else None
+            if end < total else None
         return {"generation": p["g"], "lines": part, "next": nxt}
 
     @app.post("/v1/readers/close")

@@ -89,7 +89,8 @@ class Registry:
 def business_metrics(conn: psycopg.Connection[Any], tenant: UUID, reg: Registry) -> None:
     """Fill SRE-02 gauges for one tenant from the control plane (read only, row security applies).
     Use the `ns_release` login. The tenant is never a label. Run one registry per tenant or sum later.
-    Not built: unsupported cohorts and drift gauges (no producer exists yet)."""
+    Evidence gauges (score, hold rate, drift, unsupported cohort) read the current assessment of each
+    held batch. A missing evidence key counts as 0."""
     with tenant_tx(conn, tenant) as cur:
         cur.execute("SELECT state, count(*) AS n, coalesce(max(extract(epoch FROM now() - created_at)), 0)"
                     " AS age FROM batch GROUP BY state")
@@ -123,3 +124,39 @@ def business_metrics(conn: psycopg.Connection[Any], tenant: UUID, reg: Registry)
                     " WHERE a.batch_id = b.id AND a.batch_version = b.version)")
         reg.set("nullshift_held_without_current_assessment",
                 "Held batches whose assessment is missing or stale", cur.fetchone()["n"])  # type: ignore[index]
+
+        _evidence_gauges(cur, reg)
+    from nullshift.obs.review_metrics import review_metrics
+    review_metrics(conn, tenant, reg)
+
+
+HOLD_RATE_MIN_N = 20  # below this many assessments in the window the rate is noise, so the gauge is 0
+_JSON_EMPTY = "('null'::jsonb, 'false'::jsonb, '0'::jsonb, '[]'::jsonb, '{}'::jsonb, '\"\"'::jsonb)"
+
+
+def _evidence_gauges(cur: psycopg.Cursor[Any], reg: Registry) -> None:
+    cur.execute(
+        "SELECT coalesce(max(CASE WHEN jsonb_typeof(a.evidence->'score') = 'number'"
+        "  AND jsonb_typeof(a.evidence->'threshold') = 'number' AND (a.evidence->>'threshold')::float8 > 0"
+        "  THEN (a.evidence->>'score')::float8 / (a.evidence->>'threshold')::float8 END), 0) AS ratio,"
+        " coalesce(max(CASE WHEN jsonb_typeof(a.evidence#>'{drift,value}') = 'number'"
+        "  THEN (a.evidence#>>'{drift,value}')::float8 END), 0) AS drift,"
+        " count(*) FILTER (WHERE a.evidence#>'{drift,alert}' = 'true'::jsonb) AS drift_alert,"
+        f" count(*) FILTER (WHERE coalesce(a.evidence->'unsupported_cohort', 'null'::jsonb) NOT IN {_JSON_EMPTY})"
+        "  AS unsupported"
+        " FROM batch b JOIN assessment a ON a.batch_id = b.id AND a.batch_version = b.version"
+        " JOIN model_pointer p ON p.champion_id = a.model_id WHERE b.state = 'held'")
+    r = cur.fetchone()
+    assert r is not None
+    reg.set("nullshift_held_score_ratio_max", "Largest score over threshold among held batches",
+            float(r["ratio"]))
+    reg.set("nullshift_drift_value", "Largest drift value among held batches", float(r["drift"]))
+    reg.set("nullshift_drift_alert_batches", "Held batches whose drift watch raised its alert", r["drift_alert"])
+    reg.set("nullshift_unsupported_cohort_batches", "Held batches with an unsupported cohort", r["unsupported"])
+    cur.execute("SELECT count(*) AS n, count(*) FILTER (WHERE (evidence->>'hold') = 'true') AS h"
+                " FROM assessment WHERE created_at > now() - interval '24 hours'")
+    r = cur.fetchone()
+    assert r is not None
+    reg.set("nullshift_assessments_24h", "Assessments written in the last 24 hours", r["n"])
+    reg.set("nullshift_hold_rate_24h", "Share of assessments in the last 24 hours that recommend hold",
+            r["h"] / r["n"] if r["n"] >= HOLD_RATE_MIN_N else 0.0)

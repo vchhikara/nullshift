@@ -1,0 +1,12 @@
+# Alertmanager for NullShift (D2). One receiver: a webhook. Replace the URL with the paging or chat bridge.
+route:
+  receiver: webhook
+  group_by: [alertname]
+  group_wait: 1s
+  group_interval: 5s
+  repeat_interval: 4h
+receivers:
+  - name: webhook
+    webhook_configs:
+      - url: http://127.0.0.1:9095/alert
+        send_resolved: true

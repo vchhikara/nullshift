@@ -83,7 +83,7 @@ def test_the_env_example_names_every_setting_the_services_read() -> None:
         for f in ROOT.glob(pat):
             used |= set(re.findall(r"\bNS_[A-Z0-9_]+", f.read_text()))
     other_programs = {"NS_GW_CURSOR_TTL", "NS_GW_DSN", "NS_GW_DSN_FILE", "NS_GW_GRANTS", "NS_GW_KEY", "NS_GW_KEY_FILE",
-                      "NS_GW_PAGE_ROWS", "NS_GW_PORT", "NS_GW_READER_TTL", "NS_GW_STORE",  # pull gateway: own runbook
+                      "NS_GW_PAGE_ROWS", "NS_GW_PORT", "NS_GW_RATE_LIMIT", "NS_GW_READER_TTL", "NS_GW_STORE",  # pull gateway: own runbook
                       "NS_KC_GATE_PORT", "NS_KC_UPSTREAM"}  # LAN mode of the dev launcher
     assert sorted(used - shown - other_programs) == []
     assert not (shown - used), f"env.example shows settings no program reads: {shown - used}"
