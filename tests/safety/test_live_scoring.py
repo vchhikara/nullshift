@@ -76,7 +76,9 @@ def test_a_title_seen_in_an_earlier_checked_batch_is_not_novel(rig, stream) -> N
     champion(rig, stream)
     b1 = _released(rig, org(8))
     _label(rig, b1)
-    assert _advance(rig, b1) is True
+    with connect("ns_assessment", rig.db) as c:
+        assert asm.advance_pending(c, rig.store, rig.tenant) == 1  # the sweep advances it
+        assert asm.advance_pending(c, rig.store, rig.tenant) == 0
     b2 = _released(rig, _titled("Engineer L9"))
     _label(rig, b2)
     b3 = _held(rig, _two(_titled("Engineer L9"), "e4", "Engineer L9"))
@@ -199,7 +201,7 @@ def test_one_command_makes_the_first_model_and_a_sealed_batch_becomes_held(rig, 
     with connect("ns_assessment", rig.db) as c, pytest.raises(Refused, match="no champion"):
         asm.hold_and_assess(c, rig.store, rig.tenant, b)
     assert rig.world.row("SELECT state FROM batch WHERE id=%s", b) == ("sealed",)
-    argv = ["--tenant", str(rig.tenant), "--history", str(hist)]
+    argv = ["--tenant", str(rig.tenant), "--history", str(hist), "--actor", "mia"]
     assert first_model.main(argv, _logins(rig), rig.store) == 0
     with connect("ns_assessment", rig.db) as c:
         _v, a = asm.hold_and_assess(c, rig.store, rig.tenant, b)
@@ -211,7 +213,7 @@ def test_one_command_makes_the_first_model_and_a_sealed_batch_becomes_held(rig, 
 
 def test_the_first_model_command_refuses_a_short_history(rig, tmp_path) -> None:  # type: ignore[no-untyped-def]
     hist = _history(tmp_path, 40)
-    assert first_model.main(["--tenant", str(rig.tenant), "--history", str(hist)], _logins(rig), rig.store) == 2
+    assert first_model.main(["--tenant", str(rig.tenant), "--history", str(hist), "--actor", "mia"], _logins(rig), rig.store) == 2
     with connect("ns_assessment", rig.db) as c, pytest.raises(Refused, match="no champion"):
         asm.hold_and_assess(c, rig.store, rig.tenant, _sealed(rig))
 

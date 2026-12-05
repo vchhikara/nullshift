@@ -18,24 +18,11 @@ def _live_days(seed: int):  # type: ignore[no-untyped-def]
             break
         od = replace(od, split="train")  # every checked batch advances the state, whatever the twin split
         want, _n = st.features(od)
-        cand = od.rows
-        changes = {i: r for i, r in cand.items() if base.get(i) != r}
-        changes.update({i: None for i in base if i not in cand})
-        # Live scoring: a copy restored from the saved bytes. The copy counts repeated moves inside
-        # the day (split train) like the stream does. The saved state is not touched.
-        saved = sv.dump(state) if state else None
-        s = sv.load(saved) if saved else None
-        ex = sv.extractor(s, base, od.date)
-        live_od, _ids = sv.day(od.date, "train", cand, changes, base, od.plans)
-        got = ex.step(live_od)
-        assert saved is None or sv.dump(sv.load(saved)) == saved  # the saved bytes are unchanged
+        s = sv.load(sv.dump(state)) if state else None  # the saved bytes, as `assess` loads them
+        got, _ids, ex = sv.features(s, base, od.rows, od.plans, od.date)  # the function assess and advance call
         yield od.day, want, got
-        # Advance: replay with split train and save.
-        ex2 = sv.extractor(s, base, od.date)
-        adv_od, _ = sv.day(od.date, "train", cand, changes, base, od.plans)
-        ex2.step(adv_od)
-        state = sv.State(ex2.trans, ex2.seen, ex2.prev_orphans, ex2.prev_cycles)
-        base = cand
+        state = sv.State(ex.trans, ex.seen, ex.prev_orphans, ex.prev_cycles)  # advance saves this
+        base = od.rows
 
 
 def test_live_features_with_saved_state_equal_the_stream_every_day() -> None:

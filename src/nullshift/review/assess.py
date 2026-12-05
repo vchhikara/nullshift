@@ -42,11 +42,6 @@ def _change(i: str, new: dict[str, Any] | None, base: Rows, n: int) -> dict[str,
     return item
 
 
-def _clean(rows: Rows) -> Rows:  # the feature code reads text fields, the source may send null
-    return {i: {k: ("" if v is None and k in ("title", "department") else v) for k, v in r.items()}
-            for i, r in rows.items()}
-
-
 def hold_and_assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
                     batch_id: UUID) -> tuple[int, int]:
     """Return (held batch version, assessment id). Fails closed: no champion, no assessment."""
@@ -68,7 +63,7 @@ def _load(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
         elapsed = 1  # no base: nothing to compare
         if base_digest:
             cur.execute("SELECT as_of FROM batch_manifest WHERE domain_id = %s AND canonical_digest = %s"
-                        " ORDER BY as_of DESC LIMIT 1", (m["domain_id"], base_digest))
+                        " AND batch_id <> %s ORDER BY as_of DESC LIMIT 1", (m["domain_id"], base_digest, batch_id))
             b = cur.fetchone()
             if b is not None:
                 elapsed = max((m["as_of"].date() - b["as_of"].date()).days, 0)
@@ -98,12 +93,7 @@ def assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
     m, base, cand, changes, iso = x["m"], x["base"], x["cand"], x["changes"], x["iso"]
     plans = x["plans"] if plans is None else plans
     state, _ = sv.latest(conn, store, tenant, x["domain"])
-    ex = sv.extractor(state, _clean(base), iso)  # a copy built from the saved bytes: the saved state never changes
-    # split "train" on the copy counts repeated moves inside the day like the stream does
-    od, explained = sv.day(iso, "train", _clean(cand),
-                           {i: (None if r is None else _clean({i: r})[i]) for i, r in changes.items()},
-                           _clean(base), plans)
-    f = ex.step(od)
+    f, explained, _ex = sv.features(state, base, cand, plans, iso)
     empty = not cand
     if empty:
         f = {**f, "headcount": 1.0}  # score_raw divides by headcount. An empty batch is held and marked "abstain"
@@ -146,12 +136,8 @@ def advance(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID, b
     model = registry.load_model(conn, tenant, store, model_id)
     x = _load(conn, store, tenant, batch_id)
     state, prev = sv.latest(conn, store, tenant, x["domain"])
-    base, iso = _clean(x["base"]), x["iso"]
-    ex = sv.extractor(state, base, iso)
-    od, _ = sv.day(iso, "train", _clean(x["cand"]),
-                   {i: (None if r is None else _clean({i: r})[i]) for i, r in x["changes"].items()},
-                   base, x["plans"] if plans is None else plans)
-    f = ex.step(od)
+    f, _explained, ex = sv.features(state, x["base"], x["cand"], x["plans"] if plans is None else plans,
+                                    x["iso"])
     d = sv.drift(model.model.all["n_chg"], state, f["n_chg"])
     new = sv.State(ex.trans, ex.seen, ex.prev_orphans, ex.prev_cycles,
                    0.0 if d["alert"] else d["value"], 0 if d["alert"] else d["days"])
@@ -177,3 +163,21 @@ def reassess_held(conn: psycopg.Connection[Any], store: ArtifactStore,
         except Exception as e:  # noqa: BLE001 - report and continue, the batch stays held
             failed.append((b, f"{type(e).__name__}: {e}"))
     return done, failed
+
+
+def advance_pending(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID) -> int:
+    """Advance the state with every reconciled batch that has no state row yet, oldest first. Stop at
+    the first batch the database does not accept (label missing or delay not passed), so the order
+    of the batches is kept. Return how many advanced. A scheduler (worker) calls this."""
+    with tenant_tx(conn, tenant) as cur:
+        cur.execute("SELECT b.id FROM batch b JOIN batch_manifest m ON m.batch_id = b.id"
+                    " WHERE b.state = 'reconciled' AND NOT EXISTS (SELECT 1 FROM scoring_state s"
+                    " WHERE s.batch_id = b.id) ORDER BY m.as_of, b.id")
+        ids = [r["id"] for r in cur.fetchall()]
+    n = 0
+    for b in ids:
+        try:
+            n += advance(conn, store, tenant, b)
+        except psycopg.errors.RaiseException:
+            break
+    return n

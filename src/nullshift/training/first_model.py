@@ -55,7 +55,8 @@ class Logins:
 
 
 def make_first_model(lg: Logins, store: ArtifactStore, tenant: UUID, domain: UUID,
-                     days: list[tuple[str, Rows]], cal_days: int | None = None, seed: int = 0) -> UUID:
+                     days: list[tuple[str, Rows]], actor: str, cal_days: int | None = None,
+                     seed: int = 0) -> UUID:
     if len({iso for iso, _ in days}) != len(days):
         raise Refused("the history has a repeated day")
     rows, state = replay(days)
@@ -75,7 +76,7 @@ def make_first_model(lg: Logins, store: ArtifactStore, tenant: UUID, domain: UUI
     model = registry.register(lg.training, tenant, store,
                               artifact.build(train, cal, seed, shape="live"), "first-model")
     with tenant_tx(lg.release, tenant) as cur:
-        cur.execute("SELECT ns_model_bootstrap(%s, %s)", (model, "first-model"))
+        cur.execute("SELECT ns_model_bootstrap(%s, %s)", (model, actor))
     sv.save(lg.assessment, store, tenant, domain, None, state, None)
     return model
 
@@ -89,6 +90,7 @@ def main(argv: list[str], lg: Logins | None = None, store: ArtifactStore | None 
     ap.add_argument("--tenant", required=True)
     ap.add_argument("--domain", help="the domain id, needed only when the tenant has more than one")
     ap.add_argument("--history", required=True, type=Path)
+    ap.add_argument("--actor", required=True, help="the name of the person who approves this first model")
     ap.add_argument("--db", default=os.environ.get("NS_REVIEW_DB", "nullshift_dev"))
     a = ap.parse_args(argv)
     tenant = UUID(a.tenant)
@@ -109,7 +111,7 @@ def main(argv: list[str], lg: Logins | None = None, store: ArtifactStore | None 
         print("refuse: give --domain (one of the tenant's domains)", file=sys.stderr)
         return 2
     try:
-        m = make_first_model(lg, store, tenant, domain, read_history(a.history))
+        m = make_first_model(lg, store, tenant, domain, read_history(a.history), a.actor)
     except (Refused, psycopg.Error) as e:
         print(f"refuse: {e}", file=sys.stderr)
         return 2

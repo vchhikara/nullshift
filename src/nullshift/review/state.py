@@ -108,3 +108,22 @@ def save(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID, doma
     with tenant_tx(conn, tenant) as cur:
         cur.execute("SELECT ns_scoring_state_add(%s, %s, %s, %s)", (domain, batch, digest, prev))
     return digest
+
+
+def clean(rows: Rows) -> Rows:  # the feature code reads text fields, the source may send null
+    return {i: {k: ("" if v is None and k in ("title", "department") else v) for k, v in r.items()}
+            for i, r in rows.items()}
+
+
+def features(state: State | None, base: Rows, cand: Rows, plans: list[dict[str, Any]], iso: str,
+              split: str = "train") -> tuple[dict[str, float], set[str], Extractor]:
+    """The one place that turns (saved state, base, candidate, plans) into the features of a batch.
+    `assess`, `advance` and the stream-equality test all call it. The extractor is a copy built
+    from the saved state: the saved state itself never changes. Split `train` on the copy counts
+    repeated moves inside the day like the stream does (ADR-0015, build notes)."""
+    base, cand = clean(base), clean(cand)
+    changes: dict[str, dict[str, Any] | None] = {i: r for i, r in cand.items() if base.get(i) != r}
+    changes.update({i: None for i in base if i not in cand})
+    ex = extractor(state, base, iso)
+    od, explained = day(iso, split, cand, changes, base, plans)
+    return ex.step(od), explained, ex
