@@ -229,3 +229,42 @@ None. `test_detector_files_match_the_freeze_when_frozen` passes after the refree
 - Tuning and hidden sets share the twin generator and its fault model. Gains on mass status (tuning 104 to 120 of 129, hidden 97 to 108 of 121) and the small gains on gradual days hold on both sets. The recall gain at 1 % comes with lower recall at the 2 % and 5 % budgets.
 - Gradual episodes: day recall about 50 to 58 % in every mode. Episode recall (any day) is 84 to 86 of 88. Early days of an episode stay missed.
 - The old hidden draws (first and second) were not used for any choice and were not run again.
+
+## Addendum: blocked configurations, run after the generator fix, no tuning
+
+Written after the report above. No threshold, candidate or detector file changed. The detector hash is `c224a49bae4cfed4487dcc0a3c4c0324ccbdf579f8fc1a6670692f77236b60f7` (the freeze of this report).
+
+**Cause of the crash.** `staff of grade 3 or lower` can be moved to department `D00` (`managers_by_dept` lists the root there). D00 holds only the root and has no head. When such a person leaves and is rehired, `Org.pick_manager("D00", 3)` finds no candidate and reads `heads["D00"]`, which does not exist. Traced on seed 3004 (variant B): crash on day 555 with person `E000179` (department D00, grade 3, terminated).
+
+**Fix** (`src/nullshift/twin/org.py`, `pick_manager`): without a candidate and without a head the manager is the root. The other path is untouched. `twin/policy.py` is unchanged. The generator hash in `docs/evidence/freeze/fingerprints.json` changed with the file. The old value is kept in `generator_sha256_before_d00_fix`, with a `generator_fix` note. The text of `test_freeze_file_is_valid_and_generator_is_unchanged_since_freeze` is unchanged. It failed once after the edit because the file hash changed. This is a recorded requirement change in the data file, not in the test.
+
+**Tests** (`tests/sim/test_twin_d00.py`, command `uv run pytest tests/sim/test_twin.py tests/sim/test_twin_d00.py`, 20 passed):
+- `test_pick_manager_for_the_root_department_falls_back_to_the_root` and `test_seed_3004_variant_b_runs_all_days` both failed before the fix (`KeyError` at `org.py:75`) and pass after it.
+- `test_seeds_that_worked_keep_their_bytes`: `run_digest` of seeds 1002 (300 people) and 1001 (1,000 people) equals the value taken before the fix. It passed before and after.
+
+**Run** (one run, all 14 hidden configs, both modes, frozen detector, no config blocked):
+
+```
+RETUNE_ONLY=2,8 uv run python scripts/eval_retune.py hidden var/hidden-final-14.json stream,live
+```
+
+Evidence: `docs/evidence/detect/retune-hidden-14-final.json` (top level = 14 configs, `subset` = configs 2 and 8). Thresholds in stream mode pool the calibration days of all 14 configs. So the 12-config numbers in this run differ a little from the table above, which pooled 12 (stream complete policy 859 of 1,228 here, 857 before). The detector is the same.
+
+| Mode (budget 1 %) | Metric | Blocked configs 2 and 8 | All 14 configs |
+|---|---|---|---|
+| stream, served score | fault-day recall | 129/203 (63.5 %, CP 56.5-70.2) | 921/1,431 (64.4 %) |
+| stream, complete policy | fault-day recall | 139/203 (68.5 %, CP 61.6-74.8) | 998/1,431 (69.7 %) |
+| live, served score | fault-day recall | 133/203 (65.5 %, CP 58.5-72.0) | 1,006/1,431 (70.3 %) |
+| stream, complete policy | normal false holds | 0/148 (CP 0-2.46 %) | 12/1,040 (1.2 %, CP 0.60-2.01) |
+| live, served score | normal false holds | 1/148 (CP 0.02-3.71 %) | 22/1,040 (2.1 %, CP 1.33-3.19) |
+| stream, complete policy | quiet-normal false holds | 0/22 | 0/114 |
+| stream, complete policy | gradual day recall | 65/126 (51.6 %) | 415/811 (51.2 %) |
+| stream, complete policy | gradual episode recall | 18/18 | 103/106 |
+| stream, complete policy | mass status day recall | 23/24 | 131/145 (90.3 %) |
+| stream, complete policy | legit with plan held | 2/8 | 15/45 |
+| stream, complete policy | legit without plan held | 3/4 | 30/42 |
+| stream, complete policy | repair days held | 43/54 | 289/369 |
+
+Classes in the two configs: 148 normal, 203 fault, 8 legit with plan, 4 legit without plan, 54 repair, 13 integrity. The sample is small, so the intervals are wide. The quiet-normal count is 22.
+
+Limit: the two configs came from the same secret and the same pre-registered plan. They were blocked by a generator defect, not chosen. Their numbers do not change any conclusion above. The false-hold rate in live mode stays above the 1 % budget on the 14 configs.
