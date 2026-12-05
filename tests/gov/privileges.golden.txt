@@ -8,6 +8,7 @@ table ns_assessment identity_domain: SELECT
 table ns_assessment model_artifact: SELECT
 table ns_assessment model_event: SELECT
 table ns_assessment model_pointer: SELECT
+table ns_assessment scoring_state: SELECT
 table ns_assessment source: SELECT
 table ns_assessment tenant: SELECT
 table ns_assessment training_label: SELECT
@@ -23,6 +24,7 @@ function ns_assessment ns_assessment_current(p_assessment bigint, p_batch uuid, 
 function ns_assessment ns_cur_tenant()
 function ns_assessment ns_model_gate(p_model uuid, p_passed boolean, p_gate_digest text, p_champion uuid)
 function ns_assessment ns_resolve_domain(p_domain uuid)
+function ns_assessment ns_scoring_state_add(p_domain uuid, p_batch uuid, p_state text, p_prev text)
 function ns_assessment operation_guard()
 table ns_backup alembic_version: SELECT
 table ns_backup assessment: SELECT
@@ -42,6 +44,7 @@ table ns_backup operation: SELECT
 table ns_backup outbox: SELECT
 table ns_backup reader_lease: SELECT
 table ns_backup release_stop: SELECT
+table ns_backup scoring_state: SELECT
 table ns_backup source: SELECT
 table ns_backup tenant: SELECT
 table ns_backup training_eligible: SELECT

@@ -24,7 +24,7 @@ def built(stream: list[Day]) -> tuple[bytes, str]:
 def test_artifact_is_json_and_pins_every_fit_input(built: tuple[bytes, str]) -> None:
     doc = json.loads(built[0])
     assert doc["params"] == {"seed": 0, "n_estimators": 200, "budgets": [0.005, 0.01, 0.02, 0.05],
-                             "min_history": bank.MIN_HISTORY}
+                             "min_history": bank.MIN_HISTORY, "feature_shape": "offline"}
     assert set(doc) == artifact.KEYS
     assert doc["detector_hash"] == artifact.detector_hash()
     assert doc["libs"]["numpy"] == np.__version__ and len(doc["cal"]) > 0
