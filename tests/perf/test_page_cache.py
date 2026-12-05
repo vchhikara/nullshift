@@ -49,3 +49,16 @@ def test_tampered_file_is_refused_on_load_and_never_cached(tmp_path: Path) -> No
     with pytest.raises(ArtifactError):
         c.page(s, T, d, 0, 1)
     assert not c._d
+
+
+def test_gateway_reader_peak_rss_stays_under_the_documented_limit():
+    """G1: a full cached scan in a fresh gateway-like process. The 1M run (docs/evidence/perf) peaks at 120 MiB.
+    This test scans 200,000 lines and allows 1 GiB, the documented limit for the 1M run."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    script = Path(__file__).parents[2] / "benchmarks" / "gateway_pages.py"
+    r = subprocess.run([sys.executable, str(script), "200000", "--uncached-pages", "5", "--limit-mib", "1024"],
+                       capture_output=True, text=True, timeout=300, check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
