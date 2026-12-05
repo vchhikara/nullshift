@@ -68,6 +68,20 @@ def test_env_switch_turns_encryption_on(tmp_path: Path, monkeypatch: pytest.Monk
     assert (tmp_path / "store" / str(T) / d[:2] / d).read_bytes().startswith(MAGIC)
 
 
+def test_encryption_is_on_by_default_and_zero_turns_it_off(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NS_SECRETS", str(tmp_path / "sec"))
+    monkeypatch.delenv("NS_ARTIFACT_ENCRYPT")
+    with pytest.raises(FileNotFoundError):  # default on and no key: stop, never write plain
+        FileArtifactStore(tmp_path / "store")
+    load_key(tmp_path / "sec", create=True)
+    d = FileArtifactStore(tmp_path / "store").put(T, b"default on")
+    assert (tmp_path / "store" / str(T) / d[:2] / d).read_bytes().startswith(MAGIC)
+    monkeypatch.setenv("NS_ARTIFACT_ENCRYPT", "0")  # the opt-out reads the old encrypted file and a key is not needed
+    plain = FileArtifactStore(tmp_path / "store2")
+    d2 = plain.put(T, b"plain on request")
+    assert (tmp_path / "store2" / str(T) / d2[:2] / d2).read_bytes() == b"plain on request"
+
+
 def test_cleanup_removes_only_old_unreferenced_files(db: str, world: World, tmp_path: Path) -> None:
     t = world.tenant()
     dom = world.domain(t)

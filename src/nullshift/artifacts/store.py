@@ -4,7 +4,7 @@ Order of `put`: stage a file, fsync it, check the digest, atomic rename, fsync t
 `get` reads the bytes once and verifies the digest on those bytes. The caller uses those bytes.
 Paths come from a UUID tenant and a hex digest only, so a caller cannot choose another path.
 
-Encryption at rest (G5): with a key, a file holds MAGIC, a 12 byte nonce and an AES-256-GCM ciphertext. The
+Encryption at rest (G5): on by default (NS_ARTIFACT_ENCRYPT=0 turns it off). With a key, a file holds MAGIC, a 12 byte nonce and an AES-256-GCM ciphertext. The
 file name and the digest stay those of the plain bytes. The tenant and digest are the associated data, so a
 file moved to another path does not decrypt. A file without MAGIC is plain (old files) and still reads.
 Limit: one local key file. KMS and WORM storage are the platform's job (docs/deploy-notes.md).
@@ -87,8 +87,9 @@ class FileArtifactStore:
     """
 
     def __init__(self, root: Path, hook: Hook | None = None, key: bytes | None = None) -> None:
-        if key is None and os.environ.get("NS_ARTIFACT_ENCRYPT") == "1":  # opt in without code changes
-            key = load_key()  # never creates a key here: a reader must not invent a second one
+        # Encryption is on by default. NS_ARTIFACT_ENCRYPT=0 is the opt-out (tests that need plain files).
+        if key is None and os.environ.get("NS_ARTIFACT_ENCRYPT") != "0":
+            key = load_key()  # never creates a key here: a reader must not invent a second one. No key = stop
         self.key = key
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)

@@ -55,7 +55,9 @@ def main(work: Path) -> int:
                   (tenant, uuid.uuid4(), dom))
         sid = d.execute("SELECT id FROM source").fetchone()[0]  # type: ignore[index]
         sys.path.insert(0, str(ROOT / "src"))
-        from nullshift.artifacts import FileArtifactStore
+        from nullshift.artifacts import FileArtifactStore, load_key
+        os.environ["NS_SECRETS"] = str(sec)  # the drill has its own key, created here
+        load_key(sec, create=True)
         store = FileArtifactStore(art)
 
         def add_batch(n: int) -> str:
