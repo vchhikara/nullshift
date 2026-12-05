@@ -27,7 +27,8 @@ def test_export_verify_and_every_edit_is_found(db: str, world: World, tmp_path: 
     assert verify(lines) == (True, len(lines), res["head"])
     cli = [sys.executable, str(ROOT / "scripts/verify_audit_chain.py")]
     assert subprocess.run([*cli, str(out), "--head", str(res["head"])], check=False).returncode == 0
-    edited = [lines[0].replace("event-0", "event-9")] + lines[1:]
+    i = next(n for n, x in enumerate(lines) if "event-0" in x)  # other tests may have written audit rows before ours
+    edited = [*lines[:i], lines[i].replace("event-0", "event-9"), *lines[i + 1:]]
     assert not verify(edited)[0]
     assert not verify(lines[:1] + lines[2:])[0]  # a removed line
     assert not verify([lines[1], lines[0], *lines[2:]])[0]  # reordered

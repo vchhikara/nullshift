@@ -3,9 +3,11 @@
 Reviewers here are scripts. Many threads list and open batches while other threads recommend and approve
 them. The service must answer only 200 or 409, never 5xx, record exactly one decision per batch, and
 refuse a second approval of the same batch. Bounds are loose: this is a smoke of concurrency, not a speed claim."""
+import hashlib
 import statistics
 import sys
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 from conftest import ROOT
@@ -17,8 +19,21 @@ BATCHES, BROWSERS, ROUNDS = 24, 8, 6
 
 
 def test_signed_in_browsing_and_decisions_under_concurrency(ui: UI) -> None:  # noqa: F811
-    doms = [ui.world.domain(ui.t) for _ in range(BATCHES)]  # one domain each: a domain takes one approval per generation
-    items = [ui.batch(30, domain=d) for d in doms]
+    items = []
+    doms = []
+    for _ in range(BATCHES):  # one domain each, and one champion model for each domain (models are per domain)
+        d = ui.world.domain(ui.t)
+        m = uuid.uuid4()
+        ui.world.admin.execute("INSERT INTO model_artifact (tenant_id, id, domain_id, digest, feature_version,"
+                               " policy_version, proposer, state) VALUES (%s,%s,%s,%s,'f1','p1','trainer','champion')",
+                               (ui.t, m, d, hashlib.sha256(m.bytes).hexdigest()))
+        ui.world.admin.execute("INSERT INTO model_pointer (tenant_id, domain_id, champion_id, generation)"
+                               " VALUES (%s, %s, %s, 1)", (ui.t, d, m))
+        ui.world.admin.execute("INSERT INTO model_event (tenant_id, kind, model_id, generation, actor)"
+                               " VALUES (%s, 'bootstrap', %s, 1, 'fixture')", (ui.t, m))
+        ui.world.champion = lambda _t, m=m: m  # type: ignore[method-assign]  # the fixture asks for the tenant's model
+        doms.append(d)
+        items.append(ui.batch(30, domain=d))
     rita, alan = ui.h("rita", "reviewer", domains=doms), ui.h("alan", "approver", domains=doms)
     lat: list[float] = []
     codes: list[int] = []
