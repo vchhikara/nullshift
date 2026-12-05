@@ -67,3 +67,30 @@ def test_two_batches_of_one_domain_get_one_approval_under_a_race(ui: UI) -> None
         got = sorted(pool.map(approve, pair))
     assert got == [200, 409]
     assert ui.world.row("SELECT count(*) FROM decision WHERE tenant_id=%s AND verdict='approve'", ui.t) == (1,)
+
+
+def test_saturation_with_more_signed_in_clients_than_database_connections(ui: UI) -> None:
+    """G3: 150 threads browse for 6 seconds. PostgreSQL allows fewer connections than that when each request
+    opens one. The service must answer 200 or a clear 503, never hang, and answer normally afterwards."""
+    ui.batch(30)
+    rita = ui.h("rita", "reviewer")
+    end = time.perf_counter() + 6
+    codes: dict[int, int] = {}
+    worst = [0.0]
+
+    def hammer(_: int) -> None:
+        while time.perf_counter() < end:
+            t = time.perf_counter()
+            try:
+                c = ui.client.get("/batches", headers=rita).status_code
+            except Exception:  # noqa: BLE001 - counted, then judged below
+                c = -1
+            worst[0] = max(worst[0], time.perf_counter() - t)
+            codes[c] = codes.get(c, 0) + 1
+
+    with ThreadPoolExecutor(150) as pool:
+        list(pool.map(hammer, range(150)))
+    print("saturation", codes, round(worst[0], 2))
+    assert set(codes) <= {200, 503}, codes
+    assert worst[0] < 30
+    assert ui.client.get("/batches", headers=rita).status_code == 200  # it recovers
