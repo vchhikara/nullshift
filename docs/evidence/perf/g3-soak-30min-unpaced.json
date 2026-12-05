@@ -1,0 +1,2608 @@
+{
+ "seconds": 1801,
+ "batches": 3232,
+ "worker_rss_growth_mib": 366.9,
+ "max_connections": 37,
+ "samples": [
+  {
+   "t": 0.7,
+   "batches": 1,
+   "pub_rss_kb": 58408,
+   "rec_rss_kb": 58388,
+   "db_bytes": 9426623,
+   "connections": 11
+  },
+  {
+   "t": 6.4,
+   "batches": 11,
+   "pub_rss_kb": 65112,
+   "rec_rss_kb": 65076,
+   "db_bytes": 9582271,
+   "connections": 11
+  },
+  {
+   "t": 12.9,
+   "batches": 21,
+   "pub_rss_kb": 71892,
+   "rec_rss_kb": 71828,
+   "db_bytes": 9696959,
+   "connections": 11
+  },
+  {
+   "t": 19.3,
+   "batches": 31,
+   "pub_rss_kb": 78660,
+   "rec_rss_kb": 78552,
+   "db_bytes": 9828031,
+   "connections": 11
+  },
+  {
+   "t": 25.7,
+   "batches": 41,
+   "pub_rss_kb": 85452,
+   "rec_rss_kb": 85288,
+   "db_bytes": 10008255,
+   "connections": 11
+  },
+  {
+   "t": 31.9,
+   "batches": 51,
+   "pub_rss_kb": 92188,
+   "rec_rss_kb": 92016,
+   "db_bytes": 10122943,
+   "connections": 11
+  },
+  {
+   "t": 37.2,
+   "batches": 61,
+   "pub_rss_kb": 98940,
+   "rec_rss_kb": 98736,
+   "db_bytes": 10204863,
+   "connections": 11
+  },
+  {
+   "t": 42.3,
+   "batches": 71,
+   "pub_rss_kb": 105692,
+   "rec_rss_kb": 105440,
+   "db_bytes": 10303167,
+   "connections": 11
+  },
+  {
+   "t": 47.9,
+   "batches": 81,
+   "pub_rss_kb": 112468,
+   "rec_rss_kb": 112172,
+   "db_bytes": 10434239,
+   "connections": 11
+  },
+  {
+   "t": 54.5,
+   "batches": 91,
+   "pub_rss_kb": 113888,
+   "rec_rss_kb": 113576,
+   "db_bytes": 10499775,
+   "connections": 11
+  },
+  {
+   "t": 60.9,
+   "batches": 101,
+   "pub_rss_kb": 113888,
+   "rec_rss_kb": 113592,
+   "db_bytes": 10598079,
+   "connections": 11
+  },
+  {
+   "t": 67.3,
+   "batches": 111,
+   "pub_rss_kb": 113888,
+   "rec_rss_kb": 113604,
+   "db_bytes": 10868415,
+   "connections": 11
+  },
+  {
+   "t": 72.6,
+   "batches": 121,
+   "pub_rss_kb": 113888,
+   "rec_rss_kb": 113604,
+   "db_bytes": 10983103,
+   "connections": 11
+  },
+  {
+   "t": 77.6,
+   "batches": 131,
+   "pub_rss_kb": 113888,
+   "rec_rss_kb": 113612,
+   "db_bytes": 11073215,
+   "connections": 11
+  },
+  {
+   "t": 82.7,
+   "batches": 141,
+   "pub_rss_kb": 113888,
+   "rec_rss_kb": 113612,
+   "db_bytes": 11146943,
+   "connections": 11
+  },
+  {
+   "t": 89.2,
+   "batches": 151,
+   "pub_rss_kb": 113900,
+   "rec_rss_kb": 113620,
+   "db_bytes": 11269823,
+   "connections": 11
+  },
+  {
+   "t": 95.4,
+   "batches": 161,
+   "pub_rss_kb": 113920,
+   "rec_rss_kb": 113620,
+   "db_bytes": 11384511,
+   "connections": 13
+  },
+  {
+   "t": 101.4,
+   "batches": 171,
+   "pub_rss_kb": 116940,
+   "rec_rss_kb": 117304,
+   "db_bytes": 11450047,
+   "connections": 11
+  },
+  {
+   "t": 106.6,
+   "batches": 181,
+   "pub_rss_kb": 123652,
+   "rec_rss_kb": 123992,
+   "db_bytes": 11564735,
+   "connections": 11
+  },
+  {
+   "t": 111.6,
+   "batches": 191,
+   "pub_rss_kb": 130400,
+   "rec_rss_kb": 130700,
+   "db_bytes": 11744959,
+   "connections": 11
+  },
+  {
+   "t": 116.5,
+   "batches": 201,
+   "pub_rss_kb": 137160,
+   "rec_rss_kb": 137412,
+   "db_bytes": 11843263,
+   "connections": 11
+  },
+  {
+   "t": 122.8,
+   "batches": 211,
+   "pub_rss_kb": 143908,
+   "rec_rss_kb": 144136,
+   "db_bytes": 11949759,
+   "connections": 11
+  },
+  {
+   "t": 129.5,
+   "batches": 221,
+   "pub_rss_kb": 150676,
+   "rec_rss_kb": 150864,
+   "db_bytes": 12211903,
+   "connections": 10
+  },
+  {
+   "t": 136.0,
+   "batches": 231,
+   "pub_rss_kb": 157444,
+   "rec_rss_kb": 157588,
+   "db_bytes": 12383935,
+   "connections": 10
+  },
+  {
+   "t": 141.0,
+   "batches": 241,
+   "pub_rss_kb": 164212,
+   "rec_rss_kb": 164312,
+   "db_bytes": 12506815,
+   "connections": 10
+  },
+  {
+   "t": 146.3,
+   "batches": 251,
+   "pub_rss_kb": 170944,
+   "rec_rss_kb": 171028,
+   "db_bytes": 12555967,
+   "connections": 10
+  },
+  {
+   "t": 150.5,
+   "batches": 261,
+   "pub_rss_kb": 177676,
+   "rec_rss_kb": 177736,
+   "db_bytes": 12629695,
+   "connections": 10
+  },
+  {
+   "t": 157.2,
+   "batches": 271,
+   "pub_rss_kb": 184448,
+   "rec_rss_kb": 182452,
+   "db_bytes": 12727999,
+   "connections": 10
+  },
+  {
+   "t": 163.4,
+   "batches": 281,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 12850879,
+   "connections": 10
+  },
+  {
+   "t": 168.7,
+   "batches": 291,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 12916415,
+   "connections": 10
+  },
+  {
+   "t": 174.1,
+   "batches": 301,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 13014719,
+   "connections": 10
+  },
+  {
+   "t": 179.3,
+   "batches": 311,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 13104831,
+   "connections": 10
+  },
+  {
+   "t": 184.2,
+   "batches": 321,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 13342399,
+   "connections": 10
+  },
+  {
+   "t": 189.5,
+   "batches": 331,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 13407935,
+   "connections": 10
+  },
+  {
+   "t": 194.0,
+   "batches": 341,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 13506239,
+   "connections": 10
+  },
+  {
+   "t": 199.4,
+   "batches": 351,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 13604543,
+   "connections": 10
+  },
+  {
+   "t": 205.9,
+   "batches": 361,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 13719231,
+   "connections": 11
+  },
+  {
+   "t": 212.0,
+   "batches": 371,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 13776575,
+   "connections": 11
+  },
+  {
+   "t": 217.4,
+   "batches": 381,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 13891263,
+   "connections": 10
+  },
+  {
+   "t": 223.2,
+   "batches": 391,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 14046911,
+   "connections": 10
+  },
+  {
+   "t": 228.5,
+   "batches": 401,
+   "pub_rss_kb": 185128,
+   "rec_rss_kb": 182452,
+   "db_bytes": 14177983,
+   "connections": 10
+  },
+  {
+   "t": 233.8,
+   "batches": 411,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 14235327,
+   "connections": 11
+  },
+  {
+   "t": 239.4,
+   "batches": 421,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 14350015,
+   "connections": 10
+  },
+  {
+   "t": 245.9,
+   "batches": 431,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 14530239,
+   "connections": 10
+  },
+  {
+   "t": 252.3,
+   "batches": 441,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 14653119,
+   "connections": 10
+  },
+  {
+   "t": 258.6,
+   "batches": 451,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 14702271,
+   "connections": 10
+  },
+  {
+   "t": 264.2,
+   "batches": 461,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 14792383,
+   "connections": 10
+  },
+  {
+   "t": 269.5,
+   "batches": 471,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 14915263,
+   "connections": 10
+  },
+  {
+   "t": 274.3,
+   "batches": 481,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15013567,
+   "connections": 10
+  },
+  {
+   "t": 279.6,
+   "batches": 491,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15087295,
+   "connections": 10
+  },
+  {
+   "t": 285.0,
+   "batches": 501,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15185599,
+   "connections": 10
+  },
+  {
+   "t": 289.9,
+   "batches": 511,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15300287,
+   "connections": 10
+  },
+  {
+   "t": 294.9,
+   "batches": 521,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15423167,
+   "connections": 10
+  },
+  {
+   "t": 300.0,
+   "batches": 531,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15496895,
+   "connections": 11
+  },
+  {
+   "t": 306.6,
+   "batches": 541,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15447743,
+   "connections": 10
+  },
+  {
+   "t": 312.6,
+   "batches": 551,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15554239,
+   "connections": 10
+  },
+  {
+   "t": 319.2,
+   "batches": 561,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15668927,
+   "connections": 10
+  },
+  {
+   "t": 324.6,
+   "batches": 571,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15742655,
+   "connections": 10
+  },
+  {
+   "t": 329.9,
+   "batches": 581,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15816383,
+   "connections": 10
+  },
+  {
+   "t": 335.1,
+   "batches": 591,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 15922879,
+   "connections": 10
+  },
+  {
+   "t": 339.6,
+   "batches": 601,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 16045759,
+   "connections": 10
+  },
+  {
+   "t": 345.7,
+   "batches": 611,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 16119487,
+   "connections": 10
+  },
+  {
+   "t": 351.5,
+   "batches": 621,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 16217791,
+   "connections": 10
+  },
+  {
+   "t": 356.9,
+   "batches": 631,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 16340671,
+   "connections": 10
+  },
+  {
+   "t": 362.5,
+   "batches": 641,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 16463551,
+   "connections": 10
+  },
+  {
+   "t": 367.7,
+   "batches": 651,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 16570047,
+   "connections": 10
+  },
+  {
+   "t": 373.1,
+   "batches": 661,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 16701119,
+   "connections": 10
+  },
+  {
+   "t": 379.1,
+   "batches": 671,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 16799423,
+   "connections": 10
+  },
+  {
+   "t": 384.1,
+   "batches": 681,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 16881343,
+   "connections": 10
+  },
+  {
+   "t": 389.4,
+   "batches": 691,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 16955071,
+   "connections": 10
+  },
+  {
+   "t": 393.8,
+   "batches": 701,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 17045183,
+   "connections": 10
+  },
+  {
+   "t": 399.4,
+   "batches": 711,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 17159871,
+   "connections": 10
+  },
+  {
+   "t": 405.9,
+   "batches": 721,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 17299135,
+   "connections": 10
+  },
+  {
+   "t": 410.6,
+   "batches": 731,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 17364671,
+   "connections": 10
+  },
+  {
+   "t": 416.7,
+   "batches": 741,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 17487551,
+   "connections": 10
+  },
+  {
+   "t": 423.1,
+   "batches": 751,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 17716927,
+   "connections": 10
+  },
+  {
+   "t": 429.4,
+   "batches": 761,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 17847999,
+   "connections": 10
+  },
+  {
+   "t": 434.9,
+   "batches": 771,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 17921727,
+   "connections": 10
+  },
+  {
+   "t": 439.6,
+   "batches": 781,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 18003647,
+   "connections": 10
+  },
+  {
+   "t": 445.5,
+   "batches": 791,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 18110143,
+   "connections": 10
+  },
+  {
+   "t": 451.9,
+   "batches": 801,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 18224831,
+   "connections": 10
+  },
+  {
+   "t": 457.3,
+   "batches": 811,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 18298559,
+   "connections": 10
+  },
+  {
+   "t": 462.6,
+   "batches": 821,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 18413247,
+   "connections": 10
+  },
+  {
+   "t": 467.6,
+   "batches": 831,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 18519743,
+   "connections": 10
+  },
+  {
+   "t": 472.3,
+   "batches": 841,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 18650815,
+   "connections": 10
+  },
+  {
+   "t": 478.6,
+   "batches": 851,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 18724543,
+   "connections": 11
+  },
+  {
+   "t": 485.0,
+   "batches": 861,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 18880191,
+   "connections": 10
+  },
+  {
+   "t": 490.0,
+   "batches": 871,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 18962111,
+   "connections": 10
+  },
+  {
+   "t": 495.2,
+   "batches": 881,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 19117759,
+   "connections": 10
+  },
+  {
+   "t": 499.7,
+   "batches": 891,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 19199679,
+   "connections": 10
+  },
+  {
+   "t": 505.1,
+   "batches": 901,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 19273407,
+   "connections": 10
+  },
+  {
+   "t": 511.5,
+   "batches": 911,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 19379903,
+   "connections": 10
+  },
+  {
+   "t": 518.0,
+   "batches": 921,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 19502783,
+   "connections": 10
+  },
+  {
+   "t": 523.5,
+   "batches": 931,
+   "pub_rss_kb": 185132,
+   "rec_rss_kb": 182456,
+   "db_bytes": 19601087,
+   "connections": 10
+  },
+  {
+   "t": 528.5,
+   "batches": 941,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 19707583,
+   "connections": 12
+  },
+  {
+   "t": 534.7,
+   "batches": 951,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 19830463,
+   "connections": 10
+  },
+  {
+   "t": 541.1,
+   "batches": 961,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 19928767,
+   "connections": 10
+  },
+  {
+   "t": 546.6,
+   "batches": 971,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 19928767,
+   "connections": 10
+  },
+  {
+   "t": 552.0,
+   "batches": 981,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 20010687,
+   "connections": 10
+  },
+  {
+   "t": 557.2,
+   "batches": 991,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 20125375,
+   "connections": 10
+  },
+  {
+   "t": 562.4,
+   "batches": 1001,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 20231871,
+   "connections": 10
+  },
+  {
+   "t": 568.7,
+   "batches": 1011,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 20272831,
+   "connections": 10
+  },
+  {
+   "t": 575.3,
+   "batches": 1021,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 20354751,
+   "connections": 10
+  },
+  {
+   "t": 580.5,
+   "batches": 1031,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 20477631,
+   "connections": 10
+  },
+  {
+   "t": 584.6,
+   "batches": 1041,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 20592319,
+   "connections": 10
+  },
+  {
+   "t": 590.7,
+   "batches": 1051,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182456,
+   "db_bytes": 20649663,
+   "connections": 10
+  },
+  {
+   "t": 597.0,
+   "batches": 1061,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182472,
+   "db_bytes": 20747967,
+   "connections": 10
+  },
+  {
+   "t": 602.8,
+   "batches": 1071,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182492,
+   "db_bytes": 20854463,
+   "connections": 10
+  },
+  {
+   "t": 607.7,
+   "batches": 1081,
+   "pub_rss_kb": 184640,
+   "rec_rss_kb": 182496,
+   "db_bytes": 21067455,
+   "connections": 10
+  },
+  {
+   "t": 612.2,
+   "batches": 1091,
+   "pub_rss_kb": 184652,
+   "rec_rss_kb": 184104,
+   "db_bytes": 21132991,
+   "connections": 10
+  },
+  {
+   "t": 618.4,
+   "batches": 1101,
+   "pub_rss_kb": 184656,
+   "rec_rss_kb": 190788,
+   "db_bytes": 21223103,
+   "connections": 10
+  },
+  {
+   "t": 624.2,
+   "batches": 1111,
+   "pub_rss_kb": 184656,
+   "rec_rss_kb": 197508,
+   "db_bytes": 21337791,
+   "connections": 10
+  },
+  {
+   "t": 629.3,
+   "batches": 1121,
+   "pub_rss_kb": 184784,
+   "rec_rss_kb": 204228,
+   "db_bytes": 21436095,
+   "connections": 10
+  },
+  {
+   "t": 633.4,
+   "batches": 1131,
+   "pub_rss_kb": 191472,
+   "rec_rss_kb": 210932,
+   "db_bytes": 21501631,
+   "connections": 10
+  },
+  {
+   "t": 640.0,
+   "batches": 1141,
+   "pub_rss_kb": 198220,
+   "rec_rss_kb": 217656,
+   "db_bytes": 21583551,
+   "connections": 10
+  },
+  {
+   "t": 645.8,
+   "batches": 1151,
+   "pub_rss_kb": 204976,
+   "rec_rss_kb": 224376,
+   "db_bytes": 21690047,
+   "connections": 10
+  },
+  {
+   "t": 650.6,
+   "batches": 1161,
+   "pub_rss_kb": 211736,
+   "rec_rss_kb": 231088,
+   "db_bytes": 21788351,
+   "connections": 10
+  },
+  {
+   "t": 656.0,
+   "batches": 1171,
+   "pub_rss_kb": 218468,
+   "rec_rss_kb": 237812,
+   "db_bytes": 21878463,
+   "connections": 12
+  },
+  {
+   "t": 662.4,
+   "batches": 1181,
+   "pub_rss_kb": 225228,
+   "rec_rss_kb": 244544,
+   "db_bytes": 21984959,
+   "connections": 10
+  },
+  {
+   "t": 668.6,
+   "batches": 1191,
+   "pub_rss_kb": 231992,
+   "rec_rss_kb": 251264,
+   "db_bytes": 22124223,
+   "connections": 11
+  },
+  {
+   "t": 673.7,
+   "batches": 1201,
+   "pub_rss_kb": 238752,
+   "rec_rss_kb": 257976,
+   "db_bytes": 22238911,
+   "connections": 10
+  },
+  {
+   "t": 679.0,
+   "batches": 1211,
+   "pub_rss_kb": 245500,
+   "rec_rss_kb": 264696,
+   "db_bytes": 22304447,
+   "connections": 10
+  },
+  {
+   "t": 684.0,
+   "batches": 1221,
+   "pub_rss_kb": 252240,
+   "rec_rss_kb": 271412,
+   "db_bytes": 22419135,
+   "connections": 10
+  },
+  {
+   "t": 689.6,
+   "batches": 1231,
+   "pub_rss_kb": 259000,
+   "rec_rss_kb": 278132,
+   "db_bytes": 22509247,
+   "connections": 10
+  },
+  {
+   "t": 694.3,
+   "batches": 1241,
+   "pub_rss_kb": 265760,
+   "rec_rss_kb": 284848,
+   "db_bytes": 22648511,
+   "connections": 10
+  },
+  {
+   "t": 698.8,
+   "batches": 1251,
+   "pub_rss_kb": 272496,
+   "rec_rss_kb": 291556,
+   "db_bytes": 22705855,
+   "connections": 10
+  },
+  {
+   "t": 705.4,
+   "batches": 1261,
+   "pub_rss_kb": 279252,
+   "rec_rss_kb": 298288,
+   "db_bytes": 22779583,
+   "connections": 10
+  },
+  {
+   "t": 711.5,
+   "batches": 1271,
+   "pub_rss_kb": 286012,
+   "rec_rss_kb": 305012,
+   "db_bytes": 22886079,
+   "connections": 10
+  },
+  {
+   "t": 716.9,
+   "batches": 1281,
+   "pub_rss_kb": 292776,
+   "rec_rss_kb": 311736,
+   "db_bytes": 22984383,
+   "connections": 10
+  },
+  {
+   "t": 722.2,
+   "batches": 1291,
+   "pub_rss_kb": 299516,
+   "rec_rss_kb": 318444,
+   "db_bytes": 23066303,
+   "connections": 10
+  },
+  {
+   "t": 727.8,
+   "batches": 1301,
+   "pub_rss_kb": 306272,
+   "rec_rss_kb": 325160,
+   "db_bytes": 23189183,
+   "connections": 10
+  },
+  {
+   "t": 731.8,
+   "batches": 1311,
+   "pub_rss_kb": 313024,
+   "rec_rss_kb": 331872,
+   "db_bytes": 23279295,
+   "connections": 10
+  },
+  {
+   "t": 738.0,
+   "batches": 1321,
+   "pub_rss_kb": 319800,
+   "rec_rss_kb": 338600,
+   "db_bytes": 23426751,
+   "connections": 10
+  },
+  {
+   "t": 744.1,
+   "batches": 1331,
+   "pub_rss_kb": 326540,
+   "rec_rss_kb": 345324,
+   "db_bytes": 23492287,
+   "connections": 10
+  },
+  {
+   "t": 749.6,
+   "batches": 1341,
+   "pub_rss_kb": 333288,
+   "rec_rss_kb": 352044,
+   "db_bytes": 23574207,
+   "connections": 10
+  },
+  {
+   "t": 754.8,
+   "batches": 1351,
+   "pub_rss_kb": 340048,
+   "rec_rss_kb": 358772,
+   "db_bytes": 23713471,
+   "connections": 11
+  },
+  {
+   "t": 760.0,
+   "batches": 1361,
+   "pub_rss_kb": 346808,
+   "rec_rss_kb": 365476,
+   "db_bytes": 23828159,
+   "connections": 10
+  },
+  {
+   "t": 765.3,
+   "batches": 1371,
+   "pub_rss_kb": 353548,
+   "rec_rss_kb": 372200,
+   "db_bytes": 23885503,
+   "connections": 10
+  },
+  {
+   "t": 769.3,
+   "batches": 1381,
+   "pub_rss_kb": 360284,
+   "rec_rss_kb": 378904,
+   "db_bytes": 23983807,
+   "connections": 10
+  },
+  {
+   "t": 775.7,
+   "batches": 1391,
+   "pub_rss_kb": 367060,
+   "rec_rss_kb": 385636,
+   "db_bytes": 24073919,
+   "connections": 10
+  },
+  {
+   "t": 782.2,
+   "batches": 1401,
+   "pub_rss_kb": 373832,
+   "rec_rss_kb": 392356,
+   "db_bytes": 24196799,
+   "connections": 10
+  },
+  {
+   "t": 787.7,
+   "batches": 1411,
+   "pub_rss_kb": 380572,
+   "rec_rss_kb": 399068,
+   "db_bytes": 24221375,
+   "connections": 10
+  },
+  {
+   "t": 792.9,
+   "batches": 1421,
+   "pub_rss_kb": 387312,
+   "rec_rss_kb": 405796,
+   "db_bytes": 24336063,
+   "connections": 10
+  },
+  {
+   "t": 797.3,
+   "batches": 1431,
+   "pub_rss_kb": 394064,
+   "rec_rss_kb": 412496,
+   "db_bytes": 24426175,
+   "connections": 10
+  },
+  {
+   "t": 803.8,
+   "batches": 1441,
+   "pub_rss_kb": 400836,
+   "rec_rss_kb": 419232,
+   "db_bytes": 24549055,
+   "connections": 10
+  },
+  {
+   "t": 809.9,
+   "batches": 1451,
+   "pub_rss_kb": 407584,
+   "rec_rss_kb": 425952,
+   "db_bytes": 24663743,
+   "connections": 10
+  },
+  {
+   "t": 815.9,
+   "batches": 1461,
+   "pub_rss_kb": 414340,
+   "rec_rss_kb": 429992,
+   "db_bytes": 24762047,
+   "connections": 10
+  },
+  {
+   "t": 822.2,
+   "batches": 1471,
+   "pub_rss_kb": 421108,
+   "rec_rss_kb": 429992,
+   "db_bytes": 24876735,
+   "connections": 10
+  },
+  {
+   "t": 828.5,
+   "batches": 1481,
+   "pub_rss_kb": 427884,
+   "rec_rss_kb": 429992,
+   "db_bytes": 24999615,
+   "connections": 10
+  },
+  {
+   "t": 833.8,
+   "batches": 1491,
+   "pub_rss_kb": 434612,
+   "rec_rss_kb": 429992,
+   "db_bytes": 25106111,
+   "connections": 10
+  },
+  {
+   "t": 837.8,
+   "batches": 1501,
+   "pub_rss_kb": 441352,
+   "rec_rss_kb": 429992,
+   "db_bytes": 25171647,
+   "connections": 10
+  },
+  {
+   "t": 842.8,
+   "batches": 1511,
+   "pub_rss_kb": 442696,
+   "rec_rss_kb": 429992,
+   "db_bytes": 25310911,
+   "connections": 10
+  },
+  {
+   "t": 848.3,
+   "batches": 1521,
+   "pub_rss_kb": 442696,
+   "rec_rss_kb": 429992,
+   "db_bytes": 25425599,
+   "connections": 10
+  },
+  {
+   "t": 854.8,
+   "batches": 1531,
+   "pub_rss_kb": 442696,
+   "rec_rss_kb": 429992,
+   "db_bytes": 25532095,
+   "connections": 10
+  },
+  {
+   "t": 860.8,
+   "batches": 1541,
+   "pub_rss_kb": 442704,
+   "rec_rss_kb": 429992,
+   "db_bytes": 25630399,
+   "connections": 10
+  },
+  {
+   "t": 866.0,
+   "batches": 1551,
+   "pub_rss_kb": 442708,
+   "rec_rss_kb": 429992,
+   "db_bytes": 25728703,
+   "connections": 10
+  },
+  {
+   "t": 870.9,
+   "batches": 1561,
+   "pub_rss_kb": 442708,
+   "rec_rss_kb": 429992,
+   "db_bytes": 25851583,
+   "connections": 10
+  },
+  {
+   "t": 877.4,
+   "batches": 1571,
+   "pub_rss_kb": 442708,
+   "rec_rss_kb": 429992,
+   "db_bytes": 25941695,
+   "connections": 10
+  },
+  {
+   "t": 883.2,
+   "batches": 1581,
+   "pub_rss_kb": 442716,
+   "rec_rss_kb": 429996,
+   "db_bytes": 26031807,
+   "connections": 10
+  },
+  {
+   "t": 888.2,
+   "batches": 1591,
+   "pub_rss_kb": 442720,
+   "rec_rss_kb": 429996,
+   "db_bytes": 26138303,
+   "connections": 10
+  },
+  {
+   "t": 892.9,
+   "batches": 1601,
+   "pub_rss_kb": 442720,
+   "rec_rss_kb": 429996,
+   "db_bytes": 26269375,
+   "connections": 10
+  },
+  {
+   "t": 899.0,
+   "batches": 1611,
+   "pub_rss_kb": 442720,
+   "rec_rss_kb": 429996,
+   "db_bytes": 26326719,
+   "connections": 10
+  },
+  {
+   "t": 905.4,
+   "batches": 1621,
+   "pub_rss_kb": 442724,
+   "rec_rss_kb": 429996,
+   "db_bytes": 26490559,
+   "connections": 10
+  },
+  {
+   "t": 911.2,
+   "batches": 1631,
+   "pub_rss_kb": 442724,
+   "rec_rss_kb": 429996,
+   "db_bytes": 26572479,
+   "connections": 10
+  },
+  {
+   "t": 916.2,
+   "batches": 1641,
+   "pub_rss_kb": 442728,
+   "rec_rss_kb": 430000,
+   "db_bytes": 26687167,
+   "connections": 10
+  },
+  {
+   "t": 921.7,
+   "batches": 1651,
+   "pub_rss_kb": 442728,
+   "rec_rss_kb": 430004,
+   "db_bytes": 26769087,
+   "connections": 10
+  },
+  {
+   "t": 928.1,
+   "batches": 1661,
+   "pub_rss_kb": 442728,
+   "rec_rss_kb": 430012,
+   "db_bytes": 26867391,
+   "connections": 10
+  },
+  {
+   "t": 933.7,
+   "batches": 1671,
+   "pub_rss_kb": 442732,
+   "rec_rss_kb": 430012,
+   "db_bytes": 26957503,
+   "connections": 10
+  },
+  {
+   "t": 938.6,
+   "batches": 1681,
+   "pub_rss_kb": 442732,
+   "rec_rss_kb": 430012,
+   "db_bytes": 27145919,
+   "connections": 11
+  },
+  {
+   "t": 943.9,
+   "batches": 1691,
+   "pub_rss_kb": 442736,
+   "rec_rss_kb": 430012,
+   "db_bytes": 27203263,
+   "connections": 10
+  },
+  {
+   "t": 950.0,
+   "batches": 1701,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 27268799,
+   "connections": 10
+  },
+  {
+   "t": 956.5,
+   "batches": 1711,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 27383487,
+   "connections": 11
+  },
+  {
+   "t": 961.7,
+   "batches": 1721,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 27514559,
+   "connections": 11
+  },
+  {
+   "t": 965.8,
+   "batches": 1731,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 27580095,
+   "connections": 10
+  },
+  {
+   "t": 972.0,
+   "batches": 1741,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 27678399,
+   "connections": 10
+  },
+  {
+   "t": 978.4,
+   "batches": 1751,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 27817663,
+   "connections": 10
+  },
+  {
+   "t": 984.3,
+   "batches": 1761,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 27924159,
+   "connections": 10
+  },
+  {
+   "t": 989.8,
+   "batches": 1771,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 27981503,
+   "connections": 10
+  },
+  {
+   "t": 993.9,
+   "batches": 1781,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 28079807,
+   "connections": 10
+  },
+  {
+   "t": 1000.4,
+   "batches": 1791,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 28194495,
+   "connections": 10
+  },
+  {
+   "t": 1006.4,
+   "batches": 1801,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 28317375,
+   "connections": 10
+  },
+  {
+   "t": 1012.1,
+   "batches": 1811,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 28391103,
+   "connections": 10
+  },
+  {
+   "t": 1017.3,
+   "batches": 1821,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 28497599,
+   "connections": 10
+  },
+  {
+   "t": 1022.2,
+   "batches": 1831,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430012,
+   "db_bytes": 28604095,
+   "connections": 10
+  },
+  {
+   "t": 1026.9,
+   "batches": 1841,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430016,
+   "db_bytes": 28776127,
+   "connections": 10
+  },
+  {
+   "t": 1033.2,
+   "batches": 1851,
+   "pub_rss_kb": 442740,
+   "rec_rss_kb": 430016,
+   "db_bytes": 28866239,
+   "connections": 10
+  },
+  {
+   "t": 1039.2,
+   "batches": 1861,
+   "pub_rss_kb": 442744,
+   "rec_rss_kb": 430016,
+   "db_bytes": 28931775,
+   "connections": 12
+  },
+  {
+   "t": 1044.3,
+   "batches": 1871,
+   "pub_rss_kb": 442744,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29038271,
+   "connections": 10
+  },
+  {
+   "t": 1049.2,
+   "batches": 1881,
+   "pub_rss_kb": 442748,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29161151,
+   "connections": 10
+  },
+  {
+   "t": 1054.4,
+   "batches": 1891,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29210303,
+   "connections": 10
+  },
+  {
+   "t": 1059.6,
+   "batches": 1901,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29284031,
+   "connections": 10
+  },
+  {
+   "t": 1064.6,
+   "batches": 1911,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29406911,
+   "connections": 10
+  },
+  {
+   "t": 1071.0,
+   "batches": 1921,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29521599,
+   "connections": 10
+  },
+  {
+   "t": 1077.1,
+   "batches": 1931,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29619903,
+   "connections": 10
+  },
+  {
+   "t": 1082.2,
+   "batches": 1941,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29701823,
+   "connections": 10
+  },
+  {
+   "t": 1087.5,
+   "batches": 1951,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29800127,
+   "connections": 10
+  },
+  {
+   "t": 1093.9,
+   "batches": 1961,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29882047,
+   "connections": 10
+  },
+  {
+   "t": 1099.5,
+   "batches": 1971,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 29955775,
+   "connections": 10
+  },
+  {
+   "t": 1104.7,
+   "batches": 1981,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 30045887,
+   "connections": 10
+  },
+  {
+   "t": 1108.7,
+   "batches": 1991,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 30168767,
+   "connections": 10
+  },
+  {
+   "t": 1115.3,
+   "batches": 2001,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 30267071,
+   "connections": 10
+  },
+  {
+   "t": 1121.4,
+   "batches": 2011,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 30348991,
+   "connections": 10
+  },
+  {
+   "t": 1126.8,
+   "batches": 2021,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 30455487,
+   "connections": 10
+  },
+  {
+   "t": 1131.6,
+   "batches": 2031,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 30635711,
+   "connections": 10
+  },
+  {
+   "t": 1138.1,
+   "batches": 2041,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 30766783,
+   "connections": 10
+  },
+  {
+   "t": 1143.8,
+   "batches": 2051,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 30897855,
+   "connections": 10
+  },
+  {
+   "t": 1148.8,
+   "batches": 2061,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 30979775,
+   "connections": 10
+  },
+  {
+   "t": 1154.4,
+   "batches": 2071,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 31102655,
+   "connections": 12
+  },
+  {
+   "t": 1160.9,
+   "batches": 2081,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 31217343,
+   "connections": 10
+  },
+  {
+   "t": 1166.1,
+   "batches": 2091,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 31266495,
+   "connections": 10
+  },
+  {
+   "t": 1172.2,
+   "batches": 2101,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 31340223,
+   "connections": 10
+  },
+  {
+   "t": 1178.7,
+   "batches": 2111,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 31446719,
+   "connections": 10
+  },
+  {
+   "t": 1185.2,
+   "batches": 2121,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 31545023,
+   "connections": 10
+  },
+  {
+   "t": 1190.7,
+   "batches": 2131,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 31594175,
+   "connections": 10
+  },
+  {
+   "t": 1195.9,
+   "batches": 2141,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 31684287,
+   "connections": 10
+  },
+  {
+   "t": 1200.9,
+   "batches": 2151,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 31823551,
+   "connections": 10
+  },
+  {
+   "t": 1207.4,
+   "batches": 2161,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 31962815,
+   "connections": 10
+  },
+  {
+   "t": 1212.9,
+   "batches": 2171,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 32028351,
+   "connections": 10
+  },
+  {
+   "t": 1218.7,
+   "batches": 2181,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 32151231,
+   "connections": 10
+  },
+  {
+   "t": 1225.0,
+   "batches": 2191,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 32233151,
+   "connections": 10
+  },
+  {
+   "t": 1231.2,
+   "batches": 2201,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 32331455,
+   "connections": 10
+  },
+  {
+   "t": 1236.4,
+   "batches": 2211,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 32413375,
+   "connections": 10
+  },
+  {
+   "t": 1242.1,
+   "batches": 2221,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 32503487,
+   "connections": 10
+  },
+  {
+   "t": 1248.4,
+   "batches": 2231,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 32642751,
+   "connections": 10
+  },
+  {
+   "t": 1253.8,
+   "batches": 2241,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 32732863,
+   "connections": 10
+  },
+  {
+   "t": 1259.2,
+   "batches": 2251,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 32822975,
+   "connections": 10
+  },
+  {
+   "t": 1265.5,
+   "batches": 2261,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 32921279,
+   "connections": 10
+  },
+  {
+   "t": 1271.2,
+   "batches": 2271,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33027775,
+   "connections": 10
+  },
+  {
+   "t": 1276.1,
+   "batches": 2281,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33126079,
+   "connections": 10
+  },
+  {
+   "t": 1281.4,
+   "batches": 2291,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33183423,
+   "connections": 10
+  },
+  {
+   "t": 1286.4,
+   "batches": 2301,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33265343,
+   "connections": 10
+  },
+  {
+   "t": 1292.1,
+   "batches": 2311,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33388223,
+   "connections": 10
+  },
+  {
+   "t": 1298.3,
+   "batches": 2321,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33511103,
+   "connections": 10
+  },
+  {
+   "t": 1303.8,
+   "batches": 2331,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33584831,
+   "connections": 10
+  },
+  {
+   "t": 1308.8,
+   "batches": 2341,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33658559,
+   "connections": 10
+  },
+  {
+   "t": 1314.0,
+   "batches": 2351,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33781439,
+   "connections": 11
+  },
+  {
+   "t": 1320.5,
+   "batches": 2361,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33863359,
+   "connections": 10
+  },
+  {
+   "t": 1326.4,
+   "batches": 2371,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 33961663,
+   "connections": 10
+  },
+  {
+   "t": 1332.4,
+   "batches": 2381,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 34035391,
+   "connections": 10
+  },
+  {
+   "t": 1338.9,
+   "batches": 2391,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 34158271,
+   "connections": 10
+  },
+  {
+   "t": 1343.8,
+   "batches": 2401,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 34281151,
+   "connections": 10
+  },
+  {
+   "t": 1347.9,
+   "batches": 2411,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 34371263,
+   "connections": 10
+  },
+  {
+   "t": 1354.1,
+   "batches": 2421,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 34444991,
+   "connections": 10
+  },
+  {
+   "t": 1359.3,
+   "batches": 2431,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 34567871,
+   "connections": 10
+  },
+  {
+   "t": 1364.3,
+   "batches": 2441,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 34731711,
+   "connections": 10
+  },
+  {
+   "t": 1369.2,
+   "batches": 2451,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 34821823,
+   "connections": 10
+  },
+  {
+   "t": 1375.8,
+   "batches": 2461,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 34944703,
+   "connections": 10
+  },
+  {
+   "t": 1381.3,
+   "batches": 2471,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 35075775,
+   "connections": 10
+  },
+  {
+   "t": 1386.5,
+   "batches": 2481,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 35182271,
+   "connections": 10
+  },
+  {
+   "t": 1392.6,
+   "batches": 2491,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 35264191,
+   "connections": 10
+  },
+  {
+   "t": 1397.0,
+   "batches": 2501,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 35346111,
+   "connections": 10
+  },
+  {
+   "t": 1402.2,
+   "batches": 2511,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 35428031,
+   "connections": 10
+  },
+  {
+   "t": 1408.2,
+   "batches": 2521,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 35567295,
+   "connections": 10
+  },
+  {
+   "t": 1413.5,
+   "batches": 2531,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 35641023,
+   "connections": 10
+  },
+  {
+   "t": 1418.9,
+   "batches": 2541,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 35731135,
+   "connections": 10
+  },
+  {
+   "t": 1424.6,
+   "batches": 2551,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 35829439,
+   "connections": 10
+  },
+  {
+   "t": 1430.0,
+   "batches": 2561,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 35952319,
+   "connections": 10
+  },
+  {
+   "t": 1436.3,
+   "batches": 2571,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 36009663,
+   "connections": 10
+  },
+  {
+   "t": 1441.9,
+   "batches": 2581,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 36091583,
+   "connections": 10
+  },
+  {
+   "t": 1446.6,
+   "batches": 2591,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 36214463,
+   "connections": 13
+  },
+  {
+   "t": 1453.2,
+   "batches": 2601,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 36337343,
+   "connections": 13
+  },
+  {
+   "t": 1458.3,
+   "batches": 2611,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 36402879,
+   "connections": 14
+  },
+  {
+   "t": 1463.1,
+   "batches": 2621,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 36484799,
+   "connections": 13
+  },
+  {
+   "t": 1469.5,
+   "batches": 2631,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 36624063,
+   "connections": 14
+  },
+  {
+   "t": 1476.0,
+   "batches": 2641,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 36738751,
+   "connections": 13
+  },
+  {
+   "t": 1480.7,
+   "batches": 2651,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 36828863,
+   "connections": 13
+  },
+  {
+   "t": 1487.1,
+   "batches": 2661,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 36927167,
+   "connections": 14
+  },
+  {
+   "t": 1492.1,
+   "batches": 2671,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 37033663,
+   "connections": 14
+  },
+  {
+   "t": 1497.0,
+   "batches": 2681,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 37148351,
+   "connections": 11
+  },
+  {
+   "t": 1503.5,
+   "batches": 2691,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 37213887,
+   "connections": 13
+  },
+  {
+   "t": 1508.7,
+   "batches": 2701,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 37312191,
+   "connections": 12
+  },
+  {
+   "t": 1514.5,
+   "batches": 2711,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 37426879,
+   "connections": 11
+  },
+  {
+   "t": 1520.5,
+   "batches": 2721,
+   "pub_rss_kb": 442752,
+   "rec_rss_kb": 430016,
+   "db_bytes": 37541567,
+   "connections": 12
+  },
+  {
+   "t": 1526.1,
+   "batches": 2731,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 430016,
+   "db_bytes": 37590719,
+   "connections": 13
+  },
+  {
+   "t": 1532.0,
+   "batches": 2741,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 430016,
+   "db_bytes": 37680831,
+   "connections": 14
+  },
+  {
+   "t": 1537.5,
+   "batches": 2751,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 430016,
+   "db_bytes": 37811903,
+   "connections": 12
+  },
+  {
+   "t": 1543.4,
+   "batches": 2761,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 37926591,
+   "connections": 12
+  },
+  {
+   "t": 1548.4,
+   "batches": 2771,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38000319,
+   "connections": 13
+  },
+  {
+   "t": 1554.6,
+   "batches": 2781,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38065855,
+   "connections": 13
+  },
+  {
+   "t": 1559.6,
+   "batches": 2791,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38147775,
+   "connections": 13
+  },
+  {
+   "t": 1565.8,
+   "batches": 2801,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38262463,
+   "connections": 13
+  },
+  {
+   "t": 1571.7,
+   "batches": 2811,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38336191,
+   "connections": 12
+  },
+  {
+   "t": 1576.8,
+   "batches": 2821,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38450879,
+   "connections": 12
+  },
+  {
+   "t": 1583.2,
+   "batches": 2831,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38549183,
+   "connections": 13
+  },
+  {
+   "t": 1588.1,
+   "batches": 2841,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38663871,
+   "connections": 12
+  },
+  {
+   "t": 1594.5,
+   "batches": 2851,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38745791,
+   "connections": 12
+  },
+  {
+   "t": 1599.7,
+   "batches": 2861,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38819519,
+   "connections": 12
+  },
+  {
+   "t": 1604.5,
+   "batches": 2871,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 38983359,
+   "connections": 12
+  },
+  {
+   "t": 1611.2,
+   "batches": 2881,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 39081663,
+   "connections": 12
+  },
+  {
+   "t": 1616.4,
+   "batches": 2891,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 39155391,
+   "connections": 12
+  },
+  {
+   "t": 1621.4,
+   "batches": 2901,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 39278271,
+   "connections": 12
+  },
+  {
+   "t": 1627.6,
+   "batches": 2911,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 39384767,
+   "connections": 12
+  },
+  {
+   "t": 1633.1,
+   "batches": 2921,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 278440,
+   "db_bytes": 39515839,
+   "connections": 13
+  },
+  {
+   "t": 1637.7,
+   "batches": 2931,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 39597759,
+   "connections": 12
+  },
+  {
+   "t": 1643.3,
+   "batches": 2941,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 39679679,
+   "connections": 12
+  },
+  {
+   "t": 1648.9,
+   "batches": 2951,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 39786175,
+   "connections": 12
+  },
+  {
+   "t": 1653.8,
+   "batches": 2961,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 39900863,
+   "connections": 14
+  },
+  {
+   "t": 1657.3,
+   "batches": 2971,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 39974591,
+   "connections": 37
+  },
+  {
+   "t": 1663.7,
+   "batches": 2981,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 40072895,
+   "connections": 10
+  },
+  {
+   "t": 1669.0,
+   "batches": 2991,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 40171199,
+   "connections": 10
+  },
+  {
+   "t": 1673.9,
+   "batches": 3001,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 40277695,
+   "connections": 10
+  },
+  {
+   "t": 1679.2,
+   "batches": 3011,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 40392383,
+   "connections": 11
+  },
+  {
+   "t": 1685.3,
+   "batches": 3021,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 40490687,
+   "connections": 10
+  },
+  {
+   "t": 1690.2,
+   "batches": 3031,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 40629951,
+   "connections": 10
+  },
+  {
+   "t": 1695.9,
+   "batches": 3041,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 40777407,
+   "connections": 13
+  },
+  {
+   "t": 1700.2,
+   "batches": 3051,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 40859327,
+   "connections": 13
+  },
+  {
+   "t": 1706.3,
+   "batches": 3061,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 40949439,
+   "connections": 13
+  },
+  {
+   "t": 1712.3,
+   "batches": 3071,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 41080511,
+   "connections": 13
+  },
+  {
+   "t": 1717.0,
+   "batches": 3081,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 41195199,
+   "connections": 13
+  },
+  {
+   "t": 1721.8,
+   "batches": 3091,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 41268927,
+   "connections": 13
+  },
+  {
+   "t": 1727.2,
+   "batches": 3101,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 41359039,
+   "connections": 13
+  },
+  {
+   "t": 1732.6,
+   "batches": 3111,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 41457343,
+   "connections": 14
+  },
+  {
+   "t": 1737.2,
+   "batches": 3121,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 41580223,
+   "connections": 14
+  },
+  {
+   "t": 1742.9,
+   "batches": 3131,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 41645759,
+   "connections": 11
+  },
+  {
+   "t": 1748.4,
+   "batches": 3141,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 41719487,
+   "connections": 11
+  },
+  {
+   "t": 1754.7,
+   "batches": 3151,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 166412,
+   "db_bytes": 41825983,
+   "connections": 11
+  },
+  {
+   "t": 1760.2,
+   "batches": 3161,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 172324,
+   "db_bytes": 41965247,
+   "connections": 12
+  },
+  {
+   "t": 1766.3,
+   "batches": 3171,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 178904,
+   "db_bytes": 42030783,
+   "connections": 12
+  },
+  {
+   "t": 1771.9,
+   "batches": 3181,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 185480,
+   "db_bytes": 42129087,
+   "connections": 12
+  },
+  {
+   "t": 1777.0,
+   "batches": 3191,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 192056,
+   "db_bytes": 42235583,
+   "connections": 12
+  },
+  {
+   "t": 1782.7,
+   "batches": 3201,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 198632,
+   "db_bytes": 42366655,
+   "connections": 11
+  },
+  {
+   "t": 1787.9,
+   "batches": 3211,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 205212,
+   "db_bytes": 42464959,
+   "connections": 11
+  },
+  {
+   "t": 1794.4,
+   "batches": 3221,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 211788,
+   "db_bytes": 42538687,
+   "connections": 12
+  },
+  {
+   "t": 1799.7,
+   "batches": 3231,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 218364,
+   "db_bytes": 42645183,
+   "connections": 12
+  },
+  {
+   "t": 1800.2,
+   "batches": 3232,
+   "pub_rss_kb": 440868,
+   "rec_rss_kb": 219024,
+   "db_bytes": 42661567,
+   "connections": 11
+  }
+ ]
+}
