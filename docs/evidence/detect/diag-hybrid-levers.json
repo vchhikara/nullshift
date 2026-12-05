@@ -1,0 +1,1106 @@
+{
+ "per-config 99th percentile (baseline)": {
+  "fault": [
+   957,
+   1309
+  ],
+  "fp": [
+   25,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    135,
+    136
+   ],
+   "gradual": [
+    496,
+    802
+   ],
+   "graph_corruption": [
+    103,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    133,
+    145
+   ],
+   "integrity": [
+    41,
+    68
+   ],
+   "mass_status": [
+    123,
+    129
+   ]
+  }
+ },
+ "(i) conformal: per-config highest cal score": {
+  "fault": [
+   885,
+   1309
+  ],
+  "fp": [
+   10,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    438,
+    802
+   ],
+   "graph_corruption": [
+    95,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    127,
+    145
+   ],
+   "integrity": [
+    38,
+    68
+   ],
+   "mass_status": [
+    120,
+    129
+   ]
+  }
+ },
+ "pooled 99th percentile": {
+  "fault": [
+   935,
+   1309
+  ],
+  "fp": [
+   17,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    477,
+    802
+   ],
+   "graph_corruption": [
+    100,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    133,
+    145
+   ],
+   "integrity": [
+    40,
+    68
+   ],
+   "mass_status": [
+    123,
+    129
+   ]
+  }
+ },
+ "pooled highest": {
+  "fault": [
+   885,
+   1309
+  ],
+  "fp": [
+   10,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    438,
+    802
+   ],
+   "graph_corruption": [
+    95,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    127,
+    145
+   ],
+   "integrity": [
+    38,
+    68
+   ],
+   "mass_status": [
+    120,
+    129
+   ]
+  }
+ },
+ "(ii) shrink w=0.5 cfg 99th + pooled 99th": {
+  "fault": [
+   954,
+   1309
+  ],
+  "fp": [
+   24,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    135,
+    136
+   ],
+   "gradual": [
+    495,
+    802
+   ],
+   "graph_corruption": [
+    101,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    133,
+    145
+   ],
+   "integrity": [
+    41,
+    68
+   ],
+   "mass_status": [
+    123,
+    129
+   ]
+  }
+ },
+ "(ii) shrink w=0.5 cfg highest + pooled highest": {
+  "fault": [
+   885,
+   1309
+  ],
+  "fp": [
+   10,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    438,
+    802
+   ],
+   "graph_corruption": [
+    95,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    127,
+    145
+   ],
+   "integrity": [
+    38,
+    68
+   ],
+   "mass_status": [
+    120,
+    129
+   ]
+  }
+ },
+ "(ii) shrink w=0.25 cfg 99th + pooled 99th": {
+  "fault": [
+   954,
+   1309
+  ],
+  "fp": [
+   24,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    135,
+    136
+   ],
+   "gradual": [
+    495,
+    802
+   ],
+   "graph_corruption": [
+    101,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    133,
+    145
+   ],
+   "integrity": [
+    41,
+    68
+   ],
+   "mass_status": [
+    123,
+    129
+   ]
+  }
+ },
+ "(ii) shrink w=0.25 cfg highest + pooled highest": {
+  "fault": [
+   885,
+   1309
+  ],
+  "fp": [
+   10,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    438,
+    802
+   ],
+   "graph_corruption": [
+    95,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    127,
+    145
+   ],
+   "integrity": [
+    38,
+    68
+   ],
+   "mass_status": [
+    120,
+    129
+   ]
+  }
+ },
+ "graph_share": [
+  138,
+  140
+ ],
+ "mixture alone above its calibration max": {
+  "fault": [
+   785,
+   1309
+  ],
+  "fp": [
+   14,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    118,
+    140
+   ],
+   "bulk_designation": [
+    111,
+    136
+   ],
+   "gradual": [
+    363,
+    802
+   ],
+   "graph_corruption": [
+    138,
+    140
+   ],
+   "correlated_org": [
+    90,
+    104
+   ],
+   "mapping_change": [
+    129,
+    145
+   ],
+   "integrity": [
+    36,
+    68
+   ],
+   "mass_status": [
+    103,
+    129
+   ]
+  }
+ },
+ "(b) bank per-config 99th OR mixture max": {
+  "fault": [
+   1005,
+   1309
+  ],
+  "fp": [
+   32,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    135,
+    136
+   ],
+   "gradual": [
+    509,
+    802
+   ],
+   "graph_corruption": [
+    140,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    139,
+    145
+   ],
+   "integrity": [
+    45,
+    68
+   ],
+   "mass_status": [
+    124,
+    129
+   ]
+  }
+ },
+ "(b) bank conformal OR mixture max": {
+  "fault": [
+   953,
+   1309
+  ],
+  "fp": [
+   20,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    463,
+    802
+   ],
+   "graph_corruption": [
+    139,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    135,
+    145
+   ],
+   "integrity": [
+    43,
+    68
+   ],
+   "mass_status": [
+    121,
+    129
+   ]
+  }
+ },
+ "(b) bank pooled 99th OR mixture max": {
+  "fault": [
+   988,
+   1309
+  ],
+  "fp": [
+   26,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    493,
+    802
+   ],
+   "graph_corruption": [
+    139,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    139,
+    145
+   ],
+   "integrity": [
+    45,
+    68
+   ],
+   "mass_status": [
+    124,
+    129
+   ]
+  }
+ },
+ "(b) bank shrink .5 (cfg99+pooled99) OR mixture max": {
+  "fault": [
+   1004,
+   1309
+  ],
+  "fp": [
+   31,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    135,
+    136
+   ],
+   "gradual": [
+    508,
+    802
+   ],
+   "graph_corruption": [
+    140,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    139,
+    145
+   ],
+   "integrity": [
+    45,
+    68
+   ],
+   "mass_status": [
+    124,
+    129
+   ]
+  }
+ },
+ "(b) bank pooled highest OR mixture unit>1.0": {
+  "fault": [
+   953,
+   1309
+  ],
+  "fp": [
+   20,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    463,
+    802
+   ],
+   "graph_corruption": [
+    139,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    135,
+    145
+   ],
+   "integrity": [
+    43,
+    68
+   ],
+   "mass_status": [
+    121,
+    129
+   ]
+  }
+ },
+ "(b) bank pooled highest OR mixture unit>1.1": {
+  "fault": [
+   948,
+   1309
+  ],
+  "fp": [
+   17,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    458,
+    802
+   ],
+   "graph_corruption": [
+    139,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    134,
+    145
+   ],
+   "integrity": [
+    43,
+    68
+   ],
+   "mass_status": [
+    121,
+    129
+   ]
+  }
+ },
+ "(b) bank pooled highest OR mixture unit>1.25": {
+  "fault": [
+   946,
+   1309
+  ],
+  "fp": [
+   14,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    456,
+    802
+   ],
+   "graph_corruption": [
+    139,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    134,
+    145
+   ],
+   "integrity": [
+    43,
+    68
+   ],
+   "mass_status": [
+    121,
+    129
+   ]
+  }
+ },
+ "(b) bank pooled highest OR mixture unit>1.5": {
+  "fault": [
+   942,
+   1309
+  ],
+  "fp": [
+   14,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    455,
+    802
+   ],
+   "graph_corruption": [
+    138,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    133,
+    145
+   ],
+   "integrity": [
+    42,
+    68
+   ],
+   "mass_status": [
+    120,
+    129
+   ]
+  }
+ },
+ "(b) bank pooled highest OR mixture unit>2.0": {
+  "fault": [
+   941,
+   1309
+  ],
+  "fp": [
+   13,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    454,
+    802
+   ],
+   "graph_corruption": [
+    138,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    133,
+    145
+   ],
+   "integrity": [
+    42,
+    68
+   ],
+   "mass_status": [
+    120,
+    129
+   ]
+  }
+ },
+ "(b) bank pooled highest OR mixture unit>3.0": {
+  "fault": [
+   941,
+   1309
+  ],
+  "fp": [
+   13,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    454,
+    802
+   ],
+   "graph_corruption": [
+    138,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    133,
+    145
+   ],
+   "integrity": [
+    42,
+    68
+   ],
+   "mass_status": [
+    120,
+    129
+   ]
+  }
+ },
+ "(b) bank pooled highest OR mixture unit>4.0": {
+  "fault": [
+   939,
+   1309
+  ],
+  "fp": [
+   13,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    454,
+    802
+   ],
+   "graph_corruption": [
+    136,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    133,
+    145
+   ],
+   "integrity": [
+    41,
+    68
+   ],
+   "mass_status": [
+    120,
+    129
+   ]
+  }
+ },
+ "(b) bank pooled highest OR mixture unit>6.0": {
+  "fault": [
+   939,
+   1309
+  ],
+  "fp": [
+   13,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    454,
+    802
+   ],
+   "graph_corruption": [
+    136,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    133,
+    145
+   ],
+   "integrity": [
+    41,
+    68
+   ],
+   "mass_status": [
+    120,
+    129
+   ]
+  }
+ },
+ "(b) bank pooled highest OR mixture unit>10.0": {
+  "fault": [
+   939,
+   1309
+  ],
+  "fp": [
+   13,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    454,
+    802
+   ],
+   "graph_corruption": [
+    136,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    133,
+    145
+   ],
+   "integrity": [
+    41,
+    68
+   ],
+   "mass_status": [
+    120,
+    129
+   ]
+  }
+ },
+ "(b) bank per-config 99th OR mixture unit>1.1": {
+  "fault": [
+   1004,
+   1309
+  ],
+  "fp": [
+   30,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    135,
+    136
+   ],
+   "gradual": [
+    508,
+    802
+   ],
+   "graph_corruption": [
+    140,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    138,
+    145
+   ],
+   "integrity": [
+    45,
+    68
+   ],
+   "mass_status": [
+    124,
+    129
+   ]
+  }
+ },
+ "(b) bank per-config 99th OR mixture unit>1.25": {
+  "fault": [
+   1003,
+   1309
+  ],
+  "fp": [
+   28,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    135,
+    136
+   ],
+   "gradual": [
+    507,
+    802
+   ],
+   "graph_corruption": [
+    140,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    138,
+    145
+   ],
+   "integrity": [
+    45,
+    68
+   ],
+   "mass_status": [
+    124,
+    129
+   ]
+  }
+ },
+ "(b) bank per-config 99th OR mixture unit>1.5": {
+  "fault": [
+   1001,
+   1309
+  ],
+  "fp": [
+   28,
+   1017
+  ],
+  "fam": {
+   "privileged_exposure": [
+    140,
+    140
+   ],
+   "bulk_designation": [
+    135,
+    136
+   ],
+   "gradual": [
+    507,
+    802
+   ],
+   "graph_corruption": [
+    140,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    137,
+    145
+   ],
+   "integrity": [
+    45,
+    68
+   ],
+   "mass_status": [
+    123,
+    129
+   ]
+  }
+ }
+}

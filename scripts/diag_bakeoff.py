@@ -227,7 +227,7 @@ def levers() -> None:
         return (c[k] - med) / max(mx - med, 1e-9)
 
     print("(b) sweep: mixture fires above t x its calibration range, bank at its pooled highest (10 false holds alone)")
-    for t in (1.0, 1.1, 1.25, 1.5, 2.0):
+    for t in (1.0, 1.1, 1.25, 1.5, 2.0, 3.0, 4.0, 6.0, 10.0):
         tally(f"(b) bank pooled highest OR mixture unit>{t}", lambda c, t=t: (c["be"] > pooled.max()) | (unit(c, "ge") > t))
     for t in (1.1, 1.25, 1.5):
         tally(f"(b) bank per-config 99th OR mixture unit>{t}", lambda c, t=t: (c["be"] > q99(c["bc"])) | (unit(c, "ge") > t))
