@@ -56,3 +56,7 @@ Stop rule: if a number gets worse (for example recall at 1 % budget falls, false
 - The word "validated" is not used for a real feed anywhere.
 - The twin generator hash and the golden run digests change because rows carry new fields. The random streams do not change (same events). This is recorded as a requirement change.
 - Saved models and the perf model cache carry the old feature version and policy version. They are rejected on load and must be refitted.
+
+## Amendment 1 (2026-12-05, before any result was seen)
+
+The matched-pair test (SIM-02) failed: a legitimate reorg moved the cost center and the department fault did not, so the two had a different field set. The shared change function `cohort_remap` now also rewrites `custom.cost_center`, so a department fault and a reorg look alike. The line in "Fixed design" about the department fault leaving a stale cost center is withdrawn. `n_cc_mis` stays a feature. The twin has no fault that corrupts the department alone, so `n_cc_mis` is expected to stay near zero on twin data. No evaluation had run on the new code when this was written. The baseline run on the old code was already started and does not depend on it.

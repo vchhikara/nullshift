@@ -205,9 +205,9 @@ def test_observed_feed_has_no_truth_and_detector_modules_do_not_import_it(run100
 
 
 def test_rows_use_only_ingest_fields(run1001):
-    from nullshift.ingest.canon import FIELDS
+    from nullshift.ingest.canon import ALL_FIELDS  # F11: the twin emits the optional fields too
     for d, _ in run1001[::50]:
-        assert all(set(r) == set(FIELDS) for r in d.rows.values())
+        assert all(set(r) == set(ALL_FIELDS) for r in d.rows.values())
 
 
 def test_write_run_keeps_truth_in_its_own_folder(tmp_path):
@@ -229,3 +229,19 @@ def test_freeze_file_is_valid_and_generator_is_unchanged_since_freeze():
     assert fp["splits"] == {k: list(v) for k, v in SPLITS.items()}
     assert fp["generator_sha256"] == freeze.generator_hash(), "generator changed after the freeze"
     assert fp["numpy"] == np.__version__, "NumPy changed: streams may differ"
+
+
+def test_twin_emits_the_f11_fields() -> None:
+    """F11 (synthetic fields): every observed row has location, tenure and a cost center. Before any
+    fault (train split) the cost center follows the department."""
+    from nullshift.twin.org import LOCATIONS
+    n = 0
+    for d, _ in simulate(make(1002, population=300)):
+        for r in d.rows.values():
+            assert r["location"] in LOCATIONS and isinstance(r["tenure_days"], int) and r["tenure_days"] >= 0
+            if d.split == "train" and r["department"]:
+                assert r["custom"] == {"cost_center": f"CC{r['department']}"}
+                n += 1
+        if d.day >= 60:
+            break
+    assert n > 0

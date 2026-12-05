@@ -19,7 +19,7 @@ from nullshift.artifacts import ArtifactStore
 from nullshift.control.release import tenant_tx
 
 from . import integrity
-from .canon import FIELDS, NULLABLE, dumps, ndjson, parse_ndjson
+from .canon import ALL_FIELDS, FIELDS, NULLABLE, dumps, ndjson, parse_ndjson
 from .diff import diff
 from .errors import (
     ConflictingGeneration,
@@ -69,7 +69,7 @@ def _base(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
 
 
 def _full_row(r: dict[str, Any]) -> dict[str, Any]:
-    if set(r) != set(FIELDS):  # every field present. A missing field is not a null.
+    if not set(FIELDS) <= set(r) <= set(ALL_FIELDS):  # every core field present. A missing field is not a null.
         raise MalformedSource(f"row {r.get('id')!r} lacks fields or has extra fields")
     return dict(r)
 
@@ -104,7 +104,7 @@ def _candidate(fetched: Fetched, base: dict[str, dict[str, Any]], base_source_ge
         elif op == "upsert":
             body = {k: v for k, v in r.items() if k != "op"}
             if r["id"] in cand:  # missing key = unchanged, explicit null = set null
-                if not set(body) <= set(FIELDS):
+                if not set(body) <= set(ALL_FIELDS):
                     raise MalformedSource(f"unknown field for {r['id']!r}")
                 cand[r["id"]].update(body)
             else:

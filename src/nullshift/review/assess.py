@@ -17,7 +17,7 @@ import psycopg
 from nullshift.artifacts import ArtifactStore
 from nullshift.control.release import Refused, tenant_tx
 from nullshift.impact.evaluate import evaluate
-from nullshift.ingest.canon import FIELDS, parse_ndjson
+from nullshift.ingest.canon import ALL_FIELDS, parse_ndjson
 from nullshift.ingest.seal import hold_for_review
 from nullshift.review import evidence
 from nullshift.review import state as sv
@@ -25,7 +25,7 @@ from nullshift.training import registry
 
 Rows = dict[str, dict[str, Any]]
 DETAIL_CAP = 1000  # old and new values are stored for the first rows only, to keep the evidence small
-_FIELDS = tuple(f for f in FIELDS if f != "id")
+_FIELDS = tuple(f for f in ALL_FIELDS if f != "id")
 
 
 def _change(i: str, new: dict[str, Any] | None, base: Rows, n: int) -> dict[str, Any]:
@@ -122,6 +122,12 @@ def assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
         ev["hold"] = True
         ev["rules"]["fired"].append("privileged_grant")
         ev["warnings"].append("rule gov-rules-1: this batch grants a privileged role, so it is a hold whatever the score is")
+    if impact.get("tier3_grants"):  # F15: a tier-3 entitlement (synthetic catalog) forces a hold
+        ev["hold"] = True
+        ev["rules"]["fired"].append("tier3_grant")
+        ev["warnings"].append("rule gov-rules-1: this batch grants a tier-3 entitlement, so it is a hold whatever the score is")
+    if impact.get("sod_violations"):  # flagged only (ADR-0017)
+        ev["warnings"].append(f"separation of duty: {len(impact['sod_violations'])} change(s) give two entitlements of a forbidden pair")
     if ev["drift"]["alert"]:
         ev["warnings"].append(f"slow drift running: value {ev['drift']['value']:.1f} over {ev['drift']['days']} days (low urgency)")
     with tenant_tx(conn, tenant) as cur:

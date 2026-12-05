@@ -69,3 +69,20 @@ def test_control_one_ordinary_change_has_no_privileged_grant(rig: Rig, stream: l
     assert len(ev["changes"]) == 1 and ev["impact"]["privileged_grants"] == [] and ev["features"]["n_priv"] == 0.0
     assert ev["rules"]["fired"] == []
     assert state == "held"
+
+
+def test_f15_tier3_grant_is_a_hold_by_rule_without_the_privileged_flag(rig: Rig, stream: list[Day]) -> None:
+    """F15 (synthetic catalog ent-1): a title change to Ops L4 gives a tier-3 entitlement. The flag stays false."""
+    approved_base(rig, stream)
+    ev, state = second_batch_evidence(rig, {"title": "Ops L4"})
+    assert ev["impact"]["privileged_grants"] == [] and ev["impact"]["tier3_grants"] == ["e300"]
+    assert ev["impact"]["catalog"]["version"] == "ent-1" and ev["hold"] is True and state == "held"
+    assert ev["rules"] == {"version": "gov-rules-1", "fired": ["tier3_grant"]}
+
+
+def test_f15_forbidden_pair_is_flagged_in_the_evidence(rig: Rig, stream: list[Day]) -> None:
+    approved_base(rig, stream)
+    ev, _state = second_batch_evidence(
+        rig, {"title": "Finance L4", "privileged": True, "custom": {"extra_role": "Finance-L3"}})
+    assert ev["impact"]["sod_violations"] == [{"id": "e300", "pair": ["fin.payment-create", "fin.payment-approve"]}]
+    assert any("separation of duty" in w for w in ev["warnings"])

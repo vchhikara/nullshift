@@ -13,15 +13,22 @@ from typing import Any
 
 import polars as pl
 
-from .canon import FIELDS
+from .canon import ALL_FIELDS, dumps
 
 SCHEMA = {"id": pl.String, "status": pl.String, "manager_id": pl.String, "department": pl.String,
-          "title": pl.String, "privileged": pl.Boolean}
+          "title": pl.String, "privileged": pl.Boolean, "location": pl.String,
+          "tenure_days": pl.String, "custom": pl.String}
+
+
+def _cell(r: dict[str, Any], f: str) -> Any:
+    v = r.get(f)  # an optional field that is absent (old batch) reads as null
+    if f == "custom":
+        return dumps(v).decode() if v else None  # absent and empty map are the same
+    return v if isinstance(v, (str, bool, type(None))) else str(v)
 
 
 def frame(rows: dict[str, dict[str, Any]]) -> pl.DataFrame:
-    data = {f: [r[f] if isinstance(r[f], (str, bool, type(None))) else str(r[f])
-                for r in (rows[i] for i in sorted(rows))] for f in FIELDS}
+    data = {f: [_cell(rows[i], f) for i in sorted(rows)] for f in ALL_FIELDS}
     return pl.DataFrame(data, schema=SCHEMA)
 
 
@@ -35,7 +42,7 @@ def diff(base: dict[str, dict[str, Any]], cand: dict[str, dict[str, Any]],
     deleted = sorted(tombstones or set())
     removed = [i for i in gone if i not in set(deleted)]
     changed: dict[str, dict[str, list[Any]]] = {}
-    for f in FIELDS[1:]:
+    for f in ALL_FIELDS[1:]:
         for row in both.filter(pl.col(f).ne_missing(pl.col(f + "_new"))).select(
                 ["id", f, f + "_new"]).iter_rows():
             changed.setdefault(row[0], {})[f] = [row[1], row[2]]

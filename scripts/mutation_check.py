@@ -299,6 +299,19 @@ MUTATIONS = [
     ("bank score takes the largest tail", "src",
      '"bank": float(np.mean(sorted((_tail(pool[k], f[k]) for k in BANK_FEATS), reverse=True)[:2])),',
      '"bank": max(_tail(pool[k], f[k]) for k in BANK_FEATS),', "nullshift/detect/bank.py"),
+    # F11 and F15 (synthetic fields and catalog)
+    ("tier-3 grant no longer forces a hold", "src", 'if impact.get("tier3_grants"):', "if False:",
+     "nullshift/review/assess.py"),
+    ("forbidden entitlement pair is never flagged", "src", "if {x, y} <= c and not {x, y} <= b]", "if False]",
+     "nullshift/impact/evaluate.py"),
+    ("catalog digest is not checked", "src", 'if doc.get("digest") != digest_of(doc):', "if False:",
+     "nullshift/impact/catalog.py"),
+    ("cost center that disagrees with the department is ignored", "src",
+     'f["n_cc_mis"] += bool(cc and dcc.get(new["department"]) not in (None, cc))', 'f["n_cc_mis"] += 0',
+     "nullshift/detect/features.py"),
+    ("integrity refuses the optional fields", "src",
+     "if not set(FIELDS) <= set(r) <= set(ALL_FIELDS):", "if set(r) != set(FIELDS):",
+     "nullshift/ingest/integrity.py"),
 ]
 
 
