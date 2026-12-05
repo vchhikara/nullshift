@@ -47,10 +47,11 @@ def freeze(conn: psycopg.Connection[Any], p: Principal, on: bool, domain: UUID |
 
 
 def label(conn: psycopg.Connection[Any], p: Principal, batch: UUID, status: str,
-          method: str = "human_check") -> int:
-    """A person records an independent correctness label. Domain scope applies."""
+          method: str = "human_check", family: str | None = None) -> int:
+    """A person records an independent correctness label. Domain scope applies. `family` names the
+    fault family of a verified_fault label (the database refuses it on any other status)."""
     with tenant_tx(conn, p.tenant) as cur:
         _scope(p, cur, batch, "verifier" in p.roles)
-        cur.execute("SELECT ns_label_add(%s, %s, %s, %s, %s) AS id",
-                    (batch, status, method, p.name, p.subject))
+        cur.execute("SELECT ns_label_add(%s, %s, %s, %s, %s, %s) AS id",
+                    (batch, status, method, p.name, p.subject, family))
         return int(cur.fetchone()["id"])  # type: ignore[index]

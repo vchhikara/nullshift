@@ -56,7 +56,8 @@ def _check_held(batch: DictRow, version: int, digest: str) -> None:
 
 
 def _decide(cur: psycopg.Cursor[DictRow], batch: DictRow, new_state: str, verdict: str,
-            reviewer: str, assessment: int | None = None, subject: str | None = None) -> None:
+            reviewer: str, assessment: int | None = None, subject: str | None = None,
+            family: str | None = None) -> None:
     cur.execute(
         "UPDATE batch SET state = %s, version = version + 1 WHERE id = %s AND version = %s",
         (new_state, batch["id"], batch["version"]),
@@ -65,9 +66,10 @@ def _decide(cur: psycopg.Cursor[DictRow], batch: DictRow, new_state: str, verdic
         raise Refused("stale: batch changed")
     cur.execute(
         "INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version,"
-        " candidate_digest, assessment_id, reviewer_subject) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+        " candidate_digest, assessment_id, reviewer_subject, fault_family)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (batch["tenant_id"], batch["id"], verdict, reviewer, batch["version"],
-         batch["candidate_digest"], assessment, subject),
+         batch["candidate_digest"], assessment, subject, family),
     )
     cur.execute(
         "INSERT INTO audit_log (tenant_id, actor, event, detail) VALUES (%s, %s, %s, %s)",
@@ -118,11 +120,11 @@ def _approve(conn: psycopg.Connection[Any], tenant: UUID, batch_id: UUID, versio
 
 
 def reject(conn: psycopg.Connection[Any], tenant: UUID, batch_id: UUID, version: int,
-           digest: str, reviewer: str) -> None:
+           digest: str, reviewer: str, family: str | None = None) -> None:
     with tenant_tx(conn, tenant) as cur:
         batch, _ = _lock(cur, batch_id)
         _check_held(batch, version, digest)
-        _decide(cur, batch, "rejected", "reject", reviewer)
+        _decide(cur, batch, "rejected", "reject", reviewer, family=family)
 
 
 def supersede(conn: psycopg.Connection[Any], tenant: UUID, batch_id: UUID, version: int,

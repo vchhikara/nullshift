@@ -11,10 +11,13 @@ database and `nullshift.auth.models` decide. This module only maps their refusal
     POST /api/models/{model}/promote    {"expected_generation": 3}   role model_approver
     POST /api/models/{model}/rollback   {"expected_generation": 3}   role model_approver
     POST /api/batches/{batch}/label     {"status": "verified_clean", "method": "human_check"}   role verifier
+                                        (verified_fault may add "family": "privileged_exposure")
+    GET  /api/models/selection          latest per-family selection report, role model_approver (no screen)
 """
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from typing import Any
 from uuid import UUID
@@ -27,10 +30,12 @@ from nullshift.auth import models as amodels
 from nullshift.auth.release import Forbidden
 from nullshift.auth.tokens import Principal, TokenVerifier, Unauthenticated
 from nullshift.control.release import Refused, tenant_tx
+from nullshift.training import selection
 
 STATUSES = {"verified_clean", "verified_fault", "unverified"}
 METHODS = {"human_check", "audit_sample"}
 MAX_BODY = 4096
+FAMILY = re.compile(r"[a-z][a-z0-9_]{0,39}")
 
 
 def make_router(verifier: TokenVerifier, connect: Callable[[], psycopg.Connection[Any]]) -> APIRouter:
@@ -92,6 +97,9 @@ def make_router(verifier: TokenVerifier, connect: Callable[[], psycopg.Connectio
         p, j = who(request), await body(request)
         if j.get("status") not in STATUSES or j.get("method", "human_check") not in METHODS:
             raise HTTPException(400, "status and method must be allowed values")
+        fam = j.get("family")
+        if fam is not None and not (isinstance(fam, str) and FAMILY.fullmatch(fam) and j["status"] == "verified_fault"):
+            raise HTTPException(400, "family must be a snake_case name and only goes with verified_fault")
         def act() -> dict[str, Any]:
             with connect() as c:
                 if "verifier" not in p.roles:
@@ -101,7 +109,16 @@ def make_router(verifier: TokenVerifier, connect: Callable[[], psycopg.Connectio
                                 " AND coalesce(reviewer_subject, reviewer) = %s", (batch, p.subject))
                     if cur.fetchone():
                         raise Refused("the verifier decided this batch: another person must label it")
-                return {"label": amodels.label(c, p, batch, j["status"], j.get("method", "human_check"))}
+                return {"label": amodels.label(c, p, batch, j["status"], j.get("method", "human_check"),
+                                               j.get("family"))}
+        return refuse(act)
+
+    @r.get("/api/models/selection")
+    async def selection_report(request: Request) -> JSONResponse:
+        p = who(request)
+        def act() -> dict[str, Any]:
+            with connect() as c:
+                return {"report": selection.latest(c, p)}
         return refuse(act)
 
     return r
