@@ -48,7 +48,13 @@ Cause: NOT FOUND. Diagnostic runs (one allowed by the plan):
 - `MALLOC_ARENA_MAX=2` (1,000 s, `docs/evidence/perf/g3-soak-arena2.json`, test FAILED the same rule at 1.63 and 1.65): the ramp stayed. Allocator arenas are not the cause.
 - The ramp starts near 650 s in the unpaced run (batch 1,140), in the paced run (batch 700) and in the arena run (batch 700). The onset follows the time and not the batch count (inferred from three runs). The reason for the time link is not known. The fall near 1,600 s in the 30 minute run is also unexplained.
 - A first attempt of the arena run ended at batch 146 with a PostgreSQL client error in the test process (the workers were healthy). The host was under heavy load from another session. The cause was not examined. The run was repeated once.
-Follow-up for the owner (not done here): profile the worker heap after 650 s (for example `tracemalloc` in a worker started for this purpose) and run with `MemoryMax` of 1 GiB until the cause is known. The earlier note that 512 MiB is too tight stays.
+Second attempt (heap profile, requested by the audit session, 2026-12-05):
+- Command: `NS_SOAK_TRACE=<dir> NS_SOAK_SECONDS=960 NS_SOAK_RATE=1 NS_SOAK_OUT=<file> uv run pytest tests/perf/test_multitenant_soak.py -k soak` under `flock var/heavy.lock`. Both workers start through the test helper `tests/perf/trace_worker.py` (`tracemalloc`, 3 frames, snapshots at 300 s and 900 s). The shipped worker has no profiling code. A first try with 15 frames made the workers too slow (the lease expired), so it was dropped. Raw memory samples: `docs/evidence/perf/g3-soak-trace.json`.
+- Result (measured): worker memory (VmRSS) rose from 477 MiB at 337 s to 703 MiB (publisher) and 688 MiB (reconciler) at 938 s. The Python heap that `tracemalloc` sees stayed flat: 95 MiB at 300 s and 96 MiB at 900 s in both workers. The largest differences were under 300 KiB (JSON encoder objects from the health file write at `src/nullshift/worker.py:87`, `httpx` objects). No unbounded cache, buffer or label set shows in the diff.
+- So the growth is memory that `tracemalloc` does not track: native memory (libpq, TLS, C extensions) or allocator retention that `MALLOC_ARENA_MAX=2` does not change. INFERRED from this. Not shown: which library holds it.
+- Idle test (`NS_SOAK_INTERVAL=0.2 NS_SOAK_RATE=0.02 NS_SOAK_SECONDS=700`, 14 batches, 0.2 s polling): worker memory 181 MiB at 4 s and 184 MiB at 500 s, no ramp. This run shows that polling alone does not cause the ramp up to 500 s. It does not cover 500 to 700 s (the test saves samples every 10 batches, so it has no later sample) and it does not prove that deliveries cause it.
+- Not found: the cause. Item (3) stays FAIL. A rise onset near 650 s was seen in three runs with different batch counts (700 and 1,140 batches), which no tested explanation covers.
+- Next steps for the owner (not done): run a worker under `valgrind --tool=massif` or `heaptrack`, or `LD_PRELOAD` jemalloc stats, and compare psycopg built with and without the C extension (`psycopg[c]` vs pure Python, `PSYCOPG_IMPL=python`). Run with `MemoryMax` of 1 GiB until the cause is known. The earlier note that 512 MiB is too tight stays.
 Limits: one run of 30 minutes, a mock IGA at local speed, one tenant, an unquiet host.
 
 ## (4) 1M sparse delta
@@ -59,4 +65,4 @@ Not run again. The run of 2026-12-05 stands (commit c580601 and later, details i
 
 - Saturation at database connection limits, with many gateway tokens or the review app over HTTP with sign-in.
 - Any run on other hardware, a real IGA, or more than two tenants through the review app.
-- The cause of the memory ramp in the workers.
+- The cause of the memory ramp in the workers (two attempts: allocator arenas and the Python heap are excluded).
