@@ -2,6 +2,7 @@
 digest. Loading always verifies that digest and refits (see `artifact.load`)."""
 from __future__ import annotations
 
+import json
 from typing import Any
 from uuid import UUID
 
@@ -27,9 +28,16 @@ def register(conn: psycopg.Connection[Any], tenant: UUID, store: ArtifactStore, 
 
 def record_gate(conn: psycopg.Connection[Any], tenant: UUID, store: ArtifactStore, model: UUID,
                 passed: bool, report: bytes) -> str:
+    """Store the gate report and record the result with the champion the report names
+    (`champion_id`). A report without that field is taken to name the champion now."""
     gate = store.put(tenant, report)
+    try:
+        named = json.loads(report).get("champion_id")
+    except (ValueError, AttributeError):
+        named = None
+    named = UUID(named) if named else champion(conn, tenant, model_domain(conn, tenant, model))[0]
     with tenant_tx(conn, tenant) as cur:
-        cur.execute("SELECT ns_model_gate(%s, %s, %s)", (model, passed, gate))
+        cur.execute("SELECT ns_model_gate(%s, %s, %s, %s)", (model, passed, gate, named))
     return gate
 
 
