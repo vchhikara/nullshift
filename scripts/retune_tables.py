@@ -25,10 +25,10 @@ def main() -> None:
         print("| Mode | Metric (budget 1 %) | Before | After |\n|---|---|---|---|")
         for mode, k, lab in ROWS:
             o, n = old[mode][k]["budgets"]["0.01"], new[mode][k]["budgets"]["0.01"]
-            g = lambda e, key: e[key]  # noqa: E731
+            g = lambda e, key: e[key]
             print(f"| {lab} | fault-day recall (M1/M4) | {pct(*g(o, 'fault_days')[:2])} | {pct(*g(n, 'fault_days')[:2])} |")
             print(f"| {lab} | gradual day recall | {pct(*o['day_recall']['gradual'][:2])} | {pct(*n['day_recall']['gradual'][:2])} |")
-            ep = lambda e: f"{e['episode_recall']['gradual']['caught']}/{e['episode_recall']['gradual']['n']}, median delay {e['episode_recall']['gradual']['median_delay_days']}"  # noqa: E731
+            ep = lambda e: f"{e['episode_recall']['gradual']['caught']}/{e['episode_recall']['gradual']['n']}, median delay {e['episode_recall']['gradual']['median_delay_days']}"
             print(f"| {lab} | gradual episode recall | {ep(o)} | {ep(n)} |")
             print(f"| {lab} | mass status day recall (M3) | {pct(*o['day_recall']['mass_status'][:2])} | {pct(*n['day_recall']['mass_status'][:2])} |")
             for c, t in (("legit_ev", "legit with plan held"), ("legit_noev", "legit without plan held"), ("repair", "repair days held")):
