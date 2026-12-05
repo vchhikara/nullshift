@@ -1,0 +1,530 @@
+{
+ "iforest": {
+  "all": [
+   795,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    137,
+    140
+   ],
+   "bulk_designation": [
+    130,
+    136
+   ],
+   "gradual": [
+    400,
+    802
+   ],
+   "graph_corruption": [
+    63,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    125,
+    145
+   ],
+   "mass_status": [
+    98,
+    129
+   ],
+   "integrity": [
+    37,
+    68
+   ]
+  },
+  "fp": [
+   20,
+   1017
+  ]
+ },
+ "lof20": {
+  "all": [
+   653,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    114,
+    140
+   ],
+   "bulk_designation": [
+    105,
+    136
+   ],
+   "gradual": [
+    293,
+    802
+   ],
+   "graph_corruption": [
+    72,
+    140
+   ],
+   "correlated_org": [
+    91,
+    104
+   ],
+   "mapping_change": [
+    97,
+    145
+   ],
+   "mass_status": [
+    100,
+    129
+   ],
+   "integrity": [
+    30,
+    68
+   ]
+  },
+  "fp": [
+   16,
+   1017
+  ]
+ },
+ "ocsvm": {
+  "all": [
+   877,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    138,
+    140
+   ],
+   "bulk_designation": [
+    131,
+    136
+   ],
+   "gradual": [
+    423,
+    802
+   ],
+   "graph_corruption": [
+    99,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    127,
+    145
+   ],
+   "mass_status": [
+    126,
+    129
+   ],
+   "integrity": [
+    35,
+    68
+   ]
+  },
+  "fp": [
+   14,
+   1017
+  ]
+ },
+ "mcd": {
+  "all": [
+   878,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    136,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    462,
+    802
+   ],
+   "graph_corruption": [
+    73,
+    140
+   ],
+   "correlated_org": [
+    101,
+    104
+   ],
+   "mapping_change": [
+    127,
+    145
+   ],
+   "mass_status": [
+    112,
+    129
+   ],
+   "integrity": [
+    35,
+    68
+   ]
+  },
+  "fp": [
+   12,
+   1017
+  ]
+ },
+ "gmm3": {
+  "all": [
+   890,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    130,
+    140
+   ],
+   "bulk_designation": [
+    122,
+    136
+   ],
+   "gradual": [
+    429,
+    802
+   ],
+   "graph_corruption": [
+    138,
+    140
+   ],
+   "correlated_org": [
+    99,
+    104
+   ],
+   "mapping_change": [
+    134,
+    145
+   ],
+   "mass_status": [
+    115,
+    129
+   ],
+   "integrity": [
+    38,
+    68
+   ]
+  },
+  "fp": [
+   26,
+   1017
+  ]
+ },
+ "ecod": {
+  "all": [
+   667,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    130,
+    140
+   ],
+   "bulk_designation": [
+    104,
+    136
+   ],
+   "gradual": [
+    302,
+    802
+   ],
+   "graph_corruption": [
+    84,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    115,
+    145
+   ],
+   "mass_status": [
+    83,
+    129
+   ],
+   "integrity": [
+    28,
+    68
+   ]
+  },
+  "fp": [
+   20,
+   1017
+  ]
+ },
+ "copod": {
+  "all": [
+   644,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    129,
+    140
+   ],
+   "bulk_designation": [
+    97,
+    136
+   ],
+   "gradual": [
+    296,
+    802
+   ],
+   "graph_corruption": [
+    80,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    108,
+    145
+   ],
+   "mass_status": [
+    77,
+    129
+   ],
+   "integrity": [
+    29,
+    68
+   ]
+  },
+  "fp": [
+   18,
+   1017
+  ]
+ },
+ "rank_mean(iforest,mcd,ecod)": {
+  "all": [
+   815,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    138,
+    140
+   ],
+   "bulk_designation": [
+    128,
+    136
+   ],
+   "gradual": [
+    401,
+    802
+   ],
+   "graph_corruption": [
+    78,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    128,
+    145
+   ],
+   "mass_status": [
+    109,
+    129
+   ],
+   "integrity": [
+    37,
+    68
+   ]
+  },
+  "fp": [
+   18,
+   1017
+  ]
+ },
+ "rank_max(iforest,mcd,ecod)": {
+  "all": [
+   898,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    137,
+    140
+   ],
+   "bulk_designation": [
+    133,
+    136
+   ],
+   "gradual": [
+    466,
+    802
+   ],
+   "graph_corruption": [
+    85,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    132,
+    145
+   ],
+   "mass_status": [
+    114,
+    129
+   ],
+   "integrity": [
+    38,
+    68
+   ]
+  },
+  "fp": [
+   23,
+   1017
+  ]
+ },
+ "union(mcd,gmm3)": {
+  "all": [
+   970,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    138,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    481,
+    802
+   ],
+   "graph_corruption": [
+    139,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    139,
+    145
+   ],
+   "mass_status": [
+    120,
+    129
+   ],
+   "integrity": [
+    42,
+    68
+   ]
+  },
+  "fp": [
+   18,
+   1017
+  ]
+ },
+ "union(ocsvm,gmm3)": {
+  "all": [
+   951,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    138,
+    140
+   ],
+   "bulk_designation": [
+    133,
+    136
+   ],
+   "gradual": [
+    457,
+    802
+   ],
+   "graph_corruption": [
+    139,
+    140
+   ],
+   "correlated_org": [
+    104,
+    104
+   ],
+   "mapping_change": [
+    140,
+    145
+   ],
+   "mass_status": [
+    126,
+    129
+   ],
+   "integrity": [
+    41,
+    68
+   ]
+  },
+  "fp": [
+   24,
+   1017
+  ]
+ },
+ "union(mcd,ocsvm,gmm3)": {
+  "all": [
+   981,
+   1309
+  ],
+  "fam": {
+   "privileged_exposure": [
+    138,
+    140
+   ],
+   "bulk_designation": [
+    134,
+    136
+   ],
+   "gradual": [
+    488,
+    802
+   ],
+   "graph_corruption": [
+    140,
+    140
+   ],
+   "correlated_org": [
+    103,
+    104
+   ],
+   "mapping_change": [
+    139,
+    145
+   ],
+   "mass_status": [
+    123,
+    129
+   ],
+   "integrity": [
+    42,
+    68
+   ]
+  },
+  "fp": [
+   21,
+   1017
+  ]
+ }
+}
