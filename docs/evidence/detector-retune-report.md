@@ -207,7 +207,7 @@ All heavy runs took `flock var/heavy.lock` of the main checkout.
 3. The first baseline hidden run failed for a tooling reason (`uv run --no-sync` made an empty environment, no result was produced). It was run again with the worktree interpreter. This is the only repeated run.
 4. The twin refuses configs without a committed fingerprint. The evaluator writes a temporary copy of the fingerprint file under `var/` with the extra digests. The committed `fingerprints.json` is unchanged.
 5. The baseline hidden run uses the old `bank.py` and old `freeze.json` inside an archive of the evaluator commit. Its printed hash is `a722806e...`.
-6. Warm-up replay versus stream: the stream `seen` set starts with the few categories of the day 0 changes. The replay (first-model command) starts with all categories of day 0. So `n_unseen` differs on early days. Counts per config are in `meta.warmup_feature_days_different_from_stream` of the JSON files. ADR-0015 test (a) holds on seed 1001 only. This is for the S2 owner.
+6. Warm-up replay versus stream: the stream `seen` set starts with the few categories of the day 0 changes. The replay (first-model command) starts with all categories of day 0. So `n_unseen` differs on early days. Counts per config are in `meta.warmup_feature_days_different_from_stream` of the JSON files. ADR-0015 test (a) was run on seed 1001 only. This is for the S2 owner.
 7. Live mode here approximates production: no database, base = previous day rows, a 7-day delay, state advanced from days with no label only.
 
 ## Requirement changes
