@@ -123,7 +123,7 @@ def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
     assert done >= 1 and len(rig.iga.ledger()["apply_log"]) == done
     assert unapproved_effects(rig.world, rig.iga) == []
     model_invariants(rig.world, rig.iga, rig.tenant)
-    first, last = samples[1] if len(samples) > 2 else samples[0], samples[-1]  # skip the warm-up sample
+    first, last = samples[len(samples) // 2], samples[-1]  # the second half: the first half is warm-up (see docs/evidence/g3-soak-multitenant-saturation.md)
     growth_mb = max(last["pub_rss_kb"] - first["pub_rss_kb"], last["rec_rss_kb"] - first["rec_rss_kb"]) / 1024
     result = {"seconds": round(time.time() - t0), "batches": done, "worker_rss_growth_mib": round(growth_mb, 1),
               "max_connections": max(s["connections"] for s in samples), "samples": samples}
