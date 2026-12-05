@@ -333,16 +333,19 @@ impl App {
     }
 
     /// Load every page of the list (25 rows each) up to `MAX_PAGES`. The API pages, the UI filters.
-    fn load_all(&self, token: &str, state: &str) -> Result<(Vec<serde_json::Value>, bool), Fail> {
+    fn load_all(&self, token: &str, state: &str) -> Result<(Vec<serde_json::Value>, Option<i64>), Fail> {
         let mut rows = vec![];
+        let mut total = None;
         for p in 1..=MAX_PAGES {
             let d = self.api.get(token, &format!("/api/batches?state={state}&page={p}"))?;
+            total = d["total"].as_i64();
             rows.extend(d["rows"].as_array().cloned().unwrap_or_default());
             if p >= d["pages"].as_i64().unwrap_or(1) {
-                return Ok((rows, false));
+                return Ok((rows, None));
             }
         }
-        Ok((rows, true))
+        // The service reports the true total, so the page can state it.
+        Ok((rows, Some(total.unwrap_or(-1))))
     }
 
     /// Apply the Rune scripts to loaded rows. A failing script never hides rows.

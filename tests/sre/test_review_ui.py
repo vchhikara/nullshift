@@ -256,3 +256,113 @@ def test_scripted_review_costs_five_requests_per_batch(ui: UI) -> None:
     calls.append(ui.client.post(f"/batches/{b}/approve", content=ui.form(b, digest, a), headers=alan))
     assert [c.status_code for c in calls] == [200] * 5
     assert time.perf_counter() - t0 < 5
+
+
+# ---- S4: B5 B6 B7 B10 ------------------------------------------------------------------------
+def _days(weekday_n: float, weekend_n: float) -> list[tuple[str, dict[str, float]]]:
+    from datetime import date, timedelta
+
+    from nullshift.detect.features import NAMES
+    out = []
+    for i in range(120):
+        d = date(2025, 1, 6) + timedelta(days=i)
+        f = {k: 0.0 for k in NAMES}
+        f["headcount"] = 1000.0
+        f["n_chg"] = weekend_n if d.weekday() >= 5 else weekday_n
+        out.append((d.isoformat(), f))
+    return out
+
+
+def test_b5_reasons_use_the_weekday_context_of_the_score() -> None:
+    from nullshift.detect import bank
+    days = _days(weekday_n=5.0, weekend_n=50.0)
+    m = bank.fit(days)
+    f = dict(days[0][1], n_chg=30.0)
+    weekday, weekend = "2025-06-04", "2025-06-07"  # a Wednesday and a Saturday
+    assert bank.reasons(m, f) == []  # old code: all-history p95 is 50, so 30 never shows
+    r = evidence.reasons(m, weekday, f)
+    assert [x["feature"] for x in r] == ["n_chg"] and r[0]["history_p95"] == 5.0 and r[0]["context"] == "weekday"
+    assert evidence.reasons(m, weekend, f) == []  # 30 is normal for a weekend
+
+
+def test_b6_no_reason_shows_the_plain_text(ui: UI) -> None:
+    day = ui.stream[522]
+    f = dict(day.f, **{k: float(min(ui.loaded.model.all[k])) for k in evidence.bank.BANK_FEATS})
+    ev = evidence.build(ui.loaded, day.iso, f, changes=[], impact={"effects": []}, plans=[])
+    assert ev["reasons"] == [] and ev["reasons_note"] == "no single reason found"
+    b, digest = ui.world.batch(ui.t, ui.d)
+    ui.world.assessment(ui.t, b, digest, evidence=json.dumps(ev), recommend=False)
+    h = ui.h("rita", "reviewer")
+    assert "no single reason found" in ui.client.get(f"/batches/{b}", headers=h).text
+    assert ui.client.get(f"/api/batches/{b}", headers=h).json()["assessment"]["reasons_note"] == "no single reason found"
+
+
+def test_b7_score_is_a_rank_and_impact_has_its_own_column(ui: UI) -> None:
+    b, _, _ = ui.batch(4)
+    html = ui.client.get(f"/batches/{b}", headers=ui.h("rita", "reviewer")).text
+    assert "rank against this tenant's own history" in html and "A rank, not a probability" in html
+    assert "Access impact (its own measure, not part of the rank)" in html
+    assert "4 changes to access, 2 privileged grants, 3 role changes" in html
+    assert "probability of" not in html
+
+
+def test_b10_rate_limit_returns_429_per_client_and_health_is_exempt(db: str) -> None:
+    from nullshift.review.ratelimit import RateLimit
+    now = [0.0]
+    c = TestClient(create_app(idp.verifier(), lambda: connect("ns_release", db), PEPPER,
+                              rate_limit=RateLimit(limit=3, window=10, clock=lambda: now[0])))
+    codes = [c.get("/batches", headers={"Authorization": "Bearer junk"}).status_code for _ in range(5)]
+    assert codes == [401, 401, 401, 429, 429]
+    r = c.get("/batches", headers={"Authorization": "Bearer junk"})
+    assert r.json() == {"detail": "Too many requests. Wait a few seconds and try again."} and r.headers["Retry-After"]
+    assert c.get("/batches", headers={"Authorization": "Bearer other"}).status_code == 401  # another client
+    assert c.get("/healthz").status_code == 200
+    now[0] = 11.0
+    assert c.get("/batches", headers={"Authorization": "Bearer junk"}).status_code == 401
+
+
+# ---- S4: F5 F7 F9 (evaluation scripts, read-only on the stored reports) -----------------------
+def test_f5_rates_table_has_each_class_next_to_fault_recall() -> None:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
+    import eval_rates
+    rep = json.loads((Path(__file__).parents[2] / "docs/evidence/detect/test-report.json").read_text())
+    t = eval_rates.table(rep)
+    head = next(x for x in t.splitlines() if x.startswith("| budget"))
+    assert [c.strip() for c in head.strip("|").split("|")] == [
+        "budget", "normal", "legit_ev", "legit_noev", "repair", "fault recall"]
+    one = next(x for x in t.splitlines() if x.startswith("| 1% "))
+    assert "5/284" in one and "3/8" in one and "6/7" in one and "79/93" in one and "250/358" in one
+
+
+def test_f7_eval_counts_agree() -> None:
+    import subprocess
+    import sys
+    from pathlib import Path
+    r = subprocess.run([sys.executable, str(Path(__file__).parents[2] / "scripts/check_eval_counts.py")],
+                       capture_output=True, text=True, check=False)
+    assert r.returncode == 0, r.stdout
+    assert "79" in r.stdout and "85" in r.stdout and "numbers agree" in r.stdout
+
+
+def test_f9_pooled_and_own_calibration_use_their_own_thresholds() -> None:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
+    import eval_calibration as c
+    rec = lambda split, sc: {"split": split, "scores": sc}
+    recs = [rec("calibration", 1.0), rec("calibration", 2.0), rec("calibration", 3.0), rec("test", 2.5)]
+    s = [1.0, 2.0, 3.0, 2.5]
+    assert c.threshold(recs, s, 0.5) == 2.0  # own: 2.5 is above, so it is held
+    assert c.threshold(recs, [10.0, 20.0, 30.0, 2.5], 0.5) == 20.0  # a pooled threshold from other tenants
+    md = (Path(__file__).parents[2] / "docs/evidence/eval-calibration.md").read_text()
+    assert "| all | pooled | 5/284 | 79/93 | 250/358 |" in md  # equals test-report.json at the 1 % budget
+    assert "| all | own |" in md
+
+
+def test_b10_a_full_key_table_refuses_new_keys_and_never_grows() -> None:
+    from nullshift.review.ratelimit import RateLimit
+    rl = RateLimit(limit=5, window=10, max_keys=3, clock=lambda: 0.0)
+    assert [rl.allow(f"k{i}") for i in range(5)] == [True, True, True, False, False]
+    assert len(rl.hits) == 3 and rl.allow("k0")  # a known client still gets its own allowance
