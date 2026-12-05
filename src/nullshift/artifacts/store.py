@@ -49,22 +49,6 @@ def sha256_hex(data: bytes) -> str:
 class ArtifactStore(Protocol):
     """Replaceable interface. A later object store implements the same three calls."""
 
-    def _seal(self, tenant: UUID, digest: str, data: bytes) -> bytes:
-        if self.key is None:
-            return data
-        nonce = os.urandom(12)
-        return MAGIC + nonce + AESGCM(self.key).encrypt(nonce, data, f"{tenant}/{digest}".encode())
-
-    def _open(self, tenant: UUID, digest: str, raw: bytes) -> bytes:
-        if not raw.startswith(MAGIC):
-            return raw  # plain file from before encryption was on
-        if self.key is None:
-            raise ArtifactError(f"artifact {digest} is encrypted and no key is set")
-        try:
-            return AESGCM(self.key).decrypt(raw[8:20], raw[20:], f"{tenant}/{digest}".encode())
-        except InvalidTag:
-            raise ArtifactCorrupt(digest) from None
-
     def put(self, tenant: UUID, data: bytes) -> str: ...
     def get(self, tenant: UUID, digest: str) -> bytes: ...
     def inventory(self, tenant: UUID) -> list[str]: ...
@@ -81,7 +65,9 @@ def _fsync_dir(path: Path) -> None:
 def load_key(secrets: Path | None = None, create: bool = False) -> bytes:
     """Read the 32 byte key from `artifact_key` in the secrets folder (hex, mode 0600) with the same
     reader as every other secret. `create` writes a new key when the file is missing."""
-    from nullshift import config  # late import: config imports no store, this keeps the layers apart
+    from nullshift import (
+        config,  # late import: config imports no store, this keeps the layers apart
+    )
     d = secrets or Path(os.environ.get("NS_SECRETS", str(config.ROOT / "var" / "secrets")))
     if create and not (d / KEY_NAME).exists():
         d.mkdir(parents=True, exist_ok=True, mode=0o700)

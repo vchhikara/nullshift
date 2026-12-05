@@ -11,10 +11,10 @@ from typing import Any
 GENESIS = "0" * 64
 TABLES = (  # fixed order, fixed sort key: the same database gives the same chain
     ("audit_log", "SELECT tenant_id, id, actor, event, detail, at FROM audit_log ORDER BY tenant_id, id"),
-    ("decision", "SELECT tenant_id, id, batch_id, verdict, reviewer, batch_version, candidate_digest,"
-                 " decided_at FROM decision ORDER BY tenant_id, id"),
-    ("model_event", "SELECT tenant_id, id, kind, model_id, from_model, generation, actor, at"
-                    " FROM model_event ORDER BY tenant_id, id"),
+    ("decision", ("SELECT tenant_id, id, batch_id, verdict, reviewer, batch_version, candidate_digest,"
+                  " decided_at FROM decision ORDER BY tenant_id, id")),
+    ("model_event", ("SELECT tenant_id, id, kind, model_id, from_model, generation, actor, at"
+                     " FROM model_event ORDER BY tenant_id, id")),
 )
 
 

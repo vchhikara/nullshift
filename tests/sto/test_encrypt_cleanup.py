@@ -5,9 +5,15 @@ import uuid
 from pathlib import Path
 
 import pytest
-from conftest import World
 
-from nullshift.artifacts import ArtifactCorrupt, ArtifactError, FileArtifactStore, load_key, sha256_hex
+from conftest import World
+from nullshift.artifacts import (
+    ArtifactCorrupt,
+    ArtifactError,
+    FileArtifactStore,
+    load_key,
+    sha256_hex,
+)
 from nullshift.artifacts.cleanup import cleanup_orphans
 from nullshift.artifacts.store import MAGIC
 
