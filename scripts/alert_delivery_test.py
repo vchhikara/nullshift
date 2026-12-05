@@ -17,10 +17,10 @@ import sys
 import tempfile
 import threading
 import time
-from typing import ClassVar
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from typing import ClassVar
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
