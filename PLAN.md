@@ -82,6 +82,9 @@ tech: PostgreSQL outbox, pull gateway, push publisher, separate fake IGA with it
 - [x] Pass the full list of safety cases with zero unapproved effects {#rd-matrix}
   tech: tests/safety/ (31), tests/gov/test_delivery_schema.py (36), independent oracle unapproved_effects, positive controls, formal/ (4 bug variants), scripts/mutation_check.py (38 of 38 detected). Not covered: dead-letter queue, restore mismatch, legitimate reorg rows (M3), urgent revocation code
   from: roadmap
+- [ ] Close the release and recovery gaps found by the outside review {#rd-gap-fixes}
+  tech: gap register C1 (trigger checks the recommendation, migration 0009), C5, C6, C7 (domain in the operation ID, check in-flight batches first)
+  from: roadmap
 
 ## Keep tenants and people apart {#identity-security}
 needs: [control-plane]
@@ -200,8 +203,30 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
   tech: docs/evidence/production-readiness.md is the final report
 - [x] Run a real 1M-row benchmark with pause, resume and checkpoints {#as-1m}
   tech: benchmarks/run_tier.py (pause file var/bench.pause, checkpoint per stage, stall check, --pause/--resume/--status), tests/perf/, runbooks/run-a-long-benchmark.md. Extended-limit run: section 9 of plan-detail sets 10 GiB and 60 minutes, and the owner replaced those limits for this run. Result: 1M ok in 2,015 s, peak RSS sum 3.6 GiB, ledger equals diff. Pause and resume tested at 1k and 10k only. Sparse deltas ran at 10k and 100k (`--delta`). Not run: 3 concurrent tenants (the script has no multi-tenant mode, building one is a separate task)
+- [~] Show real changed fields and old and new values on both detail screens {#rev-detail-fix}
+  tech: gap register B1 to B4. assess.py writes `fields` plus pseudonymised old and new manager values, both consumers use `.get`, Rust hermetic tests, committed probe test
+- [ ] Say "too little data" for an empty batch instead of failing {#rev-empty}
+  tech: gap register F12. Guard in assess.py, detector stays frozen
+- [ ] Read the training limit from the database policy {#rev-cap}
+  tech: gap register E5. training/runner.py reads training_policy.max_fraction
+- [ ] Keep the live scoring history between batches {#rev-live-state}
+  tech: gap register A1 to A6. Needs an ADR first. Saved extractor state per domain, plans, replay test
+  from: roadmap
+- [ ] Give a new tenant a first model with one command {#rev-first-model}
+  tech: gap register E2 and the runbook wording
+  from: roadmap
+- [ ] Make training use the approved assessment and one row per day {#rev-elig-fix}
+  tech: gap register E6, E7. New migration for the training_eligible view
+  from: roadmap
+- [ ] Make the promotion gate check protected cases and the current champion {#rev-gate-fix}
+  tech: gap register E8, E9
+  from: roadmap
+- [ ] Alert when a source never delivered and track freshness for each source {#as-fresh}
+  tech: gap register D3, D4. metrics.py, alerts.yml, test_alerts.py
 
 ## decisions
+
+- 2026-12-05 Outside gap review (owner order, written before code). Source: `docs/review/gap-register-2026-12-05.md` (70 items checked against the repository, 60 Yes, 2 Partly, 3 Unverified, 5 No). (1) Scope: fix Yes and Partly items. Items marked No need no fix. Real IGA, real HR data and the UI image stay out of scope. (2) Four buckets. Owner decision (asked as one batch, work continues): D5 hold every batch, A4 CUSUM (the 2026-12-03 combined-rule decision shows it tripled false holds, so the likely answer is an advisory channel or a documented keep-out), F1 to F6 detection quality (needs detector work, a new freeze and a new hidden draw), F11 location (schema change), E12, B7, C3, G4, G5, the production parts of G7, F15, H2. Done by the main stream (safety or design): C1, C5, C6, C7 (check the upgrade path first: a new ID formula can create a second operation for an in-flight batch), E6, E7, A1, A2 (ADR first). a helper work on disjoint files: D3, D4, F12, E5 and later small items. Docs only: E2 runbook wording. (3) The freeze covers `src/nullshift/detect`, `src/nullshift/impact` and `twin/policy.py`. No wave edits those files. F12 goes into `review/assess.py`. (4) Parallel rules: at most 4 writers, disjoint file lists, no migrations, no PLAN.md or Progress.md edits by helpers, only the named test files, the CONTRIBUTING.md scope paragraph in every brief, the main stream reviews each diff and runs ruff, mypy and the tests before merge. (5) Test change: `test_a_source_that_never_delivered_reports_minus_one_and_raises_no_alert` asserts today's behaviour. Wave 1 changes it as a recorded requirement change.
 
 - 2026-12-04 Late decisions of the production sweep (recorded as the work changed the plan). (1) Migration 0008 adds `ns_renew_lease`. Reason: a delivery longer than the 30 s lease lost its lease and the 100k run was refused (found by the load run, reproduced first). The function renews only for the current fencing token and only while the lease has not expired. The publisher and the reconciler call it from a heartbeat thread. The safety rule is unchanged: a stale token or an expired lease still fails. Two mutations guard it. (2) The downgrades of migrations 0002, 0003 and 0006 were edited. Reason: the round-trip test found grants and a function text left behind. Upgrade code did not change. (3) `config/nullshift.example.toml` was deleted. Reason: no program read it, and it disagreed with `deploy/env.example`. (4) `deploy/oidc/setup_realm.py` got a production mode (`NS_REALM_PRODUCTION=1`): no delete, no password grant, no demo users, https only. Only the plan of this mode is tested. (5) The review app and the workers use `Wants=` for the database unit. Reason: the real systemd drill showed that `Requires=` stopped the review app with the database and did not start it again. (6) Two test assertions changed because screen labels became plain words and one fixture digest needed valid hex. Both are recorded in the final report.
 
