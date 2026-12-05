@@ -1,5 +1,27 @@
 # G1 gateway page cache and the memory bound (measured 2026-12-05)
 
+## Closing measurement: gateway reader peak RSS at 1M rows (limit 1 GiB)
+
+Limit documented: the gateway reader process stays at or below 1,024 MiB (1 GiB) for a cached full scan of 1,000,000 lines in pages of 1,000. The cache default is 256 MiB, and an artifact above that budget is not kept (it is read per page, as before the cache).
+The script builds the artifact in the parent process. A fresh child process then imports `nullshift.gateway.app`, scans every page with the cache on and reports its own peak RSS (VmHWM from `/proc`, so the builder is excluded).
+
+Command (under the heavy lock and a 1 GiB memory scope with no swap):
+
+```
+flock var/heavy.lock systemd-run --user --scope -q -p MemoryMax=1G -p MemorySwapMax=0 \
+  uv run python benchmarks/gateway_pages.py 1000000 --uncached-pages 5 --limit-mib 1024
+```
+
+Result (exit status 0, one run):
+
+```
+"gateway_reader_child": {"baseline_rss_mib": 66.6, "pages": 1000, "pages_per_s": 4269.4, "peak_rss_mib": 120.3, "seconds": 0.23}
+```
+
+Measured peak: 120.3 MiB (baseline 66.6 MiB after imports, so the scan adds about 54 MiB: the 52.5 MiB artifact and 8 MB of offsets). This is 12% of the limit, so streaming is not needed for the gateway read path.
+Test that reproduces the check at 200,000 lines: `tests/perf/test_page_cache.py::test_gateway_reader_peak_rss_stays_under_the_documented_limit`.
+Limits of this measurement: one process, no HTTP, no database, one scan at a time. Many parallel readers of different artifacts each add their artifact size to the cache, up to the 256 MiB budget. The sealing and assessment stages of the pipeline are a separate matter (section below).
+
 ## Gateway page cache
 
 Code: `src/nullshift/gateway/pages.py`, used in `src/nullshift/gateway/app.py`. Tests: `tests/perf/test_page_cache.py`, `tests/safety/test_pull_gateway.py`. Benchmark: `benchmarks/gateway_pages.py`.
