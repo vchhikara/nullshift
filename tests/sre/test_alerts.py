@@ -101,7 +101,11 @@ def test_review_metrics_count_decisions_by_verdict_and_measure_latency(db: str, 
                                 (t, b, verdict, digest, a))
         with world.admin.transaction():  # test setup only: age the batch row
             world.admin.execute("SET LOCAL session_replication_role = replica")
-            world.admin.execute("UPDATE batch SET created_at = now() - %s::interval WHERE id = %s", (age, b))
+            world.admin.execute("UPDATE batch SET created_at = now() - interval '9 days' WHERE id = %s", (b,))
+        with world.admin.transaction():  # the assessment time (held) differs from the creation time
+            world.admin.execute("SET LOCAL session_replication_role = replica")
+            world.admin.execute("UPDATE assessment SET created_at = now() - %s::interval WHERE batch_id = %s",
+                                (age, b))
     reg = Registry()
     with connect("ns_release", db) as c:
         review_metrics(c, t, reg)

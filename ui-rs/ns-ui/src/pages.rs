@@ -774,6 +774,9 @@ mod change_tests {
         assert!(h.contains("rank against this tenant's own history"), "{h}");
         assert!(h.contains("not a probability") && h.contains("Access impact"), "{h}");
         assert!(h.contains("no single reason found"), "{h}");
+        assert!(crate::labels::TERMS.iter().any(|t| t.key == "score"
+            && t.text.contains("rank against this tenant's own history")
+            && !t.text.contains("0 to 1")));
     }
 
     #[test]

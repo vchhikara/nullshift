@@ -359,3 +359,10 @@ def test_f9_pooled_and_own_calibration_use_their_own_thresholds() -> None:
     md = (Path(__file__).parents[2] / "docs/evidence/eval-calibration.md").read_text()
     assert "| all | pooled | 5/284 | 79/93 | 250/358 |" in md  # equals test-report.json at the 1 % budget
     assert "| all | own |" in md
+
+
+def test_b10_a_full_key_table_refuses_new_keys_and_never_grows() -> None:
+    from nullshift.review.ratelimit import RateLimit
+    rl = RateLimit(limit=5, window=10, max_keys=3, clock=lambda: 0.0)
+    assert [rl.allow(f"k{i}") for i in range(5)] == [True, True, True, False, False]
+    assert len(rl.hits) == 3 and rl.allow("k0")  # a known client still gets its own allowance

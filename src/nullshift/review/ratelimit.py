@@ -12,9 +12,10 @@ MESSAGE = "Too many requests. Wait a few seconds and try again."
 
 class RateLimit:
     """Allow `limit` requests per `window` seconds for each client key.
+    A caller that rotates its token or address is limited only by `max_keys` (new keys get 429 when it is full).
     shortcut: state lives in one process, so with N workers the real limit is N times higher. Share it in Redis then."""
 
-    def __init__(self, limit: int = 600, window: float = 60.0, max_keys: int = 10_000,
+    def __init__(self, limit: int = 1200, window: float = 60.0, max_keys: int = 10_000,
                  clock: Callable[[], float] = time.monotonic) -> None:
         self.limit, self.window, self.max_keys, self.clock = limit, window, max_keys, clock
         self.hits: dict[str, deque[float]] = {}
@@ -25,6 +26,8 @@ class RateLimit:
         with self.lock:
             if key not in self.hits and len(self.hits) >= self.max_keys:
                 self.hits = {k: d for k, d in self.hits.items() if d and now - d[-1] < self.window}
+                if len(self.hits) >= self.max_keys:
+                    return False  # table full of live keys: refuse a new one. A 429 releases nothing
             q = self.hits.setdefault(key, deque())
             while q and now - q[0] >= self.window:
                 q.popleft()
