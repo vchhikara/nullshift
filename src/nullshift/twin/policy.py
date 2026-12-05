@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-POLICY_VERSION = "roles-1"
+POLICY_VERSION = "ent-1"  # F15: the catalog in impact/catalog-1.json replaced the title rule roles-1
 _T = re.compile(r"^([A-Za-z]+) L(\d)")
 
 

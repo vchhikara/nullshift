@@ -4,27 +4,23 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
-from datetime import date
 from typing import Any
 
 import numpy as np
 from sklearn.ensemble import IsolationForest  # type: ignore[import-untyped]
 
 from nullshift.detect import plans
+from nullshift.detect.calendar import context  # three contexts (F11)
 from nullshift.detect.features import NAMES, Extractor
 from nullshift.twin.feed import ObservedDay
 from nullshift.twin.policy import POLICY_VERSION
 
-MODEL_VERSION = "detect-1"
+MODEL_VERSION = "detect-2"
 BANK_FEATS = ("n_title", "n_dept", "n_mgr", "n_status", "n_priv", "n_orphan", "n_cycle", "n_unseen",
-              "n_cross_mgr", "n_rem", "n_add", "n_rare_dept", "n_rare_title", "n_chg")
+              "n_cross_mgr", "n_rem", "n_add", "n_rare_dept", "n_rare_title", "n_chg",
+              "n_loc", "n_cust", "n_cc_mis", "n_short_priv")  # last four: F11, synthetic fields
 MIN_HISTORY = 60  # days of history before the model may score (ML-09)
 MIN_CONTEXT = 8  # days per calendar context
-
-
-def context(iso: str) -> str:
-    d = date.fromisoformat(iso)
-    return "weekend" if d.weekday() >= 5 else ("mon" if d.weekday() == 0 else "weekday")
 
 
 def _tail(hist: np.ndarray, x: float) -> float:

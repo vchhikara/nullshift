@@ -1,5 +1,5 @@
 {
- "generator_sha256": "9fd0bb5259cbee30266c0e4c6bece8c768838a9c6a4935b86927fa738ae3eaed",
+ "generator_sha256": "e77f6739c8fb726b37fce393214c7bd3f076bb3a76bcdba8211b66f6eca0f533",
  "numpy": "2.5.5",
  "splits": {
   "train": [
@@ -83,5 +83,6 @@
   "file": "src/nullshift/twin/org.py",
   "change": "pick_manager falls back to the root when a department has no head (D00)",
   "output_check": "tests/sim/test_twin_d00.py: run_digest of seeds 1002 (300 people) and 1001 (1000 people) equal the values before the fix"
- }
+ },
+ "generator_note_2026-12-05": "F11: the twin emits location, tenure_days and custom. Random streams and events are unchanged. Hash updated by the F11 and F15 work."
 }

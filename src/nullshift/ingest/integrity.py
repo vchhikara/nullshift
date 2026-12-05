@@ -9,7 +9,7 @@ from typing import Any
 
 import polars as pl
 
-from .canon import FIELDS
+from .canon import ALL_FIELDS, FIELDS, extra_ok
 
 STATUSES = ("active", "inactive", "terminated")
 
@@ -39,8 +39,10 @@ def check(rows: dict[str, dict[str, Any]], rules: Rules | None = None) -> list[d
                 add(f"bad_type_{f}", i, "block")
         if not isinstance(r["privileged"], bool):
             add("bad_type_privileged", i, "block")
-        if set(r) != set(FIELDS):
+        if not set(FIELDS) <= set(r) <= set(ALL_FIELDS):
             add("unknown_field", i, "block")
+        elif not extra_ok(r):
+            add("bad_type_extra", i, "block")
 
     df = pl.DataFrame(
         {"id": list(rows), "manager_id": [r["manager_id"] if isinstance(r["manager_id"], str)

@@ -5,6 +5,7 @@ live:   features from `review/state.py` (saved state, 7 days of label delay afte
         `training/artifact.build(shape="live")`, thresholds per config, hold by `Loaded.hold`.
 
 Usage: uv run python scripts/eval_retune.py tuning <out.json> [stream|stream,live]
+       uv run python scripts/eval_retune.py fresh <out.json> [stream,live]   (F11 and F15 draw, var/hidden/f11f15-seeds.json)
        uv run python scripts/eval_retune.py hidden <out.json> [stream,live]   (needs the committed secret
        and a frozen detector). Needs no database.
 """
@@ -208,7 +209,16 @@ def line(label: str, m: dict[str, Any], b: str = "0.01") -> str:
 
 
 def main(which: str, out: str, modes: set[str]) -> None:
-    if which == "hidden":
+    if which == "fresh":  # F11 and F15 draw: seeds checked against the committed hash (docs/evidence/f11-f15-fresh-commitment.txt)
+        from freeze_detector import OUT, detector_hash
+        if json.loads(OUT.read_text())["detector_hash"] != detector_hash():
+            sys.exit("refused: detector is not frozen")
+        text = (ROOT / "var/hidden/f11f15-seeds.json").read_text()
+        want = (ROOT / "docs/evidence/f11-f15-fresh-commitment.txt").read_text().split()[1]
+        if hashlib.sha256(text.encode()).hexdigest() != want:
+            sys.exit("seed list does not match the committed hash: refused")
+        cfgs = [make(d["seed"], d["variant"], d["population"]) for d in json.loads(text)]
+    elif which == "hidden":
         from freeze_detector import OUT, detector_hash
         from hidden_seed_reveal import configs
         if json.loads(OUT.read_text())["detector_hash"] != detector_hash():

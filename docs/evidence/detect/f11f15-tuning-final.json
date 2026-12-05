@@ -1,0 +1,2491 @@
+{
+ "stream": {
+  "combined": {
+   "classes": {
+    "normal": 1017,
+    "fault": 1309,
+    "legit_ev": 31,
+    "legit_noev": 44,
+    "repair": 321,
+    "integrity": 73
+   },
+   "quiet_normal_days": 149,
+   "budgets": {
+    "0.005": {
+     "normal_false_holds": [
+      7,
+      1017,
+      [
+       0.002771665090161634,
+       0.014129880213545337
+      ]
+     ],
+     "quiet_false_holds": [
+      1,
+      149,
+      [
+       0.0001699037391158298,
+       0.03682493437088446
+      ]
+     ],
+     "fault_days": [
+      816,
+      1309,
+      [
+       0.5964925334521611,
+       0.6497052827484987
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       131,
+       136,
+       [
+        0.9162900496253372,
+        0.9879566808367445
+       ]
+      ],
+      "correlated_org": [
+       103,
+       104,
+       [
+        0.9475893002967718,
+        0.9997565891678374
+       ]
+      ],
+      "gradual": [
+       390,
+       802,
+       [
+        0.45117446006518924,
+        0.5214952761012204
+       ]
+      ],
+      "graph_corruption": [
+       78,
+       140,
+       [
+        0.4708313028488817,
+        0.6409851422534898
+       ]
+      ],
+      "mapping_change": [
+       121,
+       145,
+       [
+        0.7638076711661375,
+        0.890977117576703
+       ]
+      ],
+      "mass_status": [
+       121,
+       129,
+       [
+        0.8814606794921064,
+        0.972848488397729
+       ]
+      ],
+      "privileged_exposure": [
+       137,
+       140,
+       [
+        0.9386549897576132,
+        0.9955589236243851
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       452,
+       733
+      ],
+      "<10": [
+       63,
+       184
+      ],
+      ">=50": [
+       301,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 131,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 103,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 105,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 78,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 121,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 121,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 137,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      11,
+      31
+     ],
+     "legit_noev": [
+      34,
+      44
+     ],
+     "repair": [
+      245,
+      321
+     ]
+    },
+    "0.01": {
+     "normal_false_holds": [
+      11,
+      1017,
+      [
+       0.005411391790179591,
+       0.019270457664230287
+      ]
+     ],
+     "quiet_false_holds": [
+      1,
+      149,
+      [
+       0.0001699037391158298,
+       0.03682493437088446
+      ]
+     ],
+     "fault_days": [
+      846,
+      1309,
+      [
+       0.6197062367327628,
+       0.6722247553377905
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       132,
+       136,
+       [
+        0.9264073012642939,
+        0.9919293149927474
+       ]
+      ],
+      "correlated_org": [
+       104,
+       104,
+       [
+        0.965151693412326,
+        1.0
+       ]
+      ],
+      "gradual": [
+       413,
+       802,
+       [
+        0.4797494766184475,
+        0.5500653564741471
+       ]
+      ],
+      "graph_corruption": [
+       81,
+       140,
+       [
+        0.492274057971786,
+        0.6614725236867789
+       ]
+      ],
+      "mapping_change": [
+       124,
+       145,
+       [
+        0.7871738799539238,
+        0.9080590136265856
+       ]
+      ],
+      "mass_status": [
+       122,
+       129,
+       [
+        0.8913914614897019,
+        0.977907670647416
+       ]
+      ],
+      "privileged_exposure": [
+       137,
+       140,
+       [
+        0.9386549897576132,
+        0.9955589236243851
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       461,
+       733
+      ],
+      "<10": [
+       70,
+       184
+      ],
+      ">=50": [
+       315,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 132,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 104,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 105,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 81,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 124,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 122,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 137,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      12,
+      31
+     ],
+     "legit_noev": [
+      35,
+      44
+     ],
+     "repair": [
+      249,
+      321
+     ]
+    },
+    "0.02": {
+     "normal_false_holds": [
+      23,
+      1017,
+      [
+       0.014389048846927597,
+       0.033742053778205834
+      ]
+     ],
+     "quiet_false_holds": [
+      3,
+      149,
+      [
+       0.004171565250226097,
+       0.05771155046603661
+      ]
+     ],
+     "fault_days": [
+      947,
+      1309,
+      [
+       0.6983567194750364,
+       0.7475417919712752
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       136,
+       136,
+       [
+        0.9732404416208568,
+        1.0
+       ]
+      ],
+      "correlated_org": [
+       104,
+       104,
+       [
+        0.965151693412326,
+        1.0
+       ]
+      ],
+      "gradual": [
+       486,
+       802,
+       [
+        0.5712044827317213,
+        0.6399835114769744
+       ]
+      ],
+      "graph_corruption": [
+       104,
+       140,
+       [
+        0.6621982275168425,
+        0.8129489313766889
+       ]
+      ],
+      "mapping_change": [
+       133,
+       145,
+       [
+        0.8598997947613349,
+        0.9565055525084853
+       ]
+      ],
+      "mass_status": [
+       124,
+       129,
+       [
+        0.9118660215832857,
+        0.9872970082702697
+       ]
+      ],
+      "privileged_exposure": [
+       139,
+       140,
+       [
+        0.9608462916889124,
+        0.9998191748652338
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       512,
+       733
+      ],
+      "<10": [
+       99,
+       184
+      ],
+      ">=50": [
+       336,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 136,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 104,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 104,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 133,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 124,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 139,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      12,
+      31
+     ],
+     "legit_noev": [
+      37,
+      44
+     ],
+     "repair": [
+      257,
+      321
+     ]
+    },
+    "0.05": {
+     "normal_false_holds": [
+      42,
+      1017,
+      [
+       0.029923216474602565,
+       0.05541531412593936
+      ]
+     ],
+     "quiet_false_holds": [
+      6,
+      149,
+      [
+       0.014918931013120538,
+       0.08558480916807211
+      ]
+     ],
+     "fault_days": [
+      1072,
+      1309,
+      [
+       0.7969956498533882,
+       0.8394531176655143
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       136,
+       136,
+       [
+        0.9732404416208568,
+        1.0
+       ]
+      ],
+      "correlated_org": [
+       104,
+       104,
+       [
+        0.965151693412326,
+        1.0
+       ]
+      ],
+      "gradual": [
+       594,
+       802,
+       [
+        0.7088425457613183,
+        0.7706736747260285
+       ]
+      ],
+      "graph_corruption": [
+       114,
+       140,
+       [
+        0.7398479577173891,
+        0.8749524059155507
+       ]
+      ],
+      "mapping_change": [
+       139,
+       145,
+       [
+        0.9121123097575161,
+        0.9846654417579437
+       ]
+      ],
+      "mass_status": [
+       127,
+       129,
+       [
+        0.9451174296304097,
+        0.9981168628015715
+       ]
+      ],
+      "privileged_exposure": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       585,
+       733
+      ],
+      "<10": [
+       120,
+       184
+      ],
+      ">=50": [
+       367,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 136,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 104,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 114,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 139,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 127,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      15,
+      31
+     ],
+     "legit_noev": [
+      42,
+      44
+     ],
+     "repair": [
+      269,
+      321
+     ]
+    }
+   }
+  },
+  "policy": {
+   "classes": {
+    "normal": 1017,
+    "fault": 1309,
+    "legit_ev": 31,
+    "legit_noev": 44,
+    "repair": 321,
+    "integrity": 73
+   },
+   "quiet_normal_days": 149,
+   "budgets": {
+    "0.005": {
+     "normal_false_holds": [
+      9,
+      1017,
+      [
+       0.004054337339283876,
+       0.016732483870742984
+      ]
+     ],
+     "quiet_false_holds": [
+      1,
+      149,
+      [
+       0.0001699037391158298,
+       0.03682493437088446
+      ]
+     ],
+     "fault_days": [
+      878,
+      1309,
+      [
+       0.644539192790698,
+       0.6961737494772411
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       132,
+       136,
+       [
+        0.9264073012642939,
+        0.9919293149927474
+       ]
+      ],
+      "correlated_org": [
+       103,
+       104,
+       [
+        0.9475893002967718,
+        0.9997565891678374
+       ]
+      ],
+      "gradual": [
+       403,
+       802,
+       [
+        0.46731160915995157,
+        0.5376575298717428
+       ]
+      ],
+      "graph_corruption": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ],
+      "mapping_change": [
+       122,
+       145,
+       [
+        0.7715580772376984,
+        0.8967113409018191
+       ]
+      ],
+      "mass_status": [
+       121,
+       129,
+       [
+        0.8814606794921064,
+        0.972848488397729
+       ]
+      ],
+      "privileged_exposure": [
+       137,
+       140,
+       [
+        0.9386549897576132,
+        0.9955589236243851
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       461,
+       733
+      ],
+      "<10": [
+       113,
+       184
+      ],
+      ">=50": [
+       304,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 132,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 103,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 105,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 122,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 121,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 137,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      11,
+      31
+     ],
+     "legit_noev": [
+      34,
+      44
+     ],
+     "repair": [
+      245,
+      321
+     ]
+    },
+    "0.01": {
+     "normal_false_holds": [
+      13,
+      1017,
+      [
+       0.006823324216375623,
+       0.021759605189991628
+      ]
+     ],
+     "quiet_false_holds": [
+      1,
+      149,
+      [
+       0.0001699037391158298,
+       0.03682493437088446
+      ]
+     ],
+     "fault_days": [
+      905,
+      1309,
+      [
+       0.6655523567136183,
+       0.7163202516331066
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       133,
+       136,
+       [
+        0.9368890738404673,
+        0.9954276319965576
+       ]
+      ],
+      "correlated_org": [
+       104,
+       104,
+       [
+        0.965151693412326,
+        1.0
+       ]
+      ],
+      "gradual": [
+       425,
+       802,
+       [
+        0.49470327975289646,
+        0.5649263796407336
+       ]
+      ],
+      "graph_corruption": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ],
+      "mapping_change": [
+       125,
+       145,
+       [
+        0.7950435467875352,
+        0.9136677378187321
+       ]
+      ],
+      "mass_status": [
+       122,
+       129,
+       [
+        0.8913914614897019,
+        0.977907670647416
+       ]
+      ],
+      "privileged_exposure": [
+       137,
+       140,
+       [
+        0.9386549897576132,
+        0.9955589236243851
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       469,
+       733
+      ],
+      "<10": [
+       118,
+       184
+      ],
+      ">=50": [
+       318,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 133,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 104,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 105,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 125,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 122,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 137,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      12,
+      31
+     ],
+     "legit_noev": [
+      35,
+      44
+     ],
+     "repair": [
+      249,
+      321
+     ]
+    },
+    "0.02": {
+     "normal_false_holds": [
+      25,
+      1017,
+      [
+       0.015969969118960568,
+       0.03607523069783791
+      ]
+     ],
+     "quiet_false_holds": [
+      3,
+      149,
+      [
+       0.004171565250226097,
+       0.05771155046603661
+      ]
+     ],
+     "fault_days": [
+      983,
+      1309,
+      [
+       0.7265979876058162,
+       0.7741795609259854
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       136,
+       136,
+       [
+        0.9732404416208568,
+        1.0
+       ]
+      ],
+      "correlated_org": [
+       104,
+       104,
+       [
+        0.965151693412326,
+        1.0
+       ]
+      ],
+      "gradual": [
+       492,
+       802,
+       [
+        0.5787742427758831,
+        0.6473210717359557
+       ]
+      ],
+      "graph_corruption": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ],
+      "mapping_change": [
+       133,
+       145,
+       [
+        0.8598997947613349,
+        0.9565055525084853
+       ]
+      ],
+      "mass_status": [
+       124,
+       129,
+       [
+        0.9118660215832857,
+        0.9872970082702697
+       ]
+      ],
+      "privileged_exposure": [
+       139,
+       140,
+       [
+        0.9608462916889124,
+        0.9998191748652338
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       515,
+       733
+      ],
+      "<10": [
+       131,
+       184
+      ],
+      ">=50": [
+       337,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 136,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 104,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 133,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 124,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 139,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      12,
+      31
+     ],
+     "legit_noev": [
+      37,
+      44
+     ],
+     "repair": [
+      257,
+      321
+     ]
+    },
+    "0.05": {
+     "normal_false_holds": [
+      44,
+      1017,
+      [
+       0.03160910388020703,
+       0.057647927610351986
+      ]
+     ],
+     "quiet_false_holds": [
+      6,
+      149,
+      [
+       0.014918931013120538,
+       0.08558480916807211
+      ]
+     ],
+     "fault_days": [
+      1098,
+      1309,
+      [
+       0.8177504067713275,
+       0.8583318168911461
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       136,
+       136,
+       [
+        0.9732404416208568,
+        1.0
+       ]
+      ],
+      "correlated_org": [
+       104,
+       104,
+       [
+        0.965151693412326,
+        1.0
+       ]
+      ],
+      "gradual": [
+       598,
+       802,
+       [
+        0.71400293124676,
+        0.7754511495970541
+       ]
+      ],
+      "graph_corruption": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ],
+      "mapping_change": [
+       139,
+       145,
+       [
+        0.9121123097575161,
+        0.9846654417579437
+       ]
+      ],
+      "mass_status": [
+       127,
+       129,
+       [
+        0.9451174296304097,
+        0.9981168628015715
+       ]
+      ],
+      "privileged_exposure": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       587,
+       733
+      ],
+      "<10": [
+       143,
+       184
+      ],
+      ">=50": [
+       368,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 136,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 104,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 0.0
+      },
+      "graph_corruption": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 139,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 127,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      15,
+      31
+     ],
+     "legit_noev": [
+      42,
+      44
+     ],
+     "repair": [
+      269,
+      321
+     ]
+    }
+   }
+  },
+  "normal_hold_rate_at_recall_policy": {
+   "0.8": 0.03343166175024582,
+   "0.9": 0.08456243854473942,
+   "0.95": 0.20648967551622419
+  }
+ },
+ "live": {
+  "served": {
+   "classes": {
+    "normal": 1017,
+    "fault": 1309,
+    "legit_ev": 31,
+    "legit_noev": 44,
+    "repair": 321,
+    "integrity": 73
+   },
+   "quiet_normal_days": 149,
+   "budgets": {
+    "0.005": {
+     "normal_false_holds": [
+      15,
+      1017,
+      [
+       0.008277927159147746,
+       0.024210142778380246
+      ]
+     ],
+     "quiet_false_holds": [
+      2,
+      149,
+      [
+       0.0016297194672117432,
+       0.04764512133261738
+      ]
+     ],
+     "fault_days": [
+      892,
+      1309,
+      [
+       0.6554278210008085,
+       0.7066271836660574
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       133,
+       136,
+       [
+        0.9368890738404673,
+        0.9954276319965576
+       ]
+      ],
+      "correlated_org": [
+       103,
+       104,
+       [
+        0.9475893002967718,
+        0.9997565891678374
+       ]
+      ],
+      "gradual": [
+       443,
+       802,
+       [
+        0.5171922809368938,
+        0.5871595900703385
+       ]
+      ],
+      "graph_corruption": [
+       98,
+       140,
+       [
+        0.6168395736695906,
+        0.7744810746536526
+       ]
+      ],
+      "mapping_change": [
+       127,
+       145,
+       [
+        0.810919084604511,
+        0.9247408437594714
+       ]
+      ],
+      "mass_status": [
+       121,
+       129,
+       [
+        0.8814606794921064,
+        0.972848488397729
+       ]
+      ],
+      "privileged_exposure": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       488,
+       733
+      ],
+      "<10": [
+       88,
+       184
+      ],
+      ">=50": [
+       316,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 133,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 103,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 98,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 127,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 121,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      14,
+      31
+     ],
+     "legit_noev": [
+      37,
+      44
+     ],
+     "repair": [
+      256,
+      321
+     ]
+    },
+    "0.01": {
+     "normal_false_holds": [
+      25,
+      1017,
+      [
+       0.015969969118960568,
+       0.03607523069783791
+      ]
+     ],
+     "quiet_false_holds": [
+      2,
+      149,
+      [
+       0.0016297194672117432,
+       0.04764512133261738
+      ]
+     ],
+     "fault_days": [
+      926,
+      1309,
+      [
+       0.6819360806864574,
+       0.7319495209066621
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       133,
+       136,
+       [
+        0.9368890738404673,
+        0.9954276319965576
+       ]
+      ],
+      "correlated_org": [
+       103,
+       104,
+       [
+        0.9475893002967718,
+        0.9997565891678374
+       ]
+      ],
+      "gradual": [
+       471,
+       802,
+       [
+        0.5523160829069321,
+        0.6216035542443845
+       ]
+      ],
+      "graph_corruption": [
+       101,
+       140,
+       [
+        0.6394165967314014,
+        0.7938195901507793
+       ]
+      ],
+      "mapping_change": [
+       129,
+       145,
+       [
+        0.8269971847098974,
+        0.9355979319723642
+       ]
+      ],
+      "mass_status": [
+       123,
+       129,
+       [
+        0.9015128262116284,
+        0.9827422856799769
+       ]
+      ],
+      "privileged_exposure": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       506,
+       733
+      ],
+      "<10": [
+       94,
+       184
+      ],
+      ">=50": [
+       326,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 133,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 103,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 101,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 129,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 123,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      14,
+      31
+     ],
+     "legit_noev": [
+      37,
+      44
+     ],
+     "repair": [
+      261,
+      321
+     ]
+    },
+    "0.02": {
+     "normal_false_holds": [
+      33,
+      1017,
+      [
+       0.022439113873099742,
+       0.04526960329494132
+      ]
+     ],
+     "quiet_false_holds": [
+      3,
+      149,
+      [
+       0.004171565250226097,
+       0.05771155046603661
+      ]
+     ],
+     "fault_days": [
+      975,
+      1309,
+      [
+       0.7203117030263501,
+       0.7682705332341937
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       135,
+       136,
+       [
+        0.959714015621752,
+        0.9998138569739377
+       ]
+      ],
+      "correlated_org": [
+       104,
+       104,
+       [
+        0.965151693412326,
+        1.0
+       ]
+      ],
+      "gradual": [
+       509,
+       802,
+       [
+        0.6002675693842136,
+        0.6680650689700123
+       ]
+      ],
+      "graph_corruption": [
+       107,
+       140,
+       [
+        0.6852001461050137,
+        0.8318523169819809
+       ]
+      ],
+      "mapping_change": [
+       134,
+       145,
+       [
+        0.8683168281514917,
+        0.9615226388033283
+       ]
+      ],
+      "mass_status": [
+       124,
+       129,
+       [
+        0.9118660215832857,
+        0.9872970082702697
+       ]
+      ],
+      "privileged_exposure": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       529,
+       733
+      ],
+      "<10": [
+       106,
+       184
+      ],
+      ">=50": [
+       340,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 135,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 104,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 107,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 134,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 124,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      14,
+      31
+     ],
+     "legit_noev": [
+      40,
+      44
+     ],
+     "repair": [
+      265,
+      321
+     ]
+    },
+    "0.05": {
+     "normal_false_holds": [
+      61,
+      1017,
+      [
+       0.04618727107048203,
+       0.07638382712685894
+      ]
+     ],
+     "quiet_false_holds": [
+      9,
+      149,
+      [
+       0.027989077752083247,
+       0.11156484699059101
+      ]
+     ],
+     "fault_days": [
+      1087,
+      1309,
+      [
+       0.8089573569250069,
+       0.8503569297274298
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       136,
+       136,
+       [
+        0.9732404416208568,
+        1.0
+       ]
+      ],
+      "correlated_org": [
+       104,
+       104,
+       [
+        0.965151693412326,
+        1.0
+       ]
+      ],
+      "gradual": [
+       601,
+       802,
+       [
+        0.7178766133475192,
+        0.7790308467658696
+       ]
+      ],
+      "graph_corruption": [
+       120,
+       140,
+       [
+        0.7880251271999381,
+        0.9105029395295094
+       ]
+      ],
+      "mapping_change": [
+       142,
+       145,
+       [
+        0.940728140515651,
+        0.9957128024469417
+       ]
+      ],
+      "mass_status": [
+       128,
+       129,
+       [
+        0.9575665749347008,
+        0.999803757180744
+       ]
+      ],
+      "privileged_exposure": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       589,
+       733
+      ],
+      "<10": [
+       129,
+       184
+      ],
+      ">=50": [
+       369,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 136,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 104,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 0.0
+      },
+      "graph_corruption": {
+       "caught": 120,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 142,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 128,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      14,
+      31
+     ],
+     "legit_noev": [
+      41,
+      44
+     ],
+     "repair": [
+      278,
+      321
+     ]
+    }
+   }
+  },
+  "policy": {
+   "classes": {
+    "normal": 1017,
+    "fault": 1309,
+    "legit_ev": 31,
+    "legit_noev": 44,
+    "repair": 321,
+    "integrity": 73
+   },
+   "quiet_normal_days": 149,
+   "budgets": {
+    "0.005": {
+     "normal_false_holds": [
+      17,
+      1017,
+      [
+       0.00976696302425469,
+       0.02662912904827905
+      ]
+     ],
+     "quiet_false_holds": [
+      2,
+      149,
+      [
+       0.0016297194672117432,
+       0.04764512133261738
+      ]
+     ],
+     "fault_days": [
+      934,
+      1309,
+      [
+       0.6881871115538878,
+       0.7378938948257092
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       133,
+       136,
+       [
+        0.9368890738404673,
+        0.9954276319965576
+       ]
+      ],
+      "correlated_org": [
+       103,
+       104,
+       [
+        0.9475893002967718,
+        0.9997565891678374
+       ]
+      ],
+      "gradual": [
+       452,
+       802,
+       [
+        0.5284632190173693,
+        0.5982497387642636
+       ]
+      ],
+      "graph_corruption": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ],
+      "mapping_change": [
+       127,
+       145,
+       [
+        0.810919084604511,
+        0.9247408437594714
+       ]
+      ],
+      "mass_status": [
+       121,
+       129,
+       [
+        0.8814606794921064,
+        0.972848488397729
+       ]
+      ],
+      "privileged_exposure": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       494,
+       733
+      ],
+      "<10": [
+       122,
+       184
+      ],
+      ">=50": [
+       318,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 133,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 103,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 127,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 121,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      14,
+      31
+     ],
+     "legit_noev": [
+      37,
+      44
+     ],
+     "repair": [
+      256,
+      321
+     ]
+    },
+    "0.01": {
+     "normal_false_holds": [
+      27,
+      1017,
+      [
+       0.017567021946005037,
+       0.03839311578620407
+      ]
+     ],
+     "quiet_false_holds": [
+      2,
+      149,
+      [
+       0.0016297194672117432,
+       0.04764512133261738
+      ]
+     ],
+     "fault_days": [
+      965,
+      1309,
+      [
+       0.71246238476483,
+       0.760875686500722
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       133,
+       136,
+       [
+        0.9368890738404673,
+        0.9954276319965576
+       ]
+      ],
+      "correlated_org": [
+       103,
+       104,
+       [
+        0.9475893002967718,
+        0.9997565891678374
+       ]
+      ],
+      "gradual": [
+       479,
+       802,
+       [
+        0.5623835393800506,
+        0.6314125642387014
+       ]
+      ],
+      "graph_corruption": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ],
+      "mapping_change": [
+       129,
+       145,
+       [
+        0.8269971847098974,
+        0.9355979319723642
+       ]
+      ],
+      "mass_status": [
+       123,
+       129,
+       [
+        0.9015128262116284,
+        0.9827422856799769
+       ]
+      ],
+      "privileged_exposure": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       511,
+       733
+      ],
+      "<10": [
+       126,
+       184
+      ],
+      ">=50": [
+       328,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 133,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 103,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 129,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 123,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      14,
+      31
+     ],
+     "legit_noev": [
+      37,
+      44
+     ],
+     "repair": [
+      261,
+      321
+     ]
+    },
+    "0.02": {
+     "normal_false_holds": [
+      35,
+      1017,
+      [
+       0.024086055441960262,
+       0.04753981191170507
+      ]
+     ],
+     "quiet_false_holds": [
+      3,
+      149,
+      [
+       0.004171565250226097,
+       0.05771155046603661
+      ]
+     ],
+     "fault_days": [
+      1008,
+      1309,
+      [
+       0.7462835203205423,
+       0.792604251917583
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       135,
+       136,
+       [
+        0.959714015621752,
+        0.9998138569739377
+       ]
+      ],
+      "correlated_org": [
+       104,
+       104,
+       [
+        0.965151693412326,
+        1.0
+       ]
+      ],
+      "gradual": [
+       516,
+       802,
+       [
+        0.6091377777538347,
+        0.6765866587468535
+       ]
+      ],
+      "graph_corruption": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ],
+      "mapping_change": [
+       134,
+       145,
+       [
+        0.8683168281514917,
+        0.9615226388033283
+       ]
+      ],
+      "mass_status": [
+       124,
+       129,
+       [
+        0.9118660215832857,
+        0.9872970082702697
+       ]
+      ],
+      "privileged_exposure": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       532,
+       733
+      ],
+      "<10": [
+       134,
+       184
+      ],
+      ">=50": [
+       342,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 135,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 104,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 1.0
+      },
+      "graph_corruption": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 134,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 124,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      14,
+      31
+     ],
+     "legit_noev": [
+      40,
+      44
+     ],
+     "repair": [
+      265,
+      321
+     ]
+    },
+    "0.05": {
+     "normal_false_holds": [
+      63,
+      1017,
+      [
+       0.047926441536310704,
+       0.07856453511628811
+      ]
+     ],
+     "quiet_false_holds": [
+      9,
+      149,
+      [
+       0.027989077752083247,
+       0.11156484699059101
+      ]
+     ],
+     "fault_days": [
+      1107,
+      1309,
+      [
+       0.8249588967764594,
+       0.8648424687904634
+      ]
+     ],
+     "day_recall": {
+      "bulk_designation": [
+       136,
+       136,
+       [
+        0.9732404416208568,
+        1.0
+       ]
+      ],
+      "correlated_org": [
+       104,
+       104,
+       [
+        0.965151693412326,
+        1.0
+       ]
+      ],
+      "gradual": [
+       604,
+       802,
+       [
+        0.7217532512584672,
+        0.7826075737994718
+       ]
+      ],
+      "graph_corruption": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ],
+      "mapping_change": [
+       142,
+       145,
+       [
+        0.940728140515651,
+        0.9957128024469417
+       ]
+      ],
+      "mass_status": [
+       128,
+       129,
+       [
+        0.9575665749347008,
+        0.999803757180744
+       ]
+      ],
+      "privileged_exposure": [
+       140,
+       140,
+       [
+        0.9739949706487073,
+        1.0
+       ]
+      ]
+     },
+     "severity_recall": {
+      "10-49": [
+       591,
+       733
+      ],
+      "<10": [
+       147,
+       184
+      ],
+      ">=50": [
+       369,
+       392
+      ]
+     },
+     "episode_recall": {
+      "bulk_designation": {
+       "caught": 136,
+       "n": 136,
+       "median_delay_days": 0.0
+      },
+      "correlated_org": {
+       "caught": 104,
+       "n": 104,
+       "median_delay_days": 0.0
+      },
+      "gradual": {
+       "caught": 107,
+       "n": 108,
+       "median_delay_days": 0.0
+      },
+      "graph_corruption": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      },
+      "mapping_change": {
+       "caught": 142,
+       "n": 145,
+       "median_delay_days": 0.0
+      },
+      "mass_status": {
+       "caught": 128,
+       "n": 129,
+       "median_delay_days": 0.0
+      },
+      "privileged_exposure": {
+       "caught": 140,
+       "n": 140,
+       "median_delay_days": 0.0
+      }
+     },
+     "legit_ev": [
+      14,
+      31
+     ],
+     "legit_noev": [
+      41,
+      44
+     ],
+     "repair": [
+      278,
+      321
+     ]
+    }
+   }
+  }
+ },
+ "meta": {
+  "warmup_feature_days_different_from_stream": [
+   {
+    "days": 0,
+    "of": 364
+   },
+   {
+    "days": 0,
+    "of": 364
+   },
+   {
+    "days": 9,
+    "of": 364
+   },
+   {
+    "days": 0,
+    "of": 364
+   },
+   {
+    "days": 0,
+    "of": 364
+   },
+   {
+    "days": 13,
+    "of": 364
+   },
+   {
+    "days": 0,
+    "of": 364
+   },
+   {
+    "days": 0,
+    "of": 364
+   },
+   {
+    "days": 0,
+    "of": 364
+   },
+   {
+    "days": 0,
+    "of": 364
+   },
+   {
+    "days": 0,
+    "of": 364
+   },
+   {
+    "days": 0,
+    "of": 364
+   },
+   {
+    "days": 0,
+    "of": 364
+   }
+  ],
+  "blocked_configs": [],
+  "which": "tuning",
+  "n_configs": 13,
+  "eval_days": "515-729",
+  "config_digests": [
+   "1dfa9cacb84a27c7ac81e6fbfd90ac80bf4b8bb4aa7fa28985b7f81317054c8f",
+   "ea6ab257041b995eec802540d083338d9aeac8178f69321fc54762547b0f4b69",
+   "db3021997ec7e0129bcc53510f8cfaf4bb57d7e149bd31309046f8b05ce34b5c",
+   "07139398d5f8b0f0d10a7f92d778f11df339cf27e618b40e1165461ea0de26c5",
+   "4b59c8f0dfa78976dfff5bfaf4577562477e65c8c99c72203b836278f6f7847f",
+   "40ef759f46bee174816be68123f7b78024be7aff03d0cfce1ed47cf49a724bba",
+   "d1fa50d916334ebff161d54da0171aee42485534c58b9724bd995dad59da6da0",
+   "268cb66a52561faf5e2ddbe563e86f871099498926c04623e1064c9bbaa7a298",
+   "356ef74e72e48840a52866be5d404193beff9c3542e2d5c67eb7f52f1aa95d79",
+   "f98a45e44e6a07fd9469bd0054329e84581028001c6068e3624594ac37637c0e",
+   "ce0682636c08c84770be4f0c72fe89a2771ff890588f97c29223520c71f9f273",
+   "557a2e71a2e527acb2de859e53c3daa4e7d5094ca711d95d27c01f6f7eb5cbc7",
+   "7f935da7c50caba8267c0fd4028233e248fe4da14a97e0d4394f30ad4c78703a"
+  ],
+  "detector_hash": "b1af6585a4e806daf4cbd649381f5dc261d7d7e6560e50f02259fe8aa5f76954"
+ }
+}

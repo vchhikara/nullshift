@@ -18,6 +18,7 @@ import numpy as np
 import sklearn  # type: ignore[import-untyped]
 
 from nullshift.detect import bank
+from nullshift.detect.calendar import CALENDAR_VERSION
 from nullshift.detect.features import NAMES
 from nullshift.twin.policy import POLICY_VERSION
 
@@ -36,7 +37,7 @@ class ArtifactRejected(Exception):
 
 
 def feature_version() -> str:
-    text = "|".join(NAMES) + "#" + "|".join(bank.BANK_FEATS) + "#" + "|".join(bank.COMBINED)
+    text = "|".join(NAMES) + "#" + "|".join(bank.BANK_FEATS) + "#" + "|".join(bank.COMBINED) + "#" + CALENDAR_VERSION
     return "f-" + hashlib.sha256(text.encode()).hexdigest()[:16]
 
 

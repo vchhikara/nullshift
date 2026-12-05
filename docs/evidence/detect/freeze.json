@@ -1,12 +1,14 @@
 {
- "detector_hash": "c224a49bae4cfed4487dcc0a3c4c0324ccbdf579f8fc1a6670692f77236b60f7",
- "git_head_before": "3e7a034725a5b3eb6ac6249c73b9f12763c7e052",
+ "detector_hash": "b1af6585a4e806daf4cbd649381f5dc261d7d7e6560e50f02259fe8aa5f76954",
+ "git_head_before": "34242e6349cfb17978aa7cc0fc34863b11711ec8",
  "files": [
   "src/nullshift/detect/__init__.py",
   "src/nullshift/detect/bank.py",
+  "src/nullshift/detect/calendar.py",
   "src/nullshift/detect/features.py",
   "src/nullshift/detect/plans.py",
   "src/nullshift/impact/__init__.py",
+  "src/nullshift/impact/catalog.py",
   "src/nullshift/impact/evaluate.py",
   "src/nullshift/twin/policy.py"
  ],

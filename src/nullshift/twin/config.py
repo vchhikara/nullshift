@@ -6,11 +6,12 @@ import json
 from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
 
+from nullshift.detect.calendar import HOLIDAYS
+
 START = date(2024, 1, 1)  # a Monday
 SPLITS = {"train": (0, 364), "calibration": (365, 514), "development": (515, 574),
           "test": (575, 729)}
 DEV_SEEDS = (1001, 1002, 1003, 1004, 1005)
-HOLIDAYS = {(1, 1), (5, 27), (7, 4), (9, 2), (11, 28), (12, 25)}
 FAMILIES = ("Engineer", "Analyst", "Sales", "Ops", "Finance", "Support")
 VARIANTS: dict[str, dict[str, float]] = {
     "A": {},

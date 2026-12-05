@@ -55,7 +55,8 @@ def cohort_remap(rows: Rows, rng: np.random.Generator, k: int, managers: dict[st
     m = str(rng.choice(mgrs))
     fam = dept_family[b]
     return {i: {"department": b, "manager_id": m, "title": titler(fam, grade(rows[i])),
-                "privileged": privileged(fam, grade(rows[i]))} for i in ids}
+                "privileged": privileged(fam, grade(rows[i])),
+                "custom": {"cost_center": f"CC{b}"}} for i in ids}  # F11: the source rewrites the cost center too
 
 
 def regrade(rows: Rows, rng: np.random.Generator, ids: list[str],

@@ -1,7 +1,9 @@
 """Latent organization (SIM-01). Truth rows use the exact ingest schema.
 
 Invariant: a manager always has a higher grade than the report, so no cycle can form.
-Grade, location and hire day stay latent and never appear in observed rows.
+Grade and hire day stay latent and never appear in observed rows. Location, tenure and the cost
+center are observed fields (F11, synthetic): tenure is the tenure at the first feed record (reset on
+rehire), so rows do not change every day. The cost center follows the department in truth.
 """
 from __future__ import annotations
 
@@ -17,6 +19,10 @@ Row = dict[str, Any]
 ROOT_GRADE, HEAD_GRADE = 6, 5
 GRADE_P = (0.35, 0.30, 0.20, 0.15)
 LOCATIONS = ("north", "south", "east", "west")
+
+
+def cost_center(dept: str | None) -> dict[str, str]:
+    return {"cost_center": f"CC{dept}"} if dept else {}
 
 
 class Org:
@@ -45,9 +51,10 @@ class Org:
         self.next_id += 1
         fam = family or self.dept_family[dept]
         self.rows[i] = {"id": i, "status": "active", "manager_id": mgr, "department": dept,
-                        "title": self.title(fam, grade), "privileged": privileged(fam, grade)}
-        self.latent[i] = {"grade": grade, "family": fam, "hire_day": day,
-                          "location": str(self.rng.choice(LOCATIONS))}
+                        "title": self.title(fam, grade), "privileged": privileged(fam, grade),
+                        "location": str(self.rng.choice(LOCATIONS)), "tenure_days": max(0, -day),
+                        "custom": cost_center(dept)}
+        self.latent[i] = {"grade": grade, "family": fam, "hire_day": day}
         self.reports[i] = set()
         if mgr:
             self.reports[mgr].add(i)
@@ -88,6 +95,8 @@ class Org:
             self.reports.get(old["manager_id"] or "", set()).discard(i)
             if f["manager_id"]:
                 self.reports[f["manager_id"]].add(i)
+        if f.get("department") and "custom" not in f:
+            f = {**f, "custom": cost_center(f["department"])}
         self.rows[i] = {**old, **f}
         ch[i] = self.rows[i]
 
@@ -109,7 +118,7 @@ class Org:
             if self.rows[i]["status"] == "terminated":
                 g = self.latent[i]["grade"]
                 d = self.rows[i]["department"] or "D01"
-                self._set(i, ch, status="active", manager_id=self.pick_manager(d, g))
+                self._set(i, ch, status="active", manager_id=self.pick_manager(d, g), tenure_days=0)
                 self.latent[i]["hire_day"] = day
         for i in self.removal.pop(day, []):
             if i in self.rows and self.rows[i]["status"] == "terminated":
@@ -211,10 +220,10 @@ class Org:
                 before = set(ch)
                 if self._promote(ch, rng):
                     ids += sorted(set(ch) - before) or [list(ch)[-1]]
-        elif kind == "relocation":  # latent only: no observed field changes
+        elif kind == "relocation":  # the observed location field changes (F11)
             ids = faults._pick(self.rows, rng, faults.active(self.rows), k)
             for i in ids:
-                self.latent[i]["location"] = str(rng.choice(LOCATIONS))
+                self._set(i, ch, location=str(rng.choice(LOCATIONS)))
         else:  # acquisition: a new department and many new identities
             name = f"D{self.n_dept + 1:02d}"
             self.n_dept += 1

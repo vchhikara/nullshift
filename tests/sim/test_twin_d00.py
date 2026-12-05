@@ -11,9 +11,9 @@ from nullshift.twin.config import make
 from nullshift.twin.org import Org
 from nullshift.twin.scenario import run_digest, simulate, streams
 
-GOLDEN = {  # run_digest of the code before the fix
-    (1002, 300): "d68697ac2ab0207382d4ec3057c230807c16e76f791426c0e3f6e11c147b1ed1",
-    (1001, 1000): "83e82fadd2dccb3d827cc02378c45201a014e5f5f68542c81ecb3a8e90d36665",
+GOLDEN = {  # run_digest after F11 (rows carry location, tenure and cost center; the events are the same as before)
+    (1002, 300): "54278f5c1c91cd0e98630769f2fe558d8b89cc10b1a29d392f52a6ed33e52f1d",
+    (1001, 1000): "3e7019e2acdf9c68ab7f5ab71ad03f3de9ddfb79b738e0362a35d7c54b5aa3d8",
 }
 
 

@@ -14,7 +14,8 @@ from nullshift.twin.policy import parse, privileged
 
 NAMES = ("n_chg", "n_add", "n_rem", "n_status", "n_title", "n_dept", "n_mgr", "n_priv",
          "n_fam_mis", "n_pol_viol", "n_orphan", "n_cycle", "n_unseen", "n_cross_mgr", "n_rare_dept", "n_rare_title",
-         "conc_dept", "conc_mgr", "conc_title", "headcount")
+         "conc_dept", "conc_mgr", "conc_title", "n_loc", "n_cust", "n_cc_mis", "n_short_priv", "headcount")
+SHORT_TENURE = 90  # days (F11, synthetic)
 
 
 def digest(ids: list[str]) -> str:
@@ -27,6 +28,16 @@ def _dept_family(rows: dict[str, dict[str, Any]]) -> dict[str, str]:
         p = parse(r["title"])
         if p:
             c.setdefault(r["department"], Counter())[p[0]] += 1
+    return {d: k.most_common(1)[0][0] for d, k in c.items()}
+
+
+def _dept_cc(rows: dict[str, dict[str, Any]]) -> dict[str, str]:
+    """Most common cost center per department (F11). Rows without a cost center do not vote."""
+    c: dict[str, Counter[str]] = {}
+    for r in rows.values():
+        cc = (r.get("custom") or {}).get("cost_center")
+        if cc and r["department"]:
+            c.setdefault(r["department"], Counter())[cc] += 1
     return {d: k.most_common(1)[0][0] for d, k in c.items()}
 
 
@@ -64,6 +75,7 @@ class Extractor:
     def step(self, od: ObservedDay) -> dict[str, float]:
         rows, prev = od.rows, self.prev
         fam = _dept_family(rows)
+        dcc = _dept_cc(rows)
         f = dict.fromkeys(NAMES, 0.0)
         f["headcount"] = float(len(rows))
         chg_new: list[dict[str, Any]] = []
@@ -81,7 +93,14 @@ class Extractor:
                 f["n_dept"] += old["department"] != new["department"]
                 f["n_mgr"] += old["manager_id"] != new["manager_id"]
                 f["n_priv"] += old["privileged"] != new["privileged"]
+                f["n_loc"] += old.get("location") != new.get("location")
+                f["n_cust"] += old.get("custom") != new.get("custom")
             chg_new.append(new)
+            cc = (new.get("custom") or {}).get("cost_center")
+            f["n_cc_mis"] += bool(cc and dcc.get(new["department"]) not in (None, cc))
+            ten = new.get("tenure_days")
+            f["n_short_priv"] += bool(new["privileged"] and not (old and old["privileged"])
+                                      and ten is not None and ten < SHORT_TENURE)
             if old is not None:
                 for k in ("department", "title"):
                     if old[k] != new[k]:

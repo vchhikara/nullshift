@@ -1,0 +1,197 @@
+{
+ "digest": "961a28f3aa80853010d623446d1a71bff9520ac2b39fda44575cb936d9d21b6d",
+ "ladders": {
+  "Acquired": [
+   [
+    1,
+    9,
+    [
+     "common.mail"
+    ]
+   ]
+  ],
+  "Analyst": [
+   [
+    1,
+    9,
+    [
+     "common.mail",
+     "analyst.report-read"
+    ]
+   ],
+   [
+    3,
+    9,
+    [
+     "analyst.data-export"
+    ]
+   ]
+  ],
+  "Engineer": [
+   [
+    1,
+    9,
+    [
+     "common.mail",
+     "eng.repo-read"
+    ]
+   ],
+   [
+    2,
+    9,
+    [
+     "eng.repo-write"
+    ]
+   ],
+   [
+    4,
+    9,
+    [
+     "eng.prod-deploy"
+    ]
+   ]
+  ],
+  "Executive": [
+   [
+    1,
+    9,
+    [
+     "common.mail",
+     "exec.board-pack"
+    ]
+   ],
+   [
+    6,
+    9,
+    [
+     "exec.hr-admin"
+    ]
+   ]
+  ],
+  "Finance": [
+   [
+    1,
+    9,
+    [
+     "common.mail"
+    ]
+   ],
+   [
+    1,
+    2,
+    [
+     "fin.ledger-read"
+    ]
+   ],
+   [
+    3,
+    3,
+    [
+     "fin.payment-create"
+    ]
+   ],
+   [
+    4,
+    9,
+    [
+     "fin.payment-approve"
+    ]
+   ]
+  ],
+  "Ops": [
+   [
+    1,
+    9,
+    [
+     "common.mail",
+     "ops.runbook"
+    ]
+   ],
+   [
+    3,
+    9,
+    [
+     "ops.prod-shell"
+    ]
+   ],
+   [
+    4,
+    9,
+    [
+     "ops.prod-admin"
+    ]
+   ]
+  ],
+  "Sales": [
+   [
+    1,
+    9,
+    [
+     "common.mail",
+     "sales.crm-read"
+    ]
+   ],
+   [
+    3,
+    9,
+    [
+     "sales.crm-admin"
+    ]
+   ]
+  ],
+  "Support": [
+   [
+    1,
+    9,
+    [
+     "common.mail",
+     "support.ticket"
+    ]
+   ],
+   [
+    3,
+    9,
+    [
+     "support.refund"
+    ]
+   ]
+  ]
+ },
+ "note": "Synthetic entitlement model for the twin. Not a real IGA model. No real system was mapped.",
+ "separation_of_duty": [
+  [
+   "fin.payment-create",
+   "fin.payment-approve"
+  ],
+  [
+   "fin.payment-approve",
+   "sales.crm-admin"
+  ],
+  [
+   "ops.prod-admin",
+   "eng.prod-deploy"
+  ]
+ ],
+ "synthetic": true,
+ "tiers": {
+  "analyst.data-export": 2,
+  "analyst.report-read": 1,
+  "common.mail": 1,
+  "eng.prod-deploy": 3,
+  "eng.repo-read": 1,
+  "eng.repo-write": 2,
+  "exec.board-pack": 2,
+  "exec.hr-admin": 3,
+  "fin.ledger-read": 1,
+  "fin.payment-approve": 3,
+  "fin.payment-create": 2,
+  "ops.prod-admin": 3,
+  "ops.prod-shell": 2,
+  "ops.runbook": 1,
+  "sales.crm-admin": 2,
+  "sales.crm-read": 1,
+  "support.refund": 2,
+  "support.ticket": 1
+ },
+ "version": "ent-1"
+}

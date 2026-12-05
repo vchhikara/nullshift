@@ -1,0 +1,4 @@
+sha256 f72d4a4d8f5658bc454d8686e393c20379a6c2a5d2c1b36c14666fa0f9e06748
+time_utc 2026-12-05T17:42:39Z
+scheme sha256 of the seed list JSON text (var/hidden/f11f15-seeds.json). 14 configs: 7 variant A then 7 variant B, 1000 people
+label same-operator draw (not independently blinded). Seeds are drawn once and never used for any choice.

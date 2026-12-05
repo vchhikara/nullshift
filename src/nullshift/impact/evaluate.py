@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from nullshift.impact.catalog import CATALOG
 from nullshift.twin.policy import POLICY_VERSION, parse, privileged
 
 Rows = dict[str, dict[str, Any]]
@@ -33,7 +34,15 @@ def evaluate(base: Rows, cand: Rows, policy_version: str = POLICY_VERSION) -> di
     unknown = [i for i, r in cand.items() if r["status"] == "active" and parse(r["title"]) is None]
     flag_vs_policy = [i for i, r in cand.items() if r["status"] == "active" and (p := parse(r["title"]))
                       and r["privileged"] != privileged(*p)]
+    tier3, sod = [], []
+    for i in ids:  # F15: a new tier-3 entitlement, or a forbidden pair that the base did not have
+        b, c = CATALOG.entitlements(base.get(i)), CATALOG.entitlements(cand.get(i))
+        if CATALOG.tier3(c) - CATALOG.tier3(b):
+            tier3.append(i)
+        sod += [{"id": i, "pair": [x, y]} for x, y in CATALOG.sod if {x, y} <= c and not {x, y} <= b]
     return {"status": "ok", "policy_version": POLICY_VERSION, "effects": effects,
+            "catalog": {"version": CATALOG.version, "digest": CATALOG.digest, "synthetic": True},
+            "tier3_grants": tier3, "sod_violations": sod,
             "privileged_grants": grants, "privileged_removals": removals,
             "role_changes": role_moves, "unknown_policy_coverage": unknown,
             "flag_disagrees_with_policy": flag_vs_policy}
