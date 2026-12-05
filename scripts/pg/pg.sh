@@ -7,13 +7,16 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TOOLS="${NS_PG_TOOLS:-$ROOT/.tools/pg}"; DATA="${NS_PG_DATA:-$ROOT/var/pgdata}"
 SECRETS="${NS_SECRETS:-$ROOT/var/secrets}"; PORT="${NS_PG_PORT:-54329}"
-WAL="${NS_PG_WAL:-$ROOT/var/wal-archive}"  # local WAL archive (G4). Prune it with pg_archivecleanup after a new base backup
+WAL="${NS_PG_WAL:-$ROOT/var/wal-archive}"  # local WAL archive (G4), used only when NS_PG_WAL is set
 VER=18.6-0ubuntu0.26.04.1
 BIN="$TOOLS/usr/lib/postgresql/18/bin"
 export LD_LIBRARY_PATH="$TOOLS/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-# archive_mode needs a restart to change: a cluster started before this line existed keeps archiving off until its next restart.
-OPTS="-p $PORT -c unix_socket_directories='' -c listen_addresses=127.0.0.1 -c archive_mode=on -c wal_level=replica"
-OPTS="$OPTS -c archive_command='test ! -f \"$WAL/%f\" && cp \"%p\" \"$WAL/%f\"'"
+OPTS="-p $PORT -c unix_socket_directories='' -c listen_addresses=127.0.0.1"
+# WAL archiving is opt-in: set NS_PG_WAL=<dir> when you start a cluster (archive_mode needs a restart to change).
+# The archive grows without limit: prune it with pg_archivecleanup after each verified base backup.
+if [ -n "${NS_PG_WAL:-}" ]; then
+  OPTS="$OPTS -c archive_mode=on -c wal_level=replica -c archive_command='test ! -f \"$WAL/%f\" && cp \"%p\" \"$WAL/%f\"'"
+fi
 # Runtime roles never own tables and never bypass RLS. ns_backup is the only privileged reader (ADR-0005).
 ROLES="ns_owner ns_ingestion ns_assessment ns_release ns_publisher ns_reconciler ns_gateway ns_training ns_backup"
 
@@ -56,7 +59,7 @@ SQL
   done
   # Training is resource-limited at the database too (OPSML-04). Runs every time, idempotent.
   psql_admin -d postgres -c "ALTER ROLE ns_training CONNECTION LIMIT 3" -c "ALTER ROLE ns_training SET statement_timeout = '60s'" ;;
-start)  umask 077; mkdir -p "$WAL"; "$BIN/pg_ctl" -D "$DATA" -o "$OPTS" -l "$ROOT/var/pg.log" -w start ;;
+start)  umask 077; [ -z "${NS_PG_WAL:-}" ] || mkdir -p "$WAL"; "$BIN/pg_ctl" -D "$DATA" -o "$OPTS" -l "$ROOT/var/pg.log" -w start ;;
 stop)   "$BIN/pg_ctl" -D "$DATA" -m fast -w stop ;;
 status) "$BIN/pg_ctl" -D "$DATA" status ;;
 env)    echo "export NS_PG_BIN='$BIN' NS_PG_PORT=$PORT NS_SECRETS='$SECRETS' LD_LIBRARY_PATH='$LD_LIBRARY_PATH'" ;;

@@ -88,7 +88,7 @@ class FileArtifactStore:
 
     def __init__(self, root: Path, hook: Hook | None = None, key: bytes | None = None) -> None:
         if key is None and os.environ.get("NS_ARTIFACT_ENCRYPT") == "1":  # opt in without code changes
-            key = load_key(create=True)
+            key = load_key()  # never creates a key here: a reader must not invent a second one
         self.key = key
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -130,6 +130,7 @@ class FileArtifactStore:
         if final.exists():  # write-once: same digest means same bytes, but check it
             if self.get(tenant, digest) != data:  # pragma: no cover - needs a SHA-256 collision
                 raise ArtifactCorrupt("existing artifact differs")
+            os.utime(final)  # a retry that reuses an old file makes it young again, so orphan cleanup spares it
             return digest
         staging = self._tenant_dir(tenant) / ".staging"
         staging.mkdir(parents=True, exist_ok=True, mode=0o700)

@@ -1,6 +1,6 @@
 # Restore to a point in time (G4)
 
-Applies to a cluster started by `scripts/pg/pg.sh` after 2026-12-05 (it archives WAL to `var/wal-archive`, see `NS_PG_WAL`). A cluster that was already running keeps `archive_mode` off until its next restart. Restart it in a maintenance window to switch archiving on.
+WAL archiving is opt-in. Start the cluster with `NS_PG_WAL=/path/to/archive scripts/pg/pg.sh start` and it copies every closed WAL file there (`archive_command`). `archive_mode` needs a restart: a running cluster keeps it off until its next restart, so switch it on in a maintenance window. The dev and test cluster does not archive (the archive would grow with every test run).
 
 ## Order (the database comes first, the artifacts second)
 
@@ -18,9 +18,9 @@ Applies to a cluster started by `scripts/pg/pg.sh` after 2026-12-05 (it archives
 ## Restore the database
 
 ```bash
-NS_PG_DATA=/new/dir scripts/pg/pg.sh basebackup /new/dir   # taken from the running cluster (do this every day)
-NS_PG_DATA=/new/dir NS_PG_PORT=54332 scripts/pg/pg.sh pitr /new/dir '2026-12-05 14:00:00+00'
-NS_PG_DATA=/new/dir NS_PG_PORT=54332 scripts/pg/pg.sh start
+scripts/pg/pg.sh basebackup /new/dir   # taken from the running cluster (do this every day)
+NS_PG_WAL=/path/to/archive scripts/pg/pg.sh pitr /new/dir '2026-12-05 14:00:00+00'
+NS_PG_DATA=/new/dir NS_PG_PORT=54332 scripts/pg/pg.sh start   # without NS_PG_WAL: the restored copy does not archive
 ```
 
 `pitr` writes `restore_command`, `recovery_target_time` and `recovery.signal` into the copy. PostgreSQL replays the archive up to the time and promotes. Use a NEW data directory and a NEW port. Never restore over the running cluster.

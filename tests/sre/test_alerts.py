@@ -103,10 +103,13 @@ def test_evidence_gauges_are_zero_when_keys_are_absent(db: str, world: World) ->
     t = world.tenant()
     d = world.domain(t)
     _held_with_evidence(world, t, d, "{}")
-    g = _gauges(db, t)
+    reg = Registry()
+    with connect("ns_release", db) as c:
+        business_metrics(c, t, reg)
+    g = {k: float(v) for k, v in re.findall(r"^(nullshift_\w+) ([-\d.eE+]+)$", reg.render(), re.MULTILINE)}
     assert g["nullshift_drift_value"] == 0 and g["nullshift_drift_alert_batches"] == 0
     assert g["nullshift_unsupported_cohort_batches"] == 0 and g["nullshift_held_score_ratio_max"] == 0
-    assert fired_alerts(Registry().render()) == set()
+    assert fired_alerts(reg.render()) <= {"AssessmentMissingOrStale"}  # no evidence key, so no evidence alert
 
 
 def test_drift_cohort_and_score_gauges_read_the_evidence_keys(db: str, world: World) -> None:

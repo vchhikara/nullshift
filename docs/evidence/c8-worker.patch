@@ -1,14 +1,16 @@
+diff --git a/src/nullshift/worker.py b/src/nullshift/worker.py
+index f5af0e6..3198e2d 100644
 --- a/src/nullshift/worker.py
 +++ b/src/nullshift/worker.py
-@@ -41,6 +41,7 @@
+@@ -41,6 +41,7 @@ from nullshift.artifacts import FileArtifactStore
  from nullshift.delivery.publisher import Publisher
  from nullshift.delivery.reconciler import Reconciler
  from nullshift.delivery.target import IgaClient
-+from nullshift.health import check_doc
++from nullshift.health import check_doc, cycle_bound
  from nullshift.obs.logs import JsonFormatter, bind_trace
  
  log = logging.getLogger("nullshift.worker")
-@@ -77,13 +78,7 @@
+@@ -77,13 +78,7 @@ def check(env: dict[str, str] | os._Environ[str], mode: str, now: float | None =
          d = json.loads(p.read_text())
      except (OSError, ValueError):
          return False, f"no readable health file at {p}"
@@ -19,11 +21,11 @@
 -    if int(d.get("consecutive_failures", 0)) >= MAX_FAILS:
 -        return False, f"{d['consecutive_failures']} cycles failed in a row"
 -    return True, f"ok, last cycle {age:.0f} seconds ago"
-+    return check_doc(d, time.time() if now is None else now, MAX_FAILS)
++    return check_doc(d, time.time() if now is None else now, MAX_FAILS, cycle_bound(env))
  
  
  def _report(rep: Any) -> dict[str, Any]:
-@@ -96,8 +91,13 @@
+@@ -96,8 +91,13 @@ def loop(mode: str, cycle: Callable[[], Any], interval: float, stop: threading.E
      """Run `cycle` until `stop` is set. A failed cycle is logged (type only) and retried next time."""
      fails, n = 0, 0
      started = time.time()
@@ -37,7 +39,7 @@
          with bind_trace() as trace:
              try:
                  rep = cycle()
-@@ -107,9 +107,9 @@
+@@ -107,9 +107,9 @@ def loop(mode: str, cycle: Callable[[], Any], interval: float, stop: threading.E
                  fails += 1
                  log.error("cycle failed", extra={"fields": {"mode": mode, "error": type(e).__name__,
                                                             "consecutive_failures": fails}})
@@ -50,3 +52,36 @@
          if max_cycles is not None and n >= max_cycles:
              break
          stop.wait(interval)
+diff --git a/tests/safety/test_health_slow_cycle.py b/tests/safety/test_health_slow_cycle.py
+new file mode 100644
+index 0000000..4186643
+--- /dev/null
++++ b/tests/safety/test_health_slow_cycle.py
+@@ -0,0 +1,27 @@
++"""C8: the real worker loop with a slow cycle. `check` called in the middle of the cycle and after it."""
++import threading
++import time
++from pathlib import Path
++
++from nullshift import worker
++
++
++def test_slow_cycle_is_healthy_while_it_runs_and_a_hung_one_is_not(tmp_path: Path) -> None:
++    env = {"NS_RUN_DIR": str(tmp_path), "NS_IGA_TIMEOUT": "1", "NS_WORKER_BUDGET": "1"}  # bound 2 s
++    hp = worker.health_path(env, "publish")
++    stop, calls = threading.Event(), []
++
++    def cycle() -> None:
++        calls.append(1)
++        time.sleep(1.5 if len(calls) < 3 else 60)  # two slow cycles, then a hung one
++
++    t = threading.Thread(target=worker.loop, args=("publish", cycle, 0.2, stop, hp), daemon=True)
++    t.start()
++    time.sleep(0.8)
++    assert worker.check(env, "publish")[0]  # inside the first cycle: busy, within the bound
++    time.sleep(1.2)
++    assert worker.check(env, "publish")[0]  # between or inside the second
++    time.sleep(2.0)  # now inside the hung third cycle
++    ok, why = worker.check(env, "publish", now=time.time() + 100)  # 100 s into a cycle that should take 2 s
++    assert not ok and "running for" in why
++    stop.set()

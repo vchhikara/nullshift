@@ -60,6 +60,9 @@ def test_key_comes_from_the_secret_reader_and_needs_mode_0600(tmp_path: Path) ->
 def test_env_switch_turns_encryption_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("NS_SECRETS", str(tmp_path / "sec"))
     monkeypatch.setenv("NS_ARTIFACT_ENCRYPT", "1")
+    with pytest.raises(FileNotFoundError):  # a reader never creates a key
+        FileArtifactStore(tmp_path / "store")
+    load_key(tmp_path / "sec", create=True)  # the explicit step
     s = FileArtifactStore(tmp_path / "store")
     d = s.put(T, b"x")
     assert (tmp_path / "store" / str(T) / d[:2] / d).read_bytes().startswith(MAGIC)
@@ -84,3 +87,14 @@ def test_cleanup_removes_only_old_unreferenced_files(db: str, world: World, tmp_
     assert s.get(t, kept) == b"kept"
     with pytest.raises(ArtifactError):
         s.remove_orphans(t, [], grace_s=1)
+
+
+def test_a_retry_that_reuses_an_old_orphan_file_is_not_cleaned_away(db: str, world: World, tmp_path: Path) -> None:
+    t = world.tenant()
+    s = FileArtifactStore(tmp_path / "s")
+    d = s.put(t, b"sealed before a failed commit")
+    old = time.time() - 7200
+    os.utime(tmp_path / "s" / str(t) / d[:2] / d, (old, old))
+    assert s.put(t, b"sealed before a failed commit") == d  # the retry: a dedup hit
+    assert cleanup_orphans(world.admin, s, t, grace_s=3600) == []  # its row is not committed yet
+    assert s.get(t, d) == b"sealed before a failed commit"
