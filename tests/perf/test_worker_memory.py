@@ -33,7 +33,7 @@ LIMIT = os.environ.get("NS_G2_LIMIT", "512M")
 def rss_kb(pid: int) -> int:
     try:
         for ln in Path(f"/proc/{pid}/status").read_text().splitlines():
-            if ln.startswith("VmRSS:"):
+            if ln.startswith("VmHWM:"):
                 return int(ln.split()[1])
     except OSError:
         pass
@@ -62,16 +62,18 @@ def test_publisher_delivers_a_big_batch_inside_the_memory_limit(rig: Rig, tmp_pa
             peak = max(peak, rss_kb(pub.pid))
             if rig.world.row("SELECT state FROM operation WHERE tenant_id=%s", rig.tenant) == ("CONFIRMED",):
                 break
-            time.sleep(2)
+            time.sleep(0.2)
         rec = start("reconcile", e)
         delivered = until(lambda: rig.pointers() == (1, 1), 600)
     finally:
         for p in (pub, rec):
             if p is not None and p.poll() is None:
                 p.send_signal(signal.SIGTERM)
+    applied = rig.iga.ledger()["apply_log"]
+    created = sum(a["created"] for a in applied)
     killed = pub.poll() not in (None, 0)
     result = {"rows": ROWS, "limit": LIMIT, "publisher_peak_rss_mib": round(peak / 1024), "seconds": round(time.time() - t0),
-              "delivered_and_reconciled": delivered, "publisher_exit": pub.poll(), "killed_by_limit": killed}
+              "effects_created_in_target": created, "delivered_and_reconciled": delivered, "publisher_exit": pub.poll(), "killed_by_limit": killed}
     if out := os.environ.get("NS_G2_OUT"):
         Path(out).write_text(json.dumps(result, indent=1))
-    assert delivered and not killed, result
+    assert delivered and not killed and created == ROWS, result
