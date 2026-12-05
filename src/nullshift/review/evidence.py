@@ -10,7 +10,6 @@ from nullshift.detect import bank
 from nullshift.review import labels
 from nullshift.training.artifact import Loaded
 
-
 NO_REASON = labels.NO_REASON
 
 
@@ -23,7 +22,7 @@ def pool(m: bank.Model, iso: str) -> dict[str, np.ndarray]:
 def reasons(m: bank.Model, iso: str, f: dict[str, float]) -> list[dict[str, Any]]:
     """Features above the p95 of the score's own weekday context, largest tail first. Max 3."""
     p = pool(m, iso)
-    out = [{"feature": k, "observed": f[k], "history_p95": float(np.quantile(p[k], 0.95)),
+    out: list[dict[str, Any]] = [{"feature": k, "observed": f[k], "history_p95": float(np.quantile(p[k], 0.95)),
             "tail": bank._tail(p[k], f[k]), "context": bank.context(iso)} for k in bank.BANK_FEATS]
     return sorted((o for o in out if o["observed"] > o["history_p95"]), key=lambda o: -float(o["tail"]))[:3]
 
