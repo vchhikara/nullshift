@@ -119,7 +119,7 @@ def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
                 rig.world.admin.execute("SELECT holder, expires_at > now() AS live, expires_at FROM lease").fetchall(),
                 rig.world.row("SELECT state FROM batch WHERE id=%s", b),
                 rig.world.admin.execute("SELECT state, count(*) FROM operation GROUP BY state").fetchall(),
-                rig.world.admin.execute("SELECT state, count(*) FROM batch GROUP BY state").fetchall(),
+                rig.world.admin.execute("SELECT state, count(*) FROM batch WHERE tenant_id = %s GROUP BY state", (rig.tenant,)).fetchall(),
                 rig.world.admin.execute("SELECT o.status, o.release_generation, o.created_at FROM outbox o"
                                         " WHERE o.batch_id = %s", (b,)).fetchall())
             done = i
@@ -143,9 +143,9 @@ def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
     assert done >= 1 and len(rig.iga.ledger()["apply_log"]) == done
     assert unapproved_effects(rig.world, rig.iga) == []
     model_invariants(rig.world, rig.iga, rig.tenant)
-    held_left = rig.world.admin.execute("SELECT state, count(*) FROM batch GROUP BY state").fetchall()
+    held_left = rig.world.admin.execute("SELECT state, count(*) FROM batch WHERE tenant_id = %s GROUP BY state", (rig.tenant,)).fetchall()
     assert [r[0] for r in held_left if r[0] in ("sealed", "assessing", "held", "approved")] == [], held_left  # no hold left behind
-    assert rig.world.row("SELECT count(*) FROM outbox WHERE status <> 'done'")[0] == 0  # type: ignore[index]
+    assert rig.world.row("SELECT count(*) FROM outbox WHERE status <> 'done' AND tenant_id = %s", rig.tenant)[0] == 0  # type: ignore[index]
     late = [x for x in samples if x["t"] >= warmup]
     ratios = {k: max(x[k] for x in late) / late[0][k] for k in ("pub_rss_kb", "rec_rss_kb")} if late else {}
     result = {"seconds": round(time.time() - t0), "batches": done, "rate_per_s": 1 / period, "warmup_s": warmup,
