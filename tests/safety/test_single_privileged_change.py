@@ -4,7 +4,6 @@ through the real seal and assess path with a real champion model, and the eviden
 The impact code is frozen: this test only reads what it reports. The control batch has one ordinary change."""
 from typing import Any
 
-import pytest
 from test_assessed_release import champion, idp, rig  # noqa: F401
 
 from conftest import connect
@@ -56,17 +55,17 @@ def test_one_privileged_change_waits_for_a_person_and_nothing_is_released(rig: R
     assert len(rig.iga.ledger()["apply_log"]) == 1  # nothing of the privileged batch reached the IGA
 
 
-@pytest.mark.xfail(strict=True, reason="F10 finding: the detector scores one privileged grant at 1.30 against a "
-                   "threshold of 3.70, so `hold` is false. The impact term lists the grant but does not enter the "
-                   "hold decision. The detector and impact code are frozen (stream S6 owns the change).")
-def test_one_privileged_change_is_a_detector_hold(rig: Rig, stream: list[Day]) -> None:
+def test_one_privileged_change_is_a_hold_by_rule(rig: Rig, stream: list[Day]) -> None:
     approved_base(rig, stream)
     ev, _state = second_batch_evidence(rig, {"privileged": True})
-    assert ev["hold"] is True
+    assert ev["features"]["n_priv"] == 1.0 and ev["hold"] is True  # the score alone is below the threshold
+    assert ev["rules"] == {"version": "gov-rules-1", "fired": ["privileged_grant"]}
+    assert any("gov-rules-1" in w for w in ev["warnings"])
 
 
 def test_control_one_ordinary_change_has_no_privileged_grant(rig: Rig, stream: list[Day]) -> None:
     approved_base(rig, stream)
     ev, state = second_batch_evidence(rig, {"title": "Engineer L2"})
     assert len(ev["changes"]) == 1 and ev["impact"]["privileged_grants"] == [] and ev["features"]["n_priv"] == 0.0
+    assert ev["rules"]["fired"] == []
     assert state == "held"

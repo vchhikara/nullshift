@@ -224,6 +224,44 @@
     "summary": "Api Decide"
    }
   },
+  "/api/batches/{batch}/label": {
+   "post": {
+    "operationId": "label_api_batches__batch__label_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "batch",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Batch",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Label"
+   }
+  },
   "/api/log": {
    "get": {
     "description": "Decisions on batches in the caller's domains, newest first.",
@@ -261,6 +299,82 @@
      }
     },
     "summary": "Api Log"
+   }
+  },
+  "/api/models/{model}/promote": {
+   "post": {
+    "operationId": "promote_api_models__model__promote_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Model",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Promote"
+   }
+  },
+  "/api/models/{model}/rollback": {
+   "post": {
+    "operationId": "rollback_api_models__model__rollback_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Model",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Rollback"
    }
   },
   "/batches": {

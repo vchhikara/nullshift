@@ -38,7 +38,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from nullshift.auth import release as authz
 from nullshift.auth.tokens import Principal, TokenVerifier, Unauthenticated
 from nullshift.control.release import Refused, tenant_tx
-from nullshift.review import labels
+from nullshift.review import labels, lifecycle
 from nullshift.review.ratelimit import MESSAGE, RateLimit, client_key
 from nullshift.review.session import LOGIN_COOKIE, SESSION_COOKIE, Session, Sessions
 
@@ -419,6 +419,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
             return JSONResponse({"ok": False, "error": why}, status_code=409)
         return JSONResponse({"ok": True, "action": action, "version": version})
 
+    app.include_router(lifecycle.make_router(verifier, connect))
     return app
 
 

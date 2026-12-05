@@ -115,6 +115,13 @@ def assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
         ev["features"]["headcount"] = 0.0
         ev["hold"] = True
         ev["uncertainty"].update(abstain=True, note=ev["uncertainty"]["note"] + "; the batch has no people, so rates mean nothing")
+    # Rule gov-rules-1 (GOV-06): a privileged grant makes the batch a hold whatever the score says.
+    # The rule only adds a hold. It never lowers one and never releases anything.
+    ev["rules"] = {"version": "gov-rules-1", "fired": []}
+    if impact.get("privileged_grants"):
+        ev["hold"] = True
+        ev["rules"]["fired"].append("privileged_grant")
+        ev["warnings"].append("rule gov-rules-1: this batch grants a privileged role, so it is a hold whatever the score is")
     if ev["drift"]["alert"]:
         ev["warnings"].append(f"slow drift running: value {ev['drift']['value']:.1f} over {ev['drift']['days']} days (low urgency)")
     with tenant_tx(conn, tenant) as cur:
@@ -132,7 +139,7 @@ def advance(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID, b
         cur.execute("SELECT 1 FROM scoring_state WHERE batch_id = %s", (batch_id,))
         if cur.fetchone() is not None:
             return False
-    model_id, _gen = registry.champion(conn, tenant)
+    model_id, _gen = registry.champion(conn, tenant, registry.batch_domain(conn, tenant, batch_id))
     model = registry.load_model(conn, tenant, store, model_id)
     x = _load(conn, store, tenant, batch_id)
     state, prev = sv.latest(conn, store, tenant, x["domain"])

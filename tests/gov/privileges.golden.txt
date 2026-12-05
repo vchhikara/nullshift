@@ -3,6 +3,7 @@ table ns_assessment audit_log: INSERT
 table ns_assessment batch: SELECT UPDATE(state,version)
 table ns_assessment batch_manifest: SELECT
 table ns_assessment batch_part: SELECT
+table ns_assessment champion_flag: SELECT,INSERT
 table ns_assessment decision: SELECT
 table ns_assessment identity_domain: SELECT
 table ns_assessment model_artifact: SELECT
@@ -32,6 +33,7 @@ table ns_backup audit_log: SELECT
 table ns_backup batch: SELECT
 table ns_backup batch_manifest: SELECT
 table ns_backup batch_part: SELECT
+table ns_backup champion_flag: SELECT
 table ns_backup decision: SELECT
 table ns_backup effect_receipt: SELECT
 table ns_backup generation_activation: SELECT
@@ -142,6 +144,7 @@ table ns_release audit_log: INSERT
 table ns_release batch: SELECT UPDATE(state,version)
 table ns_release batch_manifest: SELECT
 table ns_release batch_part: SELECT
+table ns_release champion_flag: SELECT
 table ns_release decision: SELECT,INSERT
 table ns_release effect_receipt: SELECT
 table ns_release identity_domain: SELECT UPDATE(approved_generation)
