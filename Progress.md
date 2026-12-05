@@ -3,7 +3,7 @@
 Updated: 2026-12-05 (outside gap review, wave 1, first section below). Milestones M1a to M5 are built and pushed. The stock IGA test (B5) stays blocked. The 1M-row run finished on 2026-12-04 under extended limits (see the section below). Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
 ## Family router (2026-12-06, PLAN.md {#rev-router}, {#rev-router-fresh})
 
-State: router built and tested. The fresh-draw check did NOT run: the seed list `var/hidden/f11f15-seeds.json` is missing (searched the main checkout `var/hidden` and every worktree, only the hash commitment exists). No fresh data was read. The hidden draw was not touched. No refreeze was needed (no change in `detect/`, `impact/`, `twin/policy.py`).
+State: router built and tested. The fresh-draw check RAN once and FAILED: privileged_exposure 149 of 154 fault days (5 missed), the other five families 100%, union false holds 13.0% on 1,060 normal days (mapping check 8.1%). Evidence `docs/evidence/detect/router-fresh-live.json`. The seed list was restored from a side stream copy (SHA-256 equals the commitment). Stream half not scored separately. The fresh draw is used: no tuning on it. The hidden draw was not touched. No refreeze was needed (no change in `detect/`, `impact/`, `twin/policy.py`).
 
 Built: `training/artifact.py` `params["router"]` (version 1, `ROUTER_V1`): per family one signal and a normal-day exceedance rate, p = (1 + count of calibration normals >= x) / (n + 1), fires at p <= alpha, rounding goes toward more holds. Any fired check holds. Old artifacts (no key) keep the budget rule. `load()` refits and rejects changed cuts. `review/assess.py` writes `audit_log` event `router_fired` (no UI, no evidence field). Scripts: `router_collect.py`, `router_analyze.py`. Margin rule: leave-one-config-out in rate space (PLAN decisions 2026-12-06).
 
@@ -14,9 +14,9 @@ Figures (13 tuning configs, 1,017 normal days, synthetic, in-sample with selecti
 
 Checks run: `uv run ruff check scripts tests src` pass, `uv run mypy` pass, `uv run pytest tests/opsml tests/safety tests/ml` pass (220 plus 41, against the main checkout database), new `tests/opsml/test_router.py` (3). Tests changed: `test_artifact.py` (params has the router key), `test_adaptation.py` (the false-hold gate test clears the router). Mutation entries added (4, name prefix "router"): NOT RUN (3 hours, needs the full suite and Keycloak stopped).
 
-Not verified: fresh draw (stream and live), full suite (`tests/sim`, `qa`, `sec`, `sre` not run in this worktree), Keycloak or UI paths, mutation run, audit-log read restriction to trainers (insert tested, read policy not checked), real HR data.
+Not verified: fresh draw stream half, full suite (`tests/sim`, `qa`, `sec`, `sre` not run in this worktree), Keycloak or UI paths, mutation run, audit-log read restriction to trainers (insert tested, read policy not checked), real HR data.
 
-Next: owner restores the seed list or decides; then run the one fresh check; then a mutation run with `scripts/mutation_check.py router`.
+Next: owner decides how to handle the privileged_exposure miss (a new draw would be needed for any retune), then a mutation run with `scripts/mutation_check.py router`.
 
 
 ## Outside gap review, wave 1 (2026-12-05, PLAN.md {#rev-detail-fix}, {#rev-empty}, {#as-fresh})

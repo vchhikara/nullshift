@@ -1,0 +1,207 @@
+{
+ "n_normal": 1060,
+ "union_false_holds": 0.13018867924528302,
+ "false_holds_by_check": {
+  "bulk_designation": 0.01981132075471698,
+  "correlated_org": 0.026415094339622643,
+  "privileged_exposure": 0.01509433962264151,
+  "mass_status": 0.014150943396226415,
+  "mapping_change": 0.08113207547169811,
+  "graph_corruption": 0.002830188679245283
+ },
+ "fault_days_caught": {
+  "bulk_designation": [
+   145,
+   145
+  ],
+  "correlated_org": [
+   124,
+   124
+  ],
+  "privileged_exposure": [
+   149,
+   154
+  ],
+  "mass_status": [
+   147,
+   147
+  ],
+  "mapping_change": [
+   150,
+   150
+  ],
+  "graph_corruption": [
+   153,
+   153
+  ],
+  "gradual": [
+   658,
+   901
+  ]
+ },
+ "missed": [
+  [
+   0,
+   602,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   0,
+   648,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   2,
+   550,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   3,
+   526,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   5,
+   584,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   6,
+   697,
+   [
+    "privileged_exposure"
+   ]
+  ],
+  [
+   7,
+   697,
+   [
+    "privileged_exposure"
+   ]
+  ],
+  [
+   7,
+   717,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   8,
+   548,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   8,
+   580,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   8,
+   582,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   8,
+   632,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   8,
+   633,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   8,
+   696,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   8,
+   702,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   11,
+   555,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   11,
+   657,
+   [
+    "privileged_exposure"
+   ]
+  ],
+  [
+   11,
+   719,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   12,
+   697,
+   [
+    "privileged_exposure"
+   ]
+  ],
+  [
+   12,
+   717,
+   [
+    "gradual",
+    "integrity"
+   ]
+  ],
+  [
+   13,
+   618,
+   [
+    "privileged_exposure"
+   ]
+  ]
+ ]
+}
