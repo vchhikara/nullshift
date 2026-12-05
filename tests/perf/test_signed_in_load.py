@@ -1,0 +1,69 @@
+"""G8: signed-in browsing and decisions under concurrent load (in process, real PostgreSQL).
+
+Reviewers here are scripts. Many threads list and open batches while other threads recommend and approve
+them. The service must answer only 200 or 409, never 5xx, record exactly one decision per batch, and
+refuse a second approval of the same batch. Bounds are loose: this is a smoke of concurrency, not a speed claim."""
+import statistics
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+from conftest import ROOT
+
+sys.path.insert(0, str(ROOT / "tests" / "sre"))
+from test_review_ui import UI, loaded, ui  # type: ignore[import-not-found]  # noqa: E402,F401
+
+BATCHES, BROWSERS, ROUNDS = 24, 8, 6
+
+
+def test_signed_in_browsing_and_decisions_under_concurrency(ui: UI) -> None:
+    doms = [ui.world.domain(ui.t) for _ in range(BATCHES)]  # one domain each: a domain takes one approval per generation
+    items = [ui.batch(30, domain=d) for d in doms]
+    rita, alan = ui.h("rita", "reviewer", domains=doms), ui.h("alan", "approver", domains=doms)
+    lat: list[float] = []
+    codes: list[int] = []
+
+    def browse(i: int) -> None:
+        for r in range(ROUNDS):
+            b = items[(i + r) % BATCHES][0]
+            for path in ("/batches", f"/batches/{b}"):
+                t = time.perf_counter()
+                codes.append(ui.client.get(path, headers=rita).status_code)  # a decided batch still opens
+                lat.append(time.perf_counter() - t)
+
+    def decide(item: tuple) -> list[int]:  # type: ignore[type-arg]
+        b, digest, a = item
+        body = ui.form(b, digest, a)
+        out = [ui.client.post(f"/batches/{b}/recommend", content=body, headers=rita).status_code]
+        out.append(ui.client.post(f"/batches/{b}/approve", content=body, headers=alan).status_code)
+        out.append(ui.client.post(f"/batches/{b}/approve", content=body, headers=alan).status_code)  # a second try
+        return out
+
+    with ThreadPoolExecutor(BROWSERS + 4) as pool:
+        browsers = [pool.submit(browse, i) for i in range(BROWSERS)]
+        decisions = [pool.submit(decide, it) for it in items]
+        for f in browsers:
+            f.result()
+        results = [f.result() for f in decisions]
+
+    assert all(r == [200, 200, 409] for r in results), results  # recommend, approve, refuse the repeat
+    assert set(codes) == {200}, set(codes)
+    n = ui.world.row("SELECT count(*) FROM decision WHERE tenant_id=%s AND verdict='approve'", ui.t)
+    assert n == (BATCHES,)
+    assert statistics.quantiles(lat, n=20)[18] < 5.0  # p95 of a request, loose bound
+
+
+def test_two_batches_of_one_domain_get_one_approval_under_a_race(ui: UI) -> None:
+    pair = [ui.batch(10), ui.batch(10)]  # same domain, same base generation
+    rita, alan = ui.h("rita", "reviewer"), ui.h("alan", "approver")
+    for b, digest, a in pair:
+        assert ui.client.post(f"/batches/{b}/recommend", content=ui.form(b, digest, a), headers=rita).status_code == 200
+
+    def approve(item: tuple) -> int:  # type: ignore[type-arg]
+        b, digest, a = item
+        return ui.client.post(f"/batches/{b}/approve", content=ui.form(b, digest, a), headers=alan).status_code
+
+    with ThreadPoolExecutor(2) as pool:
+        got = sorted(pool.map(approve, pair))
+    assert got == [200, 409]
+    assert ui.world.row("SELECT count(*) FROM decision WHERE tenant_id=%s AND verdict='approve'", ui.t) == (1,)
