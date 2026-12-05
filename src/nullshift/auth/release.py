@@ -71,7 +71,7 @@ def approve(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, version
 
 
 def reject(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, version: int,
-           digest: str) -> None:
+           digest: str, family: str | None = None) -> None:
     with tenant_tx(conn, p.tenant) as cur:
         _scope(p, cur, batch_id, bool(p.roles & {"reviewer", "approver"}))
-    kernel.reject(conn, p.tenant, batch_id, version, digest, p.name)
+    kernel.reject(conn, p.tenant, batch_id, version, digest, p.name, family)
