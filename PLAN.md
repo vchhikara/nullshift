@@ -226,6 +226,8 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 
 ## decisions
 
+- 2026-12-05 Owner order after the reviewer review: nothing is deferred. All 16 owner-decision items are Open and get done now, except G7 (sessions, TLS and a real IdP need a production setup that does not exist yet, so G7 stays Deferred). Consequence to check before work starts: F11 and F15 depend on a real HR feed and a real IGA role model, and F1 to F4 need a detector refreeze and a new hidden draw. The owner decides how to do each of those now (see the open question in the session).
+
 
 - 2026-12-05 Safety wave (written before the C6 code). Migration 0009 holds C1 (decision trigger checks a current recommendation from a different reviewer), E5 (`ns_training_cap()`), E6 and E7 (view takes the approval's assessment, reconciled batches only, one row per day). C7: `op_id` includes the domain, and the publisher keeps the stored operation ID for in-flight batches. C6 (migration 0010): the reconciler also reads back batches in `manual_recovery`. A readback that matches the sealed digest moves the batch to `reconciled` over the existing `manual_recovery -> reconciled` edge, and the operation guard gets `MANUAL -> CONFIRMED`. No operator can force a state, no resend. The worker reads `NS_MANUAL_AFTER` (default 10 readbacks). C5 stays open: the abandon path needs the outbox generation key, the domain pointer and `domain_guard` changed together (ADR-0012 point 7 warning). It gets its own ADR before code.
 
