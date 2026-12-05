@@ -1,0 +1,25 @@
+[Unit]
+Description=NullShift ingest worker (polls HR, seals, assesses, holds for review)
+After=nullshift-postgres.service
+Wants=nullshift-postgres.service
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/nullshift/env
+WorkingDirectory=@ROOT@
+ExecStart="@ROOT@/.venv/bin/python" -m nullshift.worker ingest
+# The worker never releases anything: a batch ends in `held` and waits for a person. A database lock
+# per tenant keeps two copies apart, so a second copy skips the tenant until the first one stops.
+# Set NS_HR_URL, NS_HR_SOURCE, NS_HR_DOMAIN and NS_WORKER_INTERVAL (seconds, for example 300) in the env file.
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths="@ROOT@/var"
+MemoryMax=1G
+
+[Install]
+WantedBy=default.target
