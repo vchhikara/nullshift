@@ -12,7 +12,7 @@ from nullshift.artifacts import FileArtifactStore
 def _run(db: str, store: Path) -> tuple[int, dict[str, list[str]]]:
     r = subprocess.run([sys.executable, str(ROOT / "scripts/verify_restore.py"), "--db", db, "--artifacts",
                         str(store), "--port", str(PORT)], capture_output=True, text=True, check=False,
-                       env={**os.environ, "NS_SECRETS": str(ROOT / "var/secrets")})
+                       env={"NS_SECRETS": str(ROOT / "var/secrets"), **os.environ})
     return r.returncode, json.loads(r.stdout)
 
 

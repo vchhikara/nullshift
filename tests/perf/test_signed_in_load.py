@@ -69,7 +69,7 @@ def test_two_batches_of_one_domain_get_one_approval_under_a_race(ui: UI) -> None
     assert ui.world.row("SELECT count(*) FROM decision WHERE tenant_id=%s AND verdict='approve'", ui.t) == (1,)
 
 
-def test_saturation_with_more_signed_in_clients_than_database_connections(ui: UI) -> None:
+def test_saturation_with_more_signed_in_clients_than_database_connections(ui: UI) -> None:  # noqa: F811
     """G3: 150 threads browse for 6 seconds. PostgreSQL allows fewer connections than that when each request
     opens one. The service must answer 200 or a clear 503, never hang, and answer normally afterwards."""
     ui.batch(30)

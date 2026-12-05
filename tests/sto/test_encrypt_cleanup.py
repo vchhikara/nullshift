@@ -98,3 +98,15 @@ def test_a_retry_that_reuses_an_old_orphan_file_is_not_cleaned_away(db: str, wor
     assert s.put(t, b"sealed before a failed commit") == d  # the retry: a dedup hit
     assert cleanup_orphans(world.admin, s, t, grace_s=3600) == []  # its row is not committed yet
     assert s.get(t, d) == b"sealed before a failed commit"
+
+
+def test_a_flipped_byte_in_an_encrypted_file_is_refused(tmp_path: Path) -> None:
+    s = FileArtifactStore(tmp_path, key=KEY)
+    d = s.put(T, b"payload " * 20)
+    p = tmp_path / str(T) / d[:2] / d
+    raw = bytearray(p.read_bytes())
+    raw[-3] ^= 1
+    p.chmod(0o644)
+    p.write_bytes(bytes(raw))
+    with pytest.raises(ArtifactCorrupt):
+        s.get(T, d)
