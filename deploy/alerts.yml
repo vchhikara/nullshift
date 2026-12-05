@@ -28,3 +28,15 @@ groups:
         expr: nullshift_held_without_current_assessment > 0
         for: 10m
         runbook: runbooks/stale-assessment.md
+      - alert: ScoreAnomalous
+        expr: nullshift_held_score_ratio_max > 3
+        for: 5m
+        runbook: runbooks/anomalous-scores.md
+      - alert: HoldRateHigh
+        expr: nullshift_hold_rate_24h > 0.1
+        for: 30m
+        runbook: runbooks/anomalous-scores.md
+      - alert: DriftWatchRaised
+        expr: nullshift_drift_alert_batches > 0
+        for: 5m
+        runbook: runbooks/anomalous-scores.md

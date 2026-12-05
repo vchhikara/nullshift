@@ -28,7 +28,7 @@ def fired_alerts(text: str) -> set[str]:
 
 def test_every_alert_has_a_real_metric_and_runbook() -> None:
     src = (ROOT / "src/nullshift/obs/metrics.py").read_text()
-    assert len(RULES) == 6
+    assert len(RULES) == 9
     for name, expr, rb in RULES:
         metric, _, _ = threshold(expr)
         assert f'"{metric}"' in src, name
@@ -85,3 +85,55 @@ def test_a_stale_source_alerts_while_a_fresh_source_does_not(db: str, world: Wor
     ages = dict(re.findall(r'nullshift_source_freshness_seconds\{source="([^"]+)"\} ([-\d.eE+]+)', text))
     assert float(ages["hr-1"]) > 7200 and float(ages["hr-2"]) < 7200
     assert fired_alerts(text) == {"SourceStale"}
+
+
+def _held_with_evidence(world: World, t, d, ev: str) -> None:  # type: ignore[no-untyped-def]
+    b, dig = world.batch(t, d, state="held")
+    world.assessment(t, b, dig, evidence=ev)
+
+
+def _gauges(db: str, t) -> dict[str, float]:  # type: ignore[no-untyped-def]
+    reg = Registry()
+    with connect("ns_release", db) as c:
+        business_metrics(c, t, reg)
+    return {k: float(v) for k, v in re.findall(r"^(nullshift_\w+) ([-\d.eE+]+)$", reg.render(), re.MULTILINE)}
+
+
+def test_evidence_gauges_are_zero_when_keys_are_absent(db: str, world: World) -> None:
+    t = world.tenant()
+    d = world.domain(t)
+    _held_with_evidence(world, t, d, "{}")
+    g = _gauges(db, t)
+    assert g["nullshift_drift_value"] == 0 and g["nullshift_drift_alert_batches"] == 0
+    assert g["nullshift_unsupported_cohort_batches"] == 0 and g["nullshift_held_score_ratio_max"] == 0
+    assert fired_alerts(Registry().render()) == set()
+
+
+def test_drift_cohort_and_score_gauges_read_the_evidence_keys(db: str, world: World) -> None:
+    t = world.tenant()
+    d = world.domain(t)
+    _held_with_evidence(world, t, d, '{"score": 9.0, "threshold": 2.0, "drift": {"value": 0.7, "alert": true},'
+                                     ' "unsupported_cohort": ["new-title"]}')
+    _held_with_evidence(world, t, d, '{"score": 1.0, "threshold": 2.0, "drift": {"value": 0.2, "alert": false},'
+                                     ' "unsupported_cohort": []}')
+    text_reg = Registry()
+    with connect("ns_release", db) as c:
+        business_metrics(c, t, text_reg)
+    g = _gauges(db, t)
+    assert g["nullshift_drift_value"] == 0.7 and g["nullshift_drift_alert_batches"] == 1
+    assert g["nullshift_unsupported_cohort_batches"] == 1 and g["nullshift_held_score_ratio_max"] == 4.5
+    assert fired_alerts(text_reg.render()) == {"ScoreAnomalous", "DriftWatchRaised"}
+
+
+def test_hold_rate_alert_needs_enough_assessments(db: str, world: World) -> None:
+    t = world.tenant()
+    d = world.domain(t)
+    for _ in range(5):  # all hold, but too few to call it a rate
+        _held_with_evidence(world, t, d, '{"hold": true}')
+    assert _gauges(db, t)["nullshift_hold_rate_24h"] == 0
+    for _ in range(20):
+        _held_with_evidence(world, t, d, '{"hold": true}')
+    reg = Registry()
+    with connect("ns_release", db) as c:
+        business_metrics(c, t, reg)
+    assert "HoldRateHigh" in fired_alerts(reg.render())
