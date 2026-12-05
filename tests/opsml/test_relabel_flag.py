@@ -26,7 +26,7 @@ def test_withdrawn_clean_label_flags_the_champion_until_the_pointer_moves(lab: L
     rig = Rig(lab.db, lab.world)
     rig.t, rig.d = lab.t, lab.d
     s = lab.stream
-    mk = lambda i: rig.mk(day=s[i].iso, features=s[i].f, label=None)  # noqa: E731
+    mk = lambda i: rig.mk(day=s[i].iso, features=s[i].f, label=None)
     hit, before, outside, fault_then_clean, kept = mk(10), mk(20), mk(400), mk(30), mk(40)
     label(lab, hit, "verified_clean", "-2 hours")
     label(lab, hit, "verified_fault", "1 second")  # withdrawn after the model: flag

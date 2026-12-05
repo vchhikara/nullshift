@@ -1,3 +1,4 @@
+# ruff: noqa: F811  (the steady fixture is imported and used as an argument)
 """E10: a wrong "clean" label cannot poison retraining beyond a written bound.
 
 THE BOUND (also in docs/evidence/contamination-bound-2026-12-05.md). Let A be the number of anchor
@@ -13,8 +14,7 @@ Residual: poison that the shadow window does not contain is not caught by rule 3
 import dataclasses
 
 import pytest
-from test_adaptation import Scenario, build  # noqa: F401  (also provides the module fixtures)
-from test_adaptation import steady  # noqa: F401
+from test_adaptation import Scenario, steady  # noqa: F401
 
 from nullshift.training import eligibility
 from nullshift.training.artifact import Rows
