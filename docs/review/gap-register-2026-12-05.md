@@ -11,7 +11,7 @@ Each item was checked against this repository at commit `d0565aa`. Verdict words
 
 Runs done on 2026-12-05: a probe through the real seal, assess and detail flow (B1), a replay of dev seed 1001 through the stream path and the live path (A1, A2), a zero-headcount call (F12), and the full test suite (596 passed, 13 skipped because Keycloak was off, 459 s). The probe file was deleted.
 
-Totals: 63 Yes, 2 Partly, 0 Unverified, 5 No (B8, F10 and F14 were confirmed as Yes on 2026-12-05).
+Totals: 63 Yes, 2 Partly, 0 Unverified, 5 No. Fix status on 2026-12-05: 13 items fixed (B1, B2, B3, B4, C1, C6, C7, D3, D4, E5, E6, E7, F12), 1 partly fixed (E2), 56 open (B8, F10 and F14 were confirmed as Yes on 2026-12-05).
 
 ## A. Live scoring differs from the tested scoring
 
@@ -28,8 +28,8 @@ Totals: 63 Yes, 2 Partly, 0 Unverified, 5 No (B8, F10 and F14 were confirmed as 
 
 | # | Gap? | Item and evidence |
 |---|---|---|
-| B3 | Yes | The Rust page says "out of 1" (`pages.rs:497`). Scores can exceed 1. |
-| B4 | Yes | "Why it was held" and the recommend wording show when `hold=false`. |
+| B3 | Yes | The Rust page says "out of 1" (`pages.rs:497`). Scores can exceed 1. **Fixed 2026-12-05 (wave 1).** |
+| B4 | Yes | "Why it was held" and the recommend wording show when `hold=false`. **Fixed 2026-12-05 (wave 1).** |
 | B5 | Yes | Reasons use all-history p95. The score uses the weekday context. |
 | B6 | Yes | A forest-only score can show no reasons. |
 | B7 | Yes | The score is a rank score that saturates. It has no probability meaning and no impact term. |
@@ -41,13 +41,13 @@ Totals: 63 Yes, 2 Partly, 0 Unverified, 5 No (B8, F10 and F14 were confirmed as 
 
 | # | Gap? | Item and evidence |
 |---|---|---|
-| C1 | Yes | The `ns_decision_bind` trigger checks the champion and assessment. It does not check the recommendation. Only `auth.release.approve` does. A caller with the `ns_release` credential can call the kernel directly. Low risk. |
+| C1 | Yes | The `ns_decision_bind` trigger checks the champion and assessment. It does not check the recommendation. Only `auth.release.approve` does. A caller with the `ns_release` credential can call the kernel directly. Low risk. **Fixed 2026-12-05 (safety wave, migration 0009).** |
 | C2 | Yes | Label verification compares names (`l.verifier <> d.reviewer`). Release separation uses subject IDs. |
 | C3 | Yes | Row-level security trusts the service to set the tenant. |
 | C4 | Yes | No urgent revoke-only path. ADR-0012 is "Proposed". |
 | C5 | Yes | No code abandons an expired approval (7 days). Only ADR-0012 point 7 proposes it. |
-| C6 | Yes | The worker leaves `manual_after=None`. The reconciler never selects `manual_recovery`. |
-| C7 | Yes | `publisher.op_id` has no domain input. The `operation` key is `(tenant_id, id)`. |
+| C6 | Yes | The worker leaves `manual_after=None`. The reconciler never selects `manual_recovery`. **Fixed 2026-12-05 (safety wave, migration 0010).** |
+| C7 | Yes | `publisher.op_id` has no domain input. The `operation` key is `(tenant_id, id)`. **Fixed 2026-12-05 (safety wave).** |
 | C8 | Yes | The health check allows `3 * interval + 30` seconds. The record updates at cycle end. |
 
 ## D. Alerts and review workload
@@ -56,8 +56,8 @@ Totals: 63 Yes, 2 Partly, 0 Unverified, 5 No (B8, F10 and F14 were confirmed as 
 |---|---|---|
 | D1 | Yes | `deploy/alerts.yml` has five operational rules. No rule for an anomalous score. |
 | D2 | Yes | No alert receiver or acknowledgement is proven. The rules are not loaded into Prometheus. |
-| D3 | Yes | A source that never delivered gives -1. The rule `> 7200` never fires. |
-| D4 | Yes | The freshness gauge takes one maximum over all sources. |
+| D3 | Yes | A source that never delivered gives -1. The rule `> 7200` never fires. **Fixed 2026-12-05 (wave 1).** |
+| D4 | Yes | The freshness gauge takes one maximum over all sources. **Fixed 2026-12-05 (wave 1).** |
 | D5 | Yes | Every batch is held. Owner decision (GOV-06). No reviewer accuracy or latency data. |
 | D6 | Yes | Drift and unsupported-cohort gauges are not built (`metrics.py:91`). |
 
@@ -66,12 +66,12 @@ Totals: 63 Yes, 2 Partly, 0 Unverified, 5 No (B8, F10 and F14 were confirmed as 
 | # | Gap? | Item and evidence |
 |---|---|---|
 | E1 | Yes | No scheduled worker polls HR, seals or assesses. |
-| E2 | Yes | A new tenant has no first model. A batch stays `sealed`. `runbooks/add-a-tenant.md:23` says "held". |
+| E2 | Yes | A new tenant has no first model. A batch stays `sealed`. `runbooks/add-a-tenant.md:23` says "held". **Partly fixed:** runbook wording fixed (wave 1). The first-model command is still open. |
 | E3 | Yes | No retraining schedule and no drift trigger. |
 | E4 | Yes | No label, promote or rollback endpoint in `review/app.py`. |
-| E5 | Yes | The runner reads `max_fraction` from its spec. `training_policy` is read nowhere in `src`. |
-| E6 | Yes | `training_eligible` takes the latest assessment and ignores `decision.assessment_id`. It accepts `approved` and `publishing`. |
-| E7 | Yes | `bounded` skips only training-anchor dates. Duplicate new dates and calibration-anchor dates pass. |
+| E5 | Yes | The runner reads `max_fraction` from its spec. `training_policy` is read nowhere in `src`. **Fixed 2026-12-05 (safety wave, migration 0009).** |
+| E6 | Yes | `training_eligible` takes the latest assessment and ignores `decision.assessment_id`. It accepts `approved` and `publishing`. **Fixed 2026-12-05 (safety wave, migration 0009).** |
+| E7 | Yes | `bounded` skips only training-anchor dates. Duplicate new dates and calibration-anchor dates pass. **Fixed 2026-12-05 (safety wave, migration 0009).** |
 | E8 | Yes | `shadow.compare` compares totals only. No family, severity or case check. |
 | E9 | Partly | The promote function checks the pointer generation. It does not check the champion named in the gate report. |
 | E10 | Yes | A wrong "clean" label can poison retraining. One contamination test exists. |
@@ -93,7 +93,7 @@ Totals: 63 Yes, 2 Partly, 0 Unverified, 5 No (B8, F10 and F14 were confirmed as 
 | F9 | Yes | The evaluation pools calibration across configurations. Live serving uses per-tenant calibration. From the report. |
 | F10 | Yes | helper search: no test injects a single privileged identity change. `test_impact.py` covers a mixed batch. |
 | F11 | Yes | `canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar. |
-| F12 | Yes | Zero headcount raises `ZeroDivisionError` in `score_raw`. `evidence.build` scores before it reports abstention. |
+| F12 | Yes | Zero headcount raises `ZeroDivisionError` in `score_raw`. `evidence.build` scores before it reports abstention. **Fixed 2026-12-05 (wave 1).** |
 | F13 | Yes | The 60-row minimum counts fitting rows. Several rows can share one day. |
 | F14 | Yes | helper search: no test gives one feature vector to two models and expects different holds. |
 | F15 | Yes | The impact policy `roles-1` is a toy title rule. No real entitlement mapping. |
@@ -129,3 +129,4 @@ The work covers every item marked Yes or Partly (62 items), after the three Unve
 
 - 2026-12-05 wave 1: B1, B2, B3, B4 and F12 fixed. Tests: `tests/safety/test_review_real_assessment.py` (3), Rust `change_tests` (2). The detail routes now open for real assessments, show old and new values (manager values as keyed pseudonyms, first 1,000 rows only) and the heading reads "What the detector found".
 - 2026-12-05 safety wave: C1, C6, C7, E5, E6 and E7 fixed (migrations 0009 and 0010). C5 stays open and needs an ADR. Tests: `tests/gov/test_gap_review_safety.py`, `tests/opsml/test_eligibility.py`, `tests/safety/test_push_delivery.py`.
+- 2026-12-05 status table update: D3 and D4 (per-source freshness and the never-delivered alert) were fixed in wave 1 and are now marked. C5 stays open and needs an ADR first. Mutation run for the new entries not done yet.
