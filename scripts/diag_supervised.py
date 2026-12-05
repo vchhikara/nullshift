@@ -67,7 +67,7 @@ def main() -> None:
     folds = 4
     res = {"folds": [], "families": {}}
     fam_hit: dict[str, list[int]] = {}
-    nh = nn = 0
+    nh = nn = oh = fair_fp = fair_n = 0
     for k in range(folds):
         test = [d for i, d in enumerate(data) if i % folds == k]
         train = [d for i, d in enumerate(data) if i % folds != k]
@@ -93,21 +93,30 @@ def main() -> None:
         Xe, _ye, me = xy(test, FIRST_EVAL, 10_000)
         s = clf.predict_proba(Xe)[:, 1]
         normal = np.array([m[0] == "normal" for m in me])
-        thr = float(np.quantile(s[normal], 0.99))  # 1% false holds on normal days of the held-out seeds
-        for (c, r), sc in zip(me, s):
+        thr_oracle = float(np.quantile(s[normal], 0.99))  # oracle: the evaluation days themselves
+        Xc, _yc, mc = xy(test, SPLITS["calibration"][0], FIRST_EVAL - 1)  # fair: the calibration days
+        sc_c = clf.predict_proba(Xc)[:, 1]
+        thr = float(np.quantile(sc_c[np.array([m[0] == "normal" for m in mc])], 0.99))
+        fair_fp += int((s[normal] > thr).sum())
+        fair_n += int(normal.sum())
+        for (c, r), sc in zip(me, s, strict=True):
             if c == "fault":
                 nn += 1
                 hit = sc > thr
                 nh += int(hit)
+                oh += int(sc > thr_oracle)
                 for fm in r["fam"]:
-                    fam_hit.setdefault(fm, [0, 0])
+                    fam_hit.setdefault(fm, [0, 0, 0])
                     fam_hit[fm][0] += int(hit)
                     fam_hit[fm][1] += 1
+                    fam_hit[fm][2] += int(sc > thr_oracle)
         res["folds"].append({"fold": k, "thr": thr, "n_test_days": len(me)})
-    res["fault_days_hit_at_1pct_fpr"] = [nh, nn]
+    res["fault_days_hit_fair_threshold"] = [nh, nn]
+    res["fault_days_hit_oracle_threshold"] = [oh, nn]
+    res["normal_false_holds_fair_threshold"] = [fair_fp, fair_n]
     res["families"] = {k: v for k, v in fam_hit.items()}
     Path(sys.argv[1]).write_text(json.dumps(res, indent=1))
-    print(json.dumps(res["fault_days_hit_at_1pct_fpr"]), json.dumps(res["families"]))
+    print(res["fault_days_hit_fair_threshold"], res["fault_days_hit_oracle_threshold"], res["normal_false_holds_fair_threshold"], json.dumps(res["families"]))
 
 
 if __name__ == "__main__":
