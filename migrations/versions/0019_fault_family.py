@@ -46,10 +46,12 @@ def downgrade() -> None:
     op.execute("DROP FUNCTION ns_selection_report_latest()")
     op.execute("DROP FUNCTION ns_label_add(uuid, text, text, text, text, text)")
     op.execute("""CREATE FUNCTION ns_label_add(p_batch uuid, p_status text, p_method text, p_verifier text,
-        p_verifier_subject text DEFAULT NULL) RETURNS bigint
-        LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-        INSERT INTO training_label (tenant_id, batch_id, status, method, verifier, verifier_subject)
-        VALUES (ns_cur_tenant(), p_batch, p_status, p_method, p_verifier, p_verifier_subject) RETURNING id; $$""")
+                             p_verifier_subject text DEFAULT NULL) RETURNS bigint
+LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  INSERT INTO training_label (tenant_id, batch_id, status, method, verifier, verifier_subject)
+  VALUES (ns_cur_tenant(), p_batch, p_status, p_method, p_verifier, p_verifier_subject)
+  RETURNING id;
+$$""")
     op.execute("REVOKE ALL ON FUNCTION ns_label_add(uuid, text, text, text, text) FROM PUBLIC")
     op.execute("GRANT EXECUTE ON FUNCTION ns_label_add(uuid, text, text, text, text) TO ns_release")
     op.execute("ALTER TABLE decision DROP COLUMN fault_family")
