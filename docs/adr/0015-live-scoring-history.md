@@ -62,3 +62,7 @@ The owner chose a learned model whose saved scoring state follows the live featu
 - The saved state lags the batches by the label delay (7 days by default). Assessment uses the latest saved state with the base batch rows as `prev`.
 - The orphan and cycle counts in the saved state are information. Scoring computes them from the base rows, as the stream does from the day before.
 - The 60-day minimum counts distinct days (F13). `artifact.load` sets `n_days` to the number of distinct dates in the training rows.
+
+## Deviation recorded on 2026-12-05 (live scoring stream)
+
+Rule 3 said scoring replays the base state with split `live`. The built code restores a copy of the saved state and replays the batch with split `train` on that copy, and the saved state itself never changes. Reason: with split `live` the features differ from `Stream` on day 92 of seed 1001 (`n_rare_title` 4 against 3), because the frozen extractor counts a repeated move inside one day only with split `train`. The equality test covers days 1 to 119 of seed 1001 (day 0 is skipped). The saved state trails by the label delay (7 days by default), because `ns_scoring_state_add` accepts only batches that `training_eligible` lists.
