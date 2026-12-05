@@ -54,7 +54,8 @@ def recommend(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, versi
         cur.execute("INSERT INTO audit_log (tenant_id, actor, event, detail) VALUES (%s,%s,%s,%s)",
                     (p.tenant, p.subject, "review_recommend", json.dumps(
                         {"batch": str(batch_id), "version": version, "digest": digest,
-                         "assessment": assessment, "verdict": verdict, "by": p.name})))
+                         "assessment": assessment, "verdict": verdict, "by": p.name,
+                         "by_subject": p.subject})))
 
 
 def approve(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, version: int,
@@ -66,7 +67,7 @@ def approve(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, version
                     (assessment, batch_id, version, digest, p.subject, max_age))
         if not cur.fetchone()["ok"]:  # type: ignore[index]
             raise Forbidden("no current recommendation from a different reviewer")
-    return kernel.approve(conn, p.tenant, batch_id, version, digest, p.name, assessment)
+    return kernel.approve(conn, p.tenant, batch_id, version, digest, p.name, assessment, p.subject)
 
 
 def reject(conn: psycopg.Connection[Any], p: Principal, batch_id: UUID, version: int,
