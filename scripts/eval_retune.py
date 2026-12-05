@@ -217,12 +217,17 @@ def main(which: str, out: str, modes: set[str]) -> None:
     allow(cfgs)
     recs: list[dict[str, Any]] = []
     by_cfg: list[list[dict[str, Any]]] = []
+    blocked: list[dict[str, str]] = []
     for n, c in enumerate(cfgs):
-        by_cfg.append(run(n, c, modes))
+        try:
+            by_cfg.append(run(n, c, modes))
+        except KeyError as e:  # generator defect (Amendment 1): the config is reported as blocked, not replaced
+            blocked.append({"config_index": str(n), "digest": c.digest(), "error": repr(e)})
+            continue
         recs += by_cfg[-1]
     res = summarize(recs, modes, FIRST_EVAL)
     res["meta"] = {"warmup_feature_days_different_from_stream": [r[0].get("warm_diff") for r in by_cfg],
-                   "which": which, "n_configs": len(cfgs), "eval_days": f"{FIRST_EVAL}-729",
+                   "blocked_configs": blocked, "which": which, "n_configs": len(cfgs), "eval_days": f"{FIRST_EVAL}-729",
                    "config_digests": [c.digest() for c in cfgs],
                    "detector_hash": __import__("freeze_detector").detector_hash()}
     Path(out).write_text(json.dumps(res, indent=1, default=list))
