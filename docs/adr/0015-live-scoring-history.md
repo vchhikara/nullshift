@@ -39,3 +39,26 @@ The owner chose a learned model whose saved scoring state follows the live featu
 - The "rare" rule (count below 2) loosens as counts grow. Watch the false-hold rate after the first refits.
 - A new migration may hold the pointer from a domain generation to its state digest (0009 or later).
 - Offline detection evidence stays valid for the frozen detector. Live behaviour needs its own matched evaluation after the refit.
+
+## Evidence fields
+
+`assess` adds these keys to `assessment.evidence`. Other components read them by these names.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `drift` | `{"value": float, "days": int, "alert": bool}` | CUSUM drift watch. `value` is the sum after this batch. `days` is the run of days with a value above 0. `alert` is true above 6.0. Read only: the saved value moves only in `advance`. It never enters `score` or `hold`. When `alert` is true, `warnings` also holds a low-urgency text. |
+| `elapsed_days` | int | Calendar days between the as-of of the base batch and of this batch. 1 when there is no base. |
+| `rate_per_day` | float or null | `n_chg / elapsed_days` when `elapsed_days` is above 1, else null. The score is not divided. |
+| `unsupported_cohort` | bool | True when this batch has a title or department the saved state has not seen (`n_unseen` above 0). |
+| `state_note` | text | Empty when the batch used saved state and a live-shaped model. Otherwise `no saved scoring state: counts start empty` and/or `model trained on offline features`. A model is live-shaped when its artifact params hold `feature_shape: "live"` (the first-model command sets it). |
+| `warnings` | list of text | Gap warning (`elapsed_days` above 1) and the drift alert text. |
+| `authorization.plans` | list | Plan records used for this batch (argument of `assess` or key `plans` of the sealed manifest). |
+| `impact.plan_covered` | list of ids | Changed ids that a plan explains. They are removed from the change set before the features are computed, as `Stream.features` does. |
+
+## Build notes (2026-12-05, stream S2)
+
+- Scoring restores a copy of the saved state and replays the batch with split `train` on that copy. The frozen extractor counts a repeated move inside one day only when the split is `train`. With split `live` the features differ from the stream on some days (test `test_live_features_with_saved_state_equal_the_stream_every_day`). The saved state is not changed by scoring. This refines decision rule 3.
+- Table `scoring_state` (migration 0011, function `ns_scoring_state_add`) points from a domain to its latest state digest. The function accepts a batch only when `training_eligible` lists it (reconciled, verified clean by another person, label delay passed). A new row must name the current latest state (compare and swap). A domain without state gets one warm-up row from the first-model command.
+- The saved state lags the batches by the label delay (7 days by default). Assessment uses the latest saved state with the base batch rows as `prev`.
+- The orphan and cycle counts in the saved state are information. Scoring computes them from the base rows, as the stream does from the day before.
+- The 60-day minimum counts distinct days (F13). `artifact.load` sets `n_days` to the number of distinct dates in the training rows.

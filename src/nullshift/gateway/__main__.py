@@ -13,8 +13,9 @@ import uvicorn
 
 from nullshift.artifacts import FileArtifactStore
 from nullshift.config import read_secret
+from nullshift.review.ratelimit import RateLimit
 
-from .app import Grant, create_app
+from .app import DEFAULT_RATE, Grant, create_app
 
 if __name__ == "__main__":
     def from_file(name: str) -> str:
@@ -33,5 +34,6 @@ if __name__ == "__main__":
                      bytes.fromhex(from_file("NS_GW_KEY")),
                      page_rows=int(os.environ.get("NS_GW_PAGE_ROWS", "3")),
                      reader_ttl=int(os.environ.get("NS_GW_READER_TTL", "300")),
-                     cursor_ttl=int(os.environ.get("NS_GW_CURSOR_TTL", "300")))
+                     cursor_ttl=int(os.environ.get("NS_GW_CURSOR_TTL", "300")),
+                     rate_limit=RateLimit(limit=int(os.environ.get("NS_GW_RATE_LIMIT", str(DEFAULT_RATE)))))
     uvicorn.run(app, host="127.0.0.1", port=int(os.environ["NS_GW_PORT"]), log_level="warning")

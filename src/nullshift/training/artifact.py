@@ -77,7 +77,7 @@ def _calibrate(m: bank.Model, cal: Rows) -> tuple[dict[str, list[float]], dict[s
 
 
 def build(train: Rows, cal: Rows, seed: int = 0, anchor_n: int | None = None,
-          anchor_cal_n: int | None = None) -> bytes:
+          anchor_cal_n: int | None = None, shape: str = "offline") -> bytes:
     """Fit once and return canonical JSON bytes. The leading `anchor_n` train rows and
     `anchor_cal_n` calibration rows are the protected anchor (default: all rows)."""
     m = bank.fit(train, seed)
@@ -88,7 +88,8 @@ def build(train: Rows, cal: Rows, seed: int = 0, anchor_n: int | None = None,
     doc = {"schema": SCHEMA, "feature_version": feature_version(), "policy_version": POLICY_VERSION,
            "model_version": bank.MODEL_VERSION, "detector_hash": detector_hash(), "libs": libs(),
            "params": {"seed": seed, "n_estimators": int(m.forest.n_estimators),
-                      "budgets": list(BUDGETS), "min_history": bank.MIN_HISTORY},
+                      "budgets": list(BUDGETS), "min_history": bank.MIN_HISTORY,
+                      "feature_shape": shape},  # "live": features came from the saved-state path
            "train": _enc(train), "cal": _enc(cal), "cal_scores": cal_scores, "thresholds": th,
            "anchor_n": a, "anchor_cal_n": ac, "anchor_digest": _anchor_digest(train, cal, a, ac),
            "fingerprint": _fingerprint(m, train)}
@@ -138,6 +139,7 @@ def load(data: bytes, digest: str) -> Loaded:
         if _anchor_digest(train, cal, d["anchor_n"], d["anchor_cal_n"]) != d["anchor_digest"]:
             raise ArtifactRejected("anchor rows changed")
         m = bank.fit(train, int(d["params"]["seed"]))
+        m.n_days = len({iso for iso, _ in train})  # F13: the 60-day minimum counts distinct days, not rows
         assert m.forest is not None
         if m.forest.n_estimators != d["params"]["n_estimators"]:
             raise ArtifactRejected("tree count differs")

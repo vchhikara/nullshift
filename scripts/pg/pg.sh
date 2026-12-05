@@ -18,7 +18,7 @@ if [ -n "${NS_PG_WAL:-}" ]; then
   OPTS="$OPTS -c archive_mode=on -c wal_level=replica -c archive_command='test ! -f \"$WAL/%f\" && cp \"%p\" \"$WAL/%f\"'"
 fi
 # Runtime roles never own tables and never bypass RLS. ns_backup is the only privileged reader (ADR-0005).
-ROLES="ns_owner ns_ingestion ns_assessment ns_release ns_publisher ns_reconciler ns_gateway ns_training ns_backup"
+ROLES="ns_owner ns_ingestion ns_assessment ns_release ns_publisher ns_reconciler ns_gateway ns_training ns_backup ns_revoker"
 
 pw() { cat "$SECRETS/$1"; }
 psql_admin() { PGPASSWORD="$(pw nsadmin)" "$BIN/psql" -h 127.0.0.1 -p $PORT -U nsadmin -X -q -v ON_ERROR_STOP=1 "$@"; }

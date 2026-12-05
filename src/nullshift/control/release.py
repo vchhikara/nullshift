@@ -56,7 +56,7 @@ def _check_held(batch: DictRow, version: int, digest: str) -> None:
 
 
 def _decide(cur: psycopg.Cursor[DictRow], batch: DictRow, new_state: str, verdict: str,
-            reviewer: str, assessment: int | None = None) -> None:
+            reviewer: str, assessment: int | None = None, subject: str | None = None) -> None:
     cur.execute(
         "UPDATE batch SET state = %s, version = version + 1 WHERE id = %s AND version = %s",
         (new_state, batch["id"], batch["version"]),
@@ -65,9 +65,9 @@ def _decide(cur: psycopg.Cursor[DictRow], batch: DictRow, new_state: str, verdic
         raise Refused("stale: batch changed")
     cur.execute(
         "INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version,"
-        " candidate_digest, assessment_id) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+        " candidate_digest, assessment_id, reviewer_subject) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
         (batch["tenant_id"], batch["id"], verdict, reviewer, batch["version"],
-         batch["candidate_digest"], assessment),
+         batch["candidate_digest"], assessment, subject),
     )
     cur.execute(
         "INSERT INTO audit_log (tenant_id, actor, event, detail) VALUES (%s, %s, %s, %s)",
@@ -77,20 +77,20 @@ def _decide(cur: psycopg.Cursor[DictRow], batch: DictRow, new_state: str, verdic
 
 
 def approve(conn: psycopg.Connection[Any], tenant: UUID, batch_id: UUID, version: int,
-            digest: str, reviewer: str, assessment: int) -> int:
+            digest: str, reviewer: str, assessment: int, subject: str | None = None) -> int:
     """Authorize the exact payload. Return the new approved generation.
 
     The decision trigger (migration 0007) checks that the assessment names the champion model at
     commit time, with the model pointer locked.
     """
     try:
-        return _approve(conn, tenant, batch_id, version, digest, reviewer, assessment)
+        return _approve(conn, tenant, batch_id, version, digest, reviewer, assessment, subject)
     except psycopg.errors.RaiseException as e:
         raise Refused(str(e)) from e
 
 
 def _approve(conn: psycopg.Connection[Any], tenant: UUID, batch_id: UUID, version: int,
-             digest: str, reviewer: str, assessment: int) -> int:
+             digest: str, reviewer: str, assessment: int, subject: str | None) -> int:
     with tenant_tx(conn, tenant) as cur:
         batch, domain = _lock(cur, batch_id)
         _check_held(batch, version, digest)
@@ -108,7 +108,7 @@ def _approve(conn: psycopg.Connection[Any], tenant: UUID, batch_id: UUID, versio
             "UPDATE identity_domain SET approved_generation = %s WHERE id = %s",
             (base + 1, domain["id"]),
         )
-        _decide(cur, batch, "approved", "approve", reviewer, assessment)
+        _decide(cur, batch, "approved", "approve", reviewer, assessment, subject)
         cur.execute(
             "INSERT INTO outbox (tenant_id, batch_id, domain_id, candidate_digest,"
             " release_generation) VALUES (%s, %s, %s, %s, %s)",

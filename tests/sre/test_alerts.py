@@ -140,3 +140,53 @@ def test_hold_rate_alert_needs_enough_assessments(db: str, world: World) -> None
     with connect("ns_release", db) as c:
         business_metrics(c, t, reg)
     assert "HoldRateHigh" in fired_alerts(reg.render())
+
+
+def test_review_metrics_count_decisions_by_verdict_and_measure_latency(db: str, world: World) -> None:
+    from nullshift.obs.review_metrics import review_metrics
+    t = world.tenant()
+    d = world.domain(t)
+    for verdict, age in (("approve", "2 hours"), ("approve", "4 hours"), ("reject", "10 minutes")):
+        b, digest = world.batch(t, d, state="approved" if verdict == "approve" else "rejected")
+        a = world.assessment(t, b, digest)
+        with world.admin.transaction():
+            world.admin.execute("SELECT set_config('app.tenant', %s, true)", (str(t),))
+            world.admin.execute("INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version,"
+                                " candidate_digest, assessment_id) VALUES (%s,%s,%s,'rita',0,%s,%s)",
+                                (t, b, verdict, digest, a))
+        with world.admin.transaction():  # test setup only: age the batch row
+            world.admin.execute("SET LOCAL session_replication_role = replica")
+            world.admin.execute("UPDATE batch SET created_at = now() - interval '9 days' WHERE id = %s", (b,))
+        with world.admin.transaction():  # the assessment time (held) differs from the creation time
+            world.admin.execute("SET LOCAL session_replication_role = replica")
+            world.admin.execute("UPDATE assessment SET created_at = now() - %s::interval WHERE batch_id = %s",
+                                (age, b))
+    reg = Registry()
+    with connect("ns_release", db) as c:
+        review_metrics(c, t, reg)
+    text = reg.render()
+    assert 'nullshift_review_decisions{verdict="approve"} 2.0' in text
+    assert 'nullshift_review_decisions{verdict="reject"} 1.0' in text
+    med = next(float(x.split()[-1]) for x in text.splitlines()
+               if x.startswith('nullshift_review_latency_median_seconds{verdict="approve"}'))
+    assert 10700 < med < 10900  # median of 2 h and 4 h is 3 h = 10800 s
+    assert "tenant" not in text and "rita" not in text
+
+
+def test_business_metrics_includes_the_review_latency_and_verdict_counts(db: str, world: World) -> None:
+    t = world.tenant()
+    d = world.domain(t)
+    b, digest = world.batch(t, d, state="approved")
+    a = world.assessment(t, b, digest)
+    with world.admin.transaction():
+        world.admin.execute("SELECT set_config('app.tenant', %s, true)", (str(t),))
+        world.admin.execute("INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version,"
+                            " candidate_digest, assessment_id) VALUES (%s,%s,'approve','rita',0,%s,%s)",
+                            (t, b, digest, a))
+    reg = Registry()
+    with connect("ns_release", db) as c:
+        business_metrics(c, t, reg)  # the one entry point: no separate call to review_metrics
+    text = reg.render()
+    assert 'nullshift_review_decisions{verdict="approve"} 1.0' in text
+    assert 'nullshift_review_latency_median_seconds{verdict="approve"}' in text
+    assert "nullshift_hold_rate_24h" in text  # the older gauges are still there

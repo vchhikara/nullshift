@@ -21,13 +21,17 @@ from typing import Any
 from uuid import UUID, uuid5
 
 import psycopg
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
 
 from nullshift.artifacts import ArtifactError, ArtifactStore
 from nullshift.control.release import tenant_tx
 from nullshift.delivery.publisher import NS
 from nullshift.gateway.pages import PageCache
 from nullshift.ingest.verify import TamperDetected, verify_view
+from nullshift.review.ratelimit import MESSAGE, RateLimit, client_key
+
+DEFAULT_RATE = 6000  # requests per minute for each client. A pull of N lines needs N / page_rows requests, so size it for that
 
 
 @dataclass(frozen=True)
@@ -55,9 +59,19 @@ def unsign(key: bytes, cursor: str) -> dict[str, Any]:
 
 def create_app(connect: Callable[[], psycopg.Connection[Any]], store: ArtifactStore,
                grants: dict[str, Grant], key: bytes, *, page_rows: int = 3,
-               reader_ttl: int = 300, cursor_ttl: int = 300, cache_bytes: int = 256 * 1024 * 1024) -> FastAPI:
+               reader_ttl: int = 300, cursor_ttl: int = 300, cache_bytes: int = 256 * 1024 * 1024,
+               rate_limit: RateLimit | None = None) -> FastAPI:
     app = FastAPI(title="nullshift-gateway")
+    limiter = rate_limit or RateLimit(limit=DEFAULT_RATE)
     cache = PageCache(cache_bytes)  # G1. cache_bytes=0 turns it off: every page then reloads the artifact
+
+    @app.middleware("http")
+    async def limit(request: Request, call_next: Callable[[Request], Any]) -> Response:
+        # Data routes only. A 429 releases nothing: it answers before any database call.
+        if request.url.path not in ("/healthz", "/readyz") and not limiter.allow(
+                client_key(request.headers, request.client.host if request.client else None)):
+            return JSONResponse({"detail": MESSAGE}, status_code=429, headers={"Retry-After": str(limiter.retry_after())})
+        return await call_next(request)  # type: ignore[no-any-return]
 
     def grant_for(authorization: str) -> Grant:
         for token, g in grants.items():

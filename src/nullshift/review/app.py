@@ -39,6 +39,7 @@ from nullshift.auth import release as authz
 from nullshift.auth.tokens import Principal, TokenVerifier, Unauthenticated
 from nullshift.control.release import Refused, tenant_tx
 from nullshift.review import labels
+from nullshift.review.ratelimit import MESSAGE, RateLimit, client_key
 from nullshift.review.session import LOGIN_COOKIE, SESSION_COOKIE, Session, Sessions
 
 PAGE = 25
@@ -103,8 +104,10 @@ CSP = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; ba
 
 
 def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
-               login: Sessions | None = None, max_body: int = MAX_BODY) -> FastAPI:
+               login: Sessions | None = None, max_body: int = MAX_BODY,
+               rate_limit: RateLimit | None = None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    limiter = rate_limit or RateLimit()
 
     secure_site = bool(login and login.cfg.redirect_uri.startswith("https://"))
 
@@ -112,7 +115,12 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
     async def headers(request: Request, call_next: Callable[[Request], Any]) -> Response:
         rid, t0 = uuid.uuid4().hex[:16], time.perf_counter()
         try:
-            r: Response = await call_next(request)
+            if request.url.path not in ("/healthz", "/readyz") and not limiter.allow(
+                    client_key(request.headers, request.client.host if request.client else None)):
+                r: Response = JSONResponse({"detail": MESSAGE}, status_code=429,
+                                           headers={"Retry-After": str(limiter.retry_after())})
+            else:
+                r = await call_next(request)
         except Exception as e:  # noqa: BLE001 - last resort: log the type only, answer with a plain 500
             log.error("unhandled error", extra={"fields": {"request_id": rid, "path": request.url.path,
                                                            "error": type(e).__name__}})
@@ -384,7 +392,7 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
                 "id": a["id"], "score": ev["score"], "threshold": ev["threshold"], "budget": ev["budget"],
                 "hold": ev["hold"], "observed": [{"measure": k, "observed": ev["features"].get(k, 0), "median": v["median"],
                               "p95": v["p95"]} for k, v in ev["expected"].items()],
-                "reasons": ev["reasons"], "uncertainty": ev["uncertainty"],
+                "reasons": ev["reasons"], "reasons_note": ev.get("reasons_note", ""), "uncertainty": ev["uncertainty"],
                 "impact": {"effects_total": len(effects),
                            "privileged_grants": len(ev["impact"].get("privileged_grants", [])),
                            "role_changes": len(ev["impact"].get("role_changes", [])),
@@ -459,12 +467,19 @@ def _evidence(ev: dict[str, Any], p: Principal, n: int, ps: Callable[[Principal,
            table("Change counts today against history", ["What was counted", "Today", "Median", "95th percentile"],
                  rows), "</section>"]
     why = "".join(f"<li>{escape(labels.measure(r['feature']))}: observed {r['observed']:g}, history 95th percentile "
-                  f"{r['history_p95']:g}</li>" for r in ev["reasons"]) or "<li>No single measure stands out.</li>"
+                  f"{r['history_p95']:g}</li>" for r in ev["reasons"]) or f"<li>{escape(ev.get('reasons_note') or labels.NO_REASON)}</li>"
     verdict = ("The detector recommends a hold." if ev["hold"]
                else "The detector does not recommend a hold. The batch still waits for a person.")
+    imp0 = ev["impact"]
     out.append(f"<section aria-labelledby='s3'><h2 id='s3'>What the detector found</h2><ul>{why}</ul>"
-               f"<p>Score {ev['score']:.3f}, hold threshold {ev['threshold']:.3f} at budget {ev['budget']}. "
-               f"{verdict} It cannot release.</p></section>")
+               f"<table><caption>Rank and impact are two separate measures</caption><thead><tr>"
+               f"<th scope='col'>Unusualness rank against this tenant's own history</th>"
+               f"<th scope='col'>Access impact (its own measure, not part of the rank)</th></tr></thead><tbody><tr>"
+               f"<td>{ev['score']:.3f} (hold threshold {ev['threshold']:.3f} at budget {ev['budget']}). "
+               f"A rank, not a probability.</td>"
+               f"<td>{len(imp0.get('effects', []))} changes to access, {len(imp0.get('privileged_grants', []))} "
+               f"privileged grants, {len(imp0.get('role_changes', []))} role changes</td></tr></tbody></table>"
+               f"<p>{verdict} It cannot release.</p></section>")
     out.append(f"<section aria-labelledby='s4'><h2 id='s4'>Uncertainty</h2><p>History {u['history_days']} days, "
                f"calibration {u['calibration_days']} days. {escape(u['note'])}. "
                f"{'Too little history: the model abstains and holds.' if u['abstain'] else ''}</p></section>")

@@ -126,6 +126,8 @@ def business_metrics(conn: psycopg.Connection[Any], tenant: UUID, reg: Registry)
                 "Held batches whose assessment is missing or stale", cur.fetchone()["n"])  # type: ignore[index]
 
         _evidence_gauges(cur, reg)
+    from nullshift.obs.review_metrics import review_metrics
+    review_metrics(conn, tenant, reg)
 
 
 HOLD_RATE_MIN_N = 20  # below this many assessments in the window the rate is noise, so the gauge is 0

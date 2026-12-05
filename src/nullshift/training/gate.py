@@ -16,7 +16,7 @@ from nullshift.training.shadow import Day, compare, report_bytes
 
 def run_gate(conn: psycopg.Connection[Any], tenant: UUID, store: ArtifactStore, challenger: UUID,
              days: list[Day], budget: float = 0.01) -> dict[str, Any]:
-    champion_id, _gen = registry.champion(conn, tenant)
+    champion_id, _gen = registry.champion(conn, tenant, registry.model_domain(conn, tenant, challenger))
     report = compare(registry.load_model(conn, tenant, store, champion_id),
                      registry.load_model(conn, tenant, store, challenger), days, budget)
     report |= {"champion_id": str(champion_id), "challenger_id": str(challenger)}

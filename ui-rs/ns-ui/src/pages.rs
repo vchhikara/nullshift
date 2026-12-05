@@ -182,7 +182,7 @@ pub fn list(
     matched: usize,
     loaded: usize,
     statuses: &[String],
-    capped: bool,
+    capped: Option<i64>,
     notice: &str,
 ) -> String {
     let pages = matched.div_ceil(PER_PAGE).max(1) as i64;
@@ -240,14 +240,20 @@ pub fn list(
     } else {
         message("", "A row script had a problem", &format!("<p>{}</p>", esc(notice)))
     };
-    let cap = if capped {
-        message(
+    let cap = match capped {
+        Some(total) => message(
             "",
             "Only part of the list is loaded",
-            "<p>The list is cut at 1000 batches. Narrow it with the filters.</p>",
-        )
-    } else {
-        String::new()
+            &format!(
+                "<p>The list shows the first {loaded} of {} batches. Narrow it with the filters.</p>",
+                if total >= 0 {
+                    total.to_string()
+                } else {
+                    "more than that many".into()
+                }
+            ),
+        ),
+        None => String::new(),
     };
     let filtered = !q.q.is_empty() || !q.status.is_empty();
     let empty = if rows.is_empty() {
@@ -447,7 +453,7 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
         })
         .unwrap_or_default();
     let reasons = if reasons.is_empty() {
-        "<li>No single count stands out. The batch is held because its overall pattern ranks as unusual.</li>".into()
+        "<li>no single reason found. The batch is held because its overall pattern ranks as unusual.</li>".into()
     } else {
         reasons
     };
@@ -514,7 +520,9 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
     format!(
         "<section class=\"card\" aria-labelledby=\"s2\"><h2 id=\"s2\">What the system saw today, compared with normal days</h2>{obs}</section>\
          <section class=\"card\" aria-labelledby=\"s3\"><h2 id=\"s3\">What the detector found</h2><ul class=\"plain\">{reasons}</ul>\
-         <p>{sc}: {score:.3}. The hold threshold is {thr:.3}, with a hold {bud} of {budv}. {verdict} The detector can never release a batch.</p></section>\
+         <table class=\"facts-table\"><caption>Rank and impact are two separate measures</caption><thead><tr><th scope=\"col\">{sc} (a rank against this tenant's own history)</th><th scope=\"col\">Access impact (its own measure, not part of the rank)</th></tr></thead>\
+         <tbody><tr><td>{score:.3} (hold threshold {thr:.3}, hold {bud} of {budv}). It is a rank, not a probability.</td><td>{ie} changes to access, {ig} privileged grants, {ir} role changes</td></tr></tbody></table>\
+         <p>{verdict} The detector can never release a batch.</p></section>\
          <section class=\"card\" aria-labelledby=\"s4\"><h2 id=\"s4\">How sure the system is</h2><p>It learned from {hd} days of history and checked itself on {cd} more days. {note}.{abstain}</p></section>\
          <section class=\"card\" aria-labelledby=\"s5\"><h2 id=\"s5\">What would change in access if you approve</h2><div class=\"facts\">\
          <div><b>{et}</b><span>{ef}</span></div><div><b>{pg}</b><span>{pv}</span></div><div><b>{rc}</b><span>Role changes</span></div></div>{eff}{epager}</section>\
@@ -526,7 +534,10 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
             observed,
             "No counts are on record."
         ),
-        sc = term("score", "Unusualness score"),
+        sc = term("score", "Unusualness rank"),
+        ie = i(&a["impact"]["effects_total"]),
+        ig = i(&a["impact"]["privileged_grants"]),
+        ir = i(&a["impact"]["role_changes"]),
         score = a["score"].as_f64().unwrap_or(0.0),
         thr = a["threshold"].as_f64().unwrap_or(0.0),
         verdict = if a["hold"].as_bool().unwrap_or(true) {
@@ -755,5 +766,31 @@ mod change_tests {
         assert!(!yes.contains("out of 1") && yes.contains("The detector recommends a hold."));
         let no = page(json!([]), false);
         assert!(no.contains("does not recommend a hold") && no.contains("still waits for a person"));
+    }
+
+    #[test]
+    fn the_score_is_a_rank_and_impact_has_its_own_column() {
+        let h = page(json!([]), true);
+        assert!(h.contains("rank against this tenant's own history"), "{h}");
+        assert!(h.contains("not a probability") && h.contains("Access impact"), "{h}");
+        assert!(h.contains("no single reason found"), "{h}");
+        assert!(crate::labels::TERMS.iter().any(|t| t.key == "score"
+            && t.text.contains("rank against this tenant's own history")
+            && !t.text.contains("0 to 1")));
+    }
+
+    #[test]
+    fn a_capped_list_states_the_true_total() {
+        let q = super::ListQ {
+            q: String::new(),
+            status: String::new(),
+            page: 1,
+            state: "held".into(),
+            sort: "sealed".into(),
+            desc: false,
+        };
+        let h = super::list(&[], &q, 0, 1000, &[], Some(1500), "");
+        assert!(h.contains("first 1000 of 1500 batches"), "{h}");
+        assert!(!super::list(&[], &q, 0, 3, &[], None, "").contains("Only part of the list"));
     }
 }

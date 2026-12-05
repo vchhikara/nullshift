@@ -57,3 +57,5 @@ def event(k: str) -> str:
 
 def state(k: str) -> str:
     return _of(STATE, k)
+
+NO_REASON = "no single reason found"  # B6: shown when no single measure explains a hold

@@ -6,7 +6,8 @@ cd "$(dirname "$0")"
 run() { java -XX:+UseParallelGC -cp "$TLA_JAR" tlc2.TLC -nowarning -deadlock -workers 8 -config "$1" MC.tla; }
 run ReleaseKernel.cfg | grep -E "Model checking completed|states generated|Error"
 for pair in BugNoDomainCheck:NoTwoReleasesFromOneBase BugNoFence:NoStaleWrite \
-            BugNoReadback:ReconciledOnlyWithEffect BugResend:NotSentMeansNothingSent; do
+            BugNoReadback:ReconciledOnlyWithEffect BugResend:NotSentMeansNothingSent \
+            BugNoStop:StopMeansNoNewAttempt BugAbandonExposed:NoUnapprovedEffect; do
   cfg=${pair%%:*}; inv=${pair##*:}
   run "$cfg.cfg" | grep -q "Invariant $inv is violated" || { echo "bug variant $cfg NOT detected"; exit 1; }
   echo "bug variant $cfg detected ($inv): OK"
