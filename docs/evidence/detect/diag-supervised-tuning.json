@@ -1,0 +1,62 @@
+{
+ "folds": [
+  {
+   "fold": 0,
+   "thr": 0.9367313262643779,
+   "n_test_days": 860
+  },
+  {
+   "fold": 1,
+   "thr": 0.6773440587102162,
+   "n_test_days": 645
+  },
+  {
+   "fold": 2,
+   "thr": 0.7893079518681791,
+   "n_test_days": 645
+  },
+  {
+   "fold": 3,
+   "thr": 0.5334894253784496,
+   "n_test_days": 645
+  }
+ ],
+ "families": {
+  "privileged_exposure": [
+   138,
+   140
+  ],
+  "bulk_designation": [
+   134,
+   136
+  ],
+  "gradual": [
+   602,
+   802
+  ],
+  "graph_corruption": [
+   138,
+   140
+  ],
+  "correlated_org": [
+   102,
+   104
+  ],
+  "mapping_change": [
+   137,
+   145
+  ],
+  "mass_status": [
+   126,
+   129
+  ],
+  "integrity": [
+   53,
+   68
+  ]
+ },
+ "fault_days_hit_at_1pct_fpr": [
+  1093,
+  1309
+ ]
+}
