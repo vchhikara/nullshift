@@ -1,10 +1,15 @@
-import sys, json
+import json
 import multiprocessing as mp
+import sys
+from pathlib import Path
+
 sys.path.insert(0, "scripts")
-import numpy as np
 import eval_retune as E
+import numpy as np
 from eval_detect import ML_FAMILIES, cls_of
+
 from nullshift.detect import bank
+
 
 def job(a):
     n, c = a
@@ -27,7 +32,7 @@ if __name__ == "__main__":
     out = {"n_normal": len(normal), "n_fault": len(faults)}
     for k in ("combined", "policy"):
         ns = np.array([r["scores"][k] for r in normal])
-        def fh(t): return float((ns >= t).mean())
+        def fh(t, ns=ns): return float((ns >= t).mean())
         fs = np.array([r["scores"][k] for r in faults])
         d = {}
         for rc in (0.9, 0.95, 0.97, 0.99, 0.995, 1.0):
@@ -50,5 +55,5 @@ if __name__ == "__main__":
                 fam[f] = {"days": len(x), "fh_at_100pct": fh(x.min()), "fh_at_95pct": fh(np.sort(x)[::-1][int(np.ceil(.95*len(x)))-1])}
         d["family"] = fam
         out[k] = d
-    json.dump(out, open(sys.argv[1], "w"), indent=1)
+    Path(sys.argv[1]).write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
