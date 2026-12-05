@@ -32,7 +32,7 @@ def test_positive_control_approve_releases_exact_payload(db: str, world: World) 
     assert world.row("SELECT approved_generation FROM identity_domain WHERE id=%s", d) == (1,)
     assert world.row("SELECT candidate_digest, release_generation FROM outbox WHERE batch_id=%s",
                      b) == (digest, 1)
-    assert world.row("SELECT count(*) FROM audit_log WHERE tenant_id=%s", t) == (1,)
+    assert world.row("SELECT count(*) FROM audit_log WHERE tenant_id=%s AND event <> 'review_recommend'", t) == (1,)  # the fixture adds the recommendation
 
 
 @pytest.mark.parametrize("version,digest_ok", [(1, True), (0, False)])

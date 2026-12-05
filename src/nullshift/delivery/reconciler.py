@@ -40,8 +40,8 @@ class Reconciler:
                     cur.execute(
                         "SELECT DISTINCT ON (x.domain_id) x.id, x.domain_id, x.release_generation,"
                         " x.payload_digest FROM operation x JOIN batch b ON b.id = x.batch_id"
-                        " WHERE x.state IN ('ATTEMPTED', 'CONFIRMED', 'UNCERTAIN')"
-                        " AND b.state IN ('publishing', 'uncertain')"
+                        " WHERE x.state IN ('ATTEMPTED', 'CONFIRMED', 'UNCERTAIN', 'MANUAL')"
+                        " AND b.state IN ('publishing', 'uncertain', 'manual_recovery')"
                         " ORDER BY x.domain_id, x.release_generation")
                     todo = cur.fetchall()
                 for r in todo:

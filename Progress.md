@@ -24,6 +24,11 @@ Not done (next work period, in this order):
 Commands run: new tests `tests/safety/test_review_real_assessment.py` (3 passed), Rust `change_tests` (2 passed), `tests/sre/test_alerts.py`, `tests/sre/test_obs.py`, ruff, mypy, clippy, fmt. Full suite result: see the line below.
 Full suite after wave 1: 601 passed, 13 skipped (Keycloak off, private seeds) in 462 s. Before wave 1: 596 passed.
 
+## Outside gap review, safety wave (2026-12-05, PLAN.md {#rd-gap-fixes}, {#rev-cap}, {#rev-elig-fix})
+
+Done (uncommitted until the full suite below passes): C1 and E5, E6, E7 (migration 0009), C7 (domain in `op_id`, stored operation ID wins for in-flight batches), C6 (migration 0010: the reconciler reads back `manual_recovery` batches. A matching readback reconciles. Worker setting `NS_MANUAL_AFTER`, default 10). New mutation entries: 11 (run `scripts/mutation_check.py` with Keycloak stopped, about 70 minutes, not run yet). Requirement changes in tests: default batch state in the ops rig is `reconciled`, the audit count ignores `review_recommend`, the sec fixture opts out of the fixture recommendation, privileges golden has `ns_training_cap()` and `MANUAL -> CONFIRMED` is a legal operation edge.
+Open: C5 (needs an ADR first, see PLAN.md decisions), A1 to A6 (ADR-0015), E2, E8, E9, small items B5, B6, B9, B10, C8, G6, G8, owner items.
+
 ## 1M benchmark (2026-12-04, PLAN.md {#as-1m})
 
 State: done. The 1M full-snapshot tier finished `ok` under EXTENDED limits (8 GiB RSS, 1 GiB MemAvailable, no time limit, 30-minute stall check). Section 9 sets 10 GiB and 60 minutes, and the owner replaced those limits for this run, so the result is labeled an extended-limit run. Details: `docs/evidence/perf/README.md`.

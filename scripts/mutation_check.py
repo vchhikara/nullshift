@@ -27,9 +27,9 @@ def fn_replace(sig: str, old: str, new: str) -> str:
 
 def view_without(old: str, new: str = "") -> str:
     """SQL that recreates the training_eligible view from the migration text with `old` replaced."""
-    text = (ROOT / "migrations/versions/0006_review_adapt.py").read_text()
-    sql = text[text.index("CREATE VIEW training_eligible"):]
-    sql = sql[:sql.index(";") + 1]
+    text = (ROOT / "migrations/versions/0009_gap_review_safety.py").read_text()
+    sql = text[text.index("CREATE OR REPLACE VIEW training_eligible"):]
+    sql = sql[:sql.index(";") + 1].replace("CREATE OR REPLACE VIEW", "CREATE VIEW", 1)
     assert old in sql, old
     return ("DROP VIEW training_eligible; " + sql.replace(old, new, 1)
             + " GRANT SELECT ON training_eligible TO ns_training;")
@@ -193,11 +193,38 @@ MUTATIONS = [
      view_without("AND now() - d.decided_at >= coalesce(p.label_delay, interval '7 days')"), ""),
     ("eligibility accepts any label status", "sql", view_without("AND l.status = 'verified_clean'"), ""),
     ("eligibility accepts any batch state", "sql",
-     view_without("WHERE b.state IN ('approved', 'publishing', 'reconciled')", "WHERE true"), ""),
+     view_without("WHERE b.state = 'reconciled'", "WHERE true"), ""),
     ("eligibility accepts rejected decisions", "sql",
      view_without("AND d.verdict = 'approve'"), ""),
     ("eligibility ignores later fault labels", "sql",
      view_without("ORDER BY l.id DESC LIMIT 1", "ORDER BY l.id ASC LIMIT 1"), ""),
+    ("eligibility ignores the assessment the approval names", "sql",
+     view_without("JOIN assessment a ON a.tenant_id = b.tenant_id AND a.id = d.assessment_id",
+                  "JOIN assessment a ON a.tenant_id = b.tenant_id AND a.batch_id = b.id"), ""),
+    ("eligibility returns many rows for one day", "sql",
+     view_without("DISTINCT ON (b.tenant_id, a.evidence ->> 'date')", ""), ""),
+    ("decision trigger accepts the approver's own recommendation", "sql",
+     fn_replace("ns_decision_bind()", "AND detail->>'by' <> NEW.reviewer", "AND true"), ""),
+    ("decision trigger accepts an old recommendation", "sql",
+     fn_replace("ns_decision_bind()", "AND at > now() - interval '1 hour'", "AND true"), ""),
+    ("decision trigger accepts a reject recommendation", "sql",
+     fn_replace("ns_decision_bind()", "AND detail->>'verdict' = 'approve'", "AND true"), ""),
+    ("decision trigger needs no recommendation", "sql",
+     fn_replace("ns_decision_bind()", "IF NOT EXISTS (", "IF false AND NOT EXISTS ("), ""),
+    ("operation ID ignores the domain", "src",
+     'f"{tenant}|{domain}|{target}|{release_generation}|{action}"', 'f"{tenant}|{target}|{release_generation}|{action}"',
+     "nullshift/delivery/publisher.py"),
+    ("publisher ignores the stored operation ID", "src",
+     'oid = UUID(str(info["op"]))', "pass", "nullshift/delivery/publisher.py"),
+    ("training may raise the database cap", "src",
+     "return policy if wanted is None else min(policy, wanted)", "return policy if wanted is None else wanted",
+     "nullshift/training/eligibility.py"),
+    ("adaptation keeps repeated days", "src",
+     "if r[0] not in seen:\n            seen.add(r[0])", "if r[0] not in seen:\n            pass",
+     "nullshift/training/eligibility.py"),
+    ("reconciler skips manual recovery batches", "src",
+     "AND b.state IN ('publishing', 'uncertain', 'manual_recovery')", "AND b.state IN ('publishing', 'uncertain')",
+     "nullshift/delivery/reconciler.py"),
     ("a model may label data", "sql",
      "ALTER TABLE training_label DROP CONSTRAINT training_label_method_check", ""),
     ("training login may read batches", "sql", "GRANT SELECT ON batch TO ns_training", ""),
@@ -225,7 +252,7 @@ MUTATIONS = [
     ("model actions need no model role", "src", "if role not in p.roles:", "if False:",
      "nullshift/auth/models.py"),
     ("labels need no verifier role", "src", '"verifier" in p.roles', "True", "nullshift/auth/models.py"),
-    ("screen shows raw employee ids", "src", 'escape(ps(p, c["id"]))', 'escape(c["id"])',
+    ("screen shows raw employee ids", "src", 'if i in nm else ps(p, i))', 'if i in nm else i)',
      "nullshift/review/app.py"),
     ("screen ignores the token domains", "src",
      '"SELECT * FROM batch WHERE id = %s AND domain_id = ANY(%s)"',

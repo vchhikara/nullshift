@@ -21,6 +21,18 @@ def eligible_rows(conn: psycopg.Connection[Any], tenant: UUID) -> Rows:
                 for r in cur.fetchall()]
 
 
+def cap(conn: psycopg.Connection[Any], tenant: UUID) -> float:
+    """The adaptation limit of the tenant (database policy, 0.3 when the tenant has none)."""
+    with tenant_tx(conn, tenant) as cur:
+        cur.execute("SELECT ns_training_cap() AS c")
+        return float(cur.fetchone()["c"])  # type: ignore[index]
+
+
+def effective_fraction(policy: float, wanted: float | None) -> float:
+    """The caller may lower the database limit and never raise it."""
+    return policy if wanted is None else min(policy, wanted)
+
+
 def audit_sample(batch_ids: list[str], rate: float, key: str) -> list[str]:
     """Deterministic independent sample of unflagged batches for human verification. It does not
     depend on any score, so labels are not limited to batches the detector held."""
@@ -29,10 +41,15 @@ def audit_sample(batch_ids: list[str], rate: float, key: str) -> list[str]:
             if int.from_bytes(hashlib.sha256(f"{key}|{b}".encode()).digest()[:4], "big") < cut]
 
 
-def bounded(anchor: Rows, eligible: Rows, max_fraction: float) -> Rows:
-    """Anchor first, then the most recent new days, at most `max_fraction` of the anchor size."""
-    seen = {iso for iso, _ in anchor}
-    new = [r for r in eligible if r[0] not in seen]
+def bounded(anchor: Rows, eligible: Rows, max_fraction: float, skip: frozenset[str] = frozenset()) -> Rows:
+    """Anchor first, then the most recent new days, at most `max_fraction` of the anchor size.
+    A day appears once: days already in the anchor (or in `skip`) and repeated days are dropped."""
+    seen = {iso for iso, _ in anchor} | set(skip)
+    new: Rows = []
+    for r in eligible:
+        if r[0] not in seen:
+            seen.add(r[0])
+            new.append(r)
     cap = int(max_fraction * len(anchor))
     return anchor + (new[-cap:] if cap > 0 else [])
 
@@ -43,6 +60,6 @@ def adapt(anchor_train: Rows, anchor_cal: Rows, eligible: Rows, max_fraction: fl
     `max_fraction` of the anchor) fill the model history first, the most recent share refreshes
     the calibration set so thresholds can follow legitimate drift. Contaminated eligible days
     would reach the calibration set too, which the shadow gate must catch."""
-    new = bounded(anchor_train, eligible, max_fraction)[len(anchor_train):]
+    new = bounded(anchor_train, eligible, max_fraction, frozenset(iso for iso, _ in anchor_cal))[len(anchor_train):]
     k = len(new) - int(cal_share * len(new))
     return anchor_train + new[:k], anchor_cal + new[k:]

@@ -49,7 +49,7 @@ class UI:
             impact={"effects": [[i, "update"] for i in ids], "privileged_grants": ids[:2],
                     "role_changes": ids[:3]},
             plans=[{"plan_id": "plan-7", "size": n_changes}])
-        return b, digest, self.world.assessment(self.t, b, digest, evidence=json.dumps(ev))
+        return b, digest, self.world.assessment(self.t, b, digest, evidence=json.dumps(ev), recommend=False)
 
     def h(self, sub: str, *roles: str, tenant: uuid.UUID | None = None,
           domains: list[uuid.UUID] | None = None) -> dict[str, str]:

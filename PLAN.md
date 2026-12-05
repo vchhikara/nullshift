@@ -82,8 +82,8 @@ tech: PostgreSQL outbox, pull gateway, push publisher, separate fake IGA with it
 - [x] Pass the full list of safety cases with zero unapproved effects {#rd-matrix}
   tech: tests/safety/ (31), tests/gov/test_delivery_schema.py (36), independent oracle unapproved_effects, positive controls, formal/ (4 bug variants), scripts/mutation_check.py (38 of 38 detected). Not covered: dead-letter queue, restore mismatch, legitimate reorg rows (M3), urgent revocation code
   from: roadmap
-- [ ] Close the release and recovery gaps found by the outside review {#rd-gap-fixes}
-  tech: gap register C1 (trigger checks the recommendation, migration 0009), C5, C6, C7 (domain in the operation ID, check in-flight batches first)
+- [~] Close the release and recovery gaps found by the outside review {#rd-gap-fixes}
+  tech: gap register C1 (migration 0009), C6 (migration 0010), C7 done. C5 (abandon an expired approval) open: needs its own ADR first
   from: roadmap
 
 ## Keep tenants and people apart {#identity-security}
@@ -207,7 +207,7 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
   tech: gap register B1 to B4. assess.py writes `fields` plus pseudonymised old and new manager values, both consumers use `.get`, Rust hermetic tests, committed probe test
 - [x] Say "too little data" for an empty batch instead of failing {#rev-empty}
   tech: gap register F12. Guard in assess.py, detector stays frozen
-- [ ] Read the training limit from the database policy {#rev-cap}
+- [x] Read the training limit from the database policy {#rev-cap}
   tech: gap register E5. helper check 2026-12-05: `ns_training` has no right on `training_policy` (column `max_adapt_fraction`). Needs migration 0009 with a SECURITY DEFINER function `ns_training_cap()`, the privilege golden file and then runner.py. Moved to the safety wave
 - [ ] Keep the live scoring history between batches {#rev-live-state}
   tech: gap register A1 to A6. Needs an ADR first. Saved extractor state per domain, plans, replay test
@@ -215,7 +215,7 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 - [ ] Give a new tenant a first model with one command {#rev-first-model}
   tech: gap register E2 and the runbook wording
   from: roadmap
-- [ ] Make training use the approved assessment and one row per day {#rev-elig-fix}
+- [x] Make training use the approved assessment and one row per day {#rev-elig-fix}
   tech: gap register E6, E7. New migration for the training_eligible view
   from: roadmap
 - [ ] Make the promotion gate check protected cases and the current champion {#rev-gate-fix}
@@ -225,6 +225,8 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
   tech: gap register D3, D4. metrics.py, alerts.yml, test_alerts.py
 
 ## decisions
+
+- 2026-12-05 Safety wave (written before the C6 code). Migration 0009 holds C1 (decision trigger checks a current recommendation from a different reviewer), E5 (`ns_training_cap()`), E6 and E7 (view takes the approval's assessment, reconciled batches only, one row per day). C7: `op_id` includes the domain, and the publisher keeps the stored operation ID for in-flight batches. C6 (migration 0010): the reconciler also reads back batches in `manual_recovery`. A readback that matches the sealed digest moves the batch to `reconciled` over the existing `manual_recovery -> reconciled` edge, and the operation guard gets `MANUAL -> CONFIRMED`. No operator can force a state, no resend. The worker reads `NS_MANUAL_AFTER` (default 10 readbacks). C5 stays open: the abandon path needs the outbox generation key, the domain pointer and `domain_guard` changed together (ADR-0012 point 7 warning). It gets its own ADR before code.
 
 - 2026-12-05 Live scoring history ({#rev-live-state}, owner answers, written before code). (1) Learned model with saved scoring state that follows the live feature shape (ADR-0015 rewritten). State advances only from reconciled, `verified_clean` batches. (2) CUSUM runs as a separate drift watch with saved state: an evidence note and a low-urgency alert, never part of the hold score (owner confirmed 2026-12-05). (3) Elapsed days: warning and a per-day rate in the evidence, no score division (owner confirmed 2026-12-05). (4) No edit to `src/nullshift/detect/`. The advance step uses the existing split `train` rule.
 

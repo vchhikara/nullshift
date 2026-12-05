@@ -128,3 +128,4 @@ The work covers every item marked Yes or Partly (62 items), after the three Unve
 ## Status log
 
 - 2026-12-05 wave 1: B1, B2, B3, B4 and F12 fixed. Tests: `tests/safety/test_review_real_assessment.py` (3), Rust `change_tests` (2). The detail routes now open for real assessments, show old and new values (manager values as keyed pseudonyms, first 1,000 rows only) and the heading reads "What the detector found".
+- 2026-12-05 safety wave: C1, C6, C7, E5, E6 and E7 fixed (migrations 0009 and 0010). C5 stays open and needs an ADR. Tests: `tests/gov/test_gap_review_safety.py`, `tests/opsml/test_eligibility.py`, `tests/safety/test_push_delivery.py`.

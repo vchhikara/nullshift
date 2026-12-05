@@ -1,5 +1,6 @@
 """Real PostgreSQL fixtures. Needs the server from `scripts/pg/pg.sh start`."""
 import hashlib
+import json
 import os
 import uuid
 from collections.abc import Iterator
@@ -97,7 +98,7 @@ class World:
         return m
 
     def assessment(self, tenant: uuid.UUID, batch: uuid.UUID, digest: str, version: int = 0,
-                   evidence: str = "{}") -> int:
+                   evidence: str = "{}", recommend: bool = True) -> int:
         m = self.champion(tenant)
         row = self.row(
             "INSERT INTO assessment (tenant_id, batch_id, batch_version, candidate_digest, model_id,"
@@ -106,6 +107,14 @@ class World:
             " FROM model_artifact WHERE tenant_id = %s AND id = %s RETURNING id",
             tenant, batch, version, digest, evidence, "0" * 64, tenant, m)
         assert row is not None
+        # The decision trigger needs a current recommendation from another reviewer (migration 0009).
+        if recommend:
+            self.admin.execute(
+                "INSERT INTO audit_log (tenant_id, actor, event, detail)"
+                " VALUES (%s, %s, 'review_recommend', %s::jsonb)",
+                (tenant, "fixture-subject", json.dumps({
+                    "batch": str(batch), "version": version, "digest": digest, "assessment": row[0],
+                    "verdict": "approve", "by": "fixture-recommender"})))
         return row[0]  # type: ignore[no-any-return]
 
     def source(self, tenant: uuid.UUID, domain: uuid.UUID, external_id: str = "hr-1") -> uuid.UUID:

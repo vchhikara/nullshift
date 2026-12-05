@@ -13,7 +13,7 @@ from hrfix import MockHr, org, row
 from igafix import MockIga
 from nullshift.control.release import Refused, approve, reject, tenant_tx
 from nullshift.delivery.publisher import op_id
-from nullshift.delivery.target import IgaClient
+from nullshift.delivery.target import IgaClient, Readback
 
 
 class Crash(BaseException):
@@ -186,7 +186,7 @@ def test_duplicate_requests_and_non_idempotent_target(rig: Rig) -> None:
     rig.deliver()
     body = rig.store.get(rig.tenant, rig.world.row(  # type: ignore[index]
         "SELECT canonical_digest FROM batch_manifest WHERE batch_id=%s", b)[0])
-    oid = op_id(rig.tenant, "iga-1", 1)
+    oid = op_id(rig.tenant, rig.domain, "iga-1", 1)
     c = rig.iga.client("push")
     for _ in range(2):  # an idempotent target answers the duplicate without a new effect
         assert c.send(oid, rig.domain, 1, body).status == 200
@@ -264,7 +264,7 @@ def test_reconciler_needs_an_authentic_readback(rig: Rig) -> None:
 def test_expired_or_stale_lease_cannot_commit(rig: Rig) -> None:
     b, d, v = rig.held()
     rig.approve(b, d, v)
-    oid = op_id(rig.tenant, "iga-1", 1)
+    oid = op_id(rig.tenant, rig.domain, "iga-1", 1)
     with connect("ns_publisher", rig.db) as c:
         def call(sql: str, *a: Any) -> Any:
             with tenant_tx(c, rig.tenant) as cur:
@@ -451,3 +451,62 @@ def test_rotation_serves_the_next_tenant_when_the_first_has_new_work(
     assert pub.run_once([a.tenant, b.tenant]).confirmed == 1
     assert world.row("SELECT count(*) FROM operation WHERE tenant_id=%s", b.tenant) == (1,)
     assert world.row("SELECT count(*) FROM operation WHERE tenant_id=%s", a.tenant) == (1,)
+
+
+def test_an_operation_made_under_the_old_id_formula_still_completes(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    """C7 upgrade path: the claim returns the stored ID, so the new formula never creates a second operation."""
+    from nullshift.delivery import publisher as pubmod
+    b, d, v = rig.held()
+    rig.approve(b, d, v)
+    legacy = uuid.uuid5(pubmod.NS, f"{rig.tenant}|iga-1|1|release")  # the formula before the domain joined it
+    monkeypatch.setattr(pubmod, "op_id", lambda *a, **k: legacy)
+    pub = rig.publisher(max_attempts=1)
+    pub.target = IgaClient("http://127.0.0.1:9", "x", rig.iga.key, 0.5)  # nothing listens: stays NOT_SENT
+    pub.run_once([rig.tenant])
+    assert rig.op("id, state") == (legacy, "NOT_SENT")
+    monkeypatch.undo()  # the real formula is back
+    assert rig.publisher().run_once([rig.tenant]).confirmed == 1
+    assert rig.op("id, count(*) OVER ()") == (legacy, 1)
+    assert rig.reconciler().run_once([rig.tenant]).reconciled == 1
+    clean(rig)
+
+
+class _Readback:
+    """A target whose readback states what a person fixed by hand."""
+
+    def __init__(self, state: str, generation: int, digest: str) -> None:
+        self.rb = Readback(state, generation, digest, "mac")
+
+    def readback(self, domain: object) -> Readback:
+        return self.rb
+
+
+def _into_manual(rig: Rig) -> uuid.UUID:
+    b, d, v = rig.held()
+    rig.approve(b, d, v)
+    rig.iga.faults(partial_at=3)
+    assert rig.publisher().run_once([rig.tenant]).uncertain == 1
+    rec = rig.reconciler(manual_after=2)
+    rec.run_once([rig.tenant])
+    assert rec.run_once([rig.tenant]).manual == 1
+    assert rig.state(b) == "manual_recovery"
+    return b
+
+
+def test_manual_recovery_ends_only_on_a_matching_readback(rig: Rig) -> None:
+    """C6: the reconciler keeps reading back a manual_recovery batch. A partial or wrong readback changes
+    nothing. A complete readback with the sealed digest reconciles it. Nothing is resent."""
+    b = _into_manual(rig)
+    digest, gen = rig.op("payload_digest, release_generation")
+    for rb in (_Readback("partial", gen, digest), _Readback("complete", gen, "0" * 64)):
+        r = rig.reconciler(manual_after=2)
+        r.target = rb  # type: ignore[assignment]
+        out = r.run_once([rig.tenant])
+        assert out.reconciled == 0 and rig.state(b) == "manual_recovery" and rig.pointers() == (1, 0)
+    r = rig.reconciler(manual_after=2)
+    r.target = _Readback("complete", gen, digest)  # type: ignore[assignment]
+    assert r.run_once([rig.tenant]).reconciled == 1
+    assert rig.state(b) == "reconciled" and rig.pointers() == (1, 1)
+    assert rig.op("state") == ("CONFIRMED",)
+    assert len(rig.iga.ledger()["apply_log"]) == 1  # never resent
+    clean(rig)

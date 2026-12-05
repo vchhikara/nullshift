@@ -18,7 +18,7 @@ class Env:
         self.t = world.tenant()
         self.d = world.domain(self.t)
         self.b, self.digest = world.batch(self.t, self.d)
-        self.a = world.assessment(self.t, self.b, self.digest)
+        self.a = world.assessment(self.t, self.b, self.digest, recommend=False)
 
     def who(self, sub: str, *roles: str, tenant: uuid.UUID | None = None,
             domains: list[uuid.UUID] | None = None) -> Principal:

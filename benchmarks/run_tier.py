@@ -591,6 +591,12 @@ def cycle(run: Run, tag: str, idx: int, env: dict[str, Any], procs: Procs, delta
     run.pause_point(f"before {k('approve')}")
     if st["state"] == "held":
         run.die_at(k("approve"), "before")
+        with psycopg.connect(dsn("nsadmin", db), autocommit=True) as a_:  # the decision trigger needs a recommendation
+            a_.execute("INSERT INTO audit_log (tenant_id, actor, event, detail) VALUES (%s, 'bench-recommender',"
+                       " 'review_recommend', %s::jsonb)",
+                       (tenant, json.dumps({"batch": str(st["batch"]), "version": st["version"],
+                                            "digest": st["manifest"]["manifest_digest"], "assessment": st["assessment"],
+                                            "verdict": "approve", "by": "bench-recommender"})))
         with psycopg.connect(dsn("ns_release", db)) as c:
             timed(run, k("approve"), lambda: approve(c, tenant, st["batch"], st["version"],
                                                      st["manifest"]["manifest_digest"], "bench-rev", st["assessment"]))

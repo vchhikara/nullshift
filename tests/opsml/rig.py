@@ -19,7 +19,7 @@ class Rig:
                                 (self.t, delay))
         self.n = 0
 
-    def mk(self, *, state: str = "approved", verdict: str = "approve", reviewer: str = "alan",
+    def mk(self, *, state: str = "reconciled", verdict: str = "approve", reviewer: str = "alan",
            label: str | None = "verified_clean", verifier: str = "vera", method: str = "human_check",
            age: str = "30 days", tenant: uuid.UUID | None = None, day: str | None = None,
            features: dict[str, float] | None = None) -> uuid.UUID:

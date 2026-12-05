@@ -30,9 +30,10 @@ from .target import Ambiguous, IgaClient, NotSent
 NS = UUID("6f1c2d3e-0000-4000-8000-4e756c6c5368")  # fixed namespace for operation IDs
 
 
-def op_id(tenant: UUID, target: str, release_generation: int, action: str = "release") -> UUID:
-    """Deterministic, so a restarted worker reuses the same operation ID."""
-    return uuid5(NS, f"{tenant}|{target}|{release_generation}|{action}")
+def op_id(tenant: UUID, domain: UUID, target: str, release_generation: int, action: str = "release") -> UUID:
+    """Deterministic, so a restarted worker reuses the same operation ID. The domain is part of it:
+    generations count per domain, so two domains of one tenant can share a target and a generation."""
+    return uuid5(NS, f"{tenant}|{domain}|{target}|{release_generation}|{action}")
 
 
 @dataclass
@@ -116,8 +117,9 @@ class Publisher:
     def _release(self, conn: psycopg.Connection[Any], tenant: UUID, domain: UUID, batch: UUID,
                  gen: int, fence: int, rep: Report) -> None:
         body = verify_sealed(conn, self.store, tenant, batch, fence=fence)
-        oid = op_id(tenant, self.name, gen)
+        oid = op_id(tenant, domain, self.name, gen)
         info = self._fn(conn, tenant, "SELECT ns_claim_release(%s, %s, %s)", batch, oid, fence)
+        oid = UUID(str(info["op"]))  # an operation made under an older formula keeps its stored ID
         if info["state"] != "NOT_SENT":  # UNCERTAIN, CONFIRMED...: never send again
             rep.uncertain += info["state"] == "UNCERTAIN"
             return

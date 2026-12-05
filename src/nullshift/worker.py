@@ -150,7 +150,13 @@ def build(mode: str, env: dict[str, str] | os._Environ[str]) -> tuple[Callable[[
         store = FileArtifactStore(Path(env.get("NS_ARTIFACTS", str(config.ROOT / "var" / "artifacts"))))
         pub = Publisher(connect, store, target, env.get("NS_IGA_TARGET", "iga-1"), holder, budget=budget)
         return (lambda: pub.run_once(tenants)), interval
-    rec = Reconciler(connect, target, holder)
+    try:
+        manual_after = int(env.get("NS_MANUAL_AFTER", "10"))
+    except ValueError as e:
+        raise WorkerError("NS_MANUAL_AFTER must be a whole number") from e
+    if not 1 <= manual_after <= 1000:
+        raise WorkerError("NS_MANUAL_AFTER must be 1 to 1000")
+    rec = Reconciler(connect, target, holder, manual_after=manual_after)
     return (lambda: rec.run_once(tenants)), interval
 
 

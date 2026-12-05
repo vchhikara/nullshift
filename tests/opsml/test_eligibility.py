@@ -1,4 +1,5 @@
 """OPSML-02, OPSML-03: eligibility is decided in PostgreSQL. Approval alone grants nothing."""
+import json
 import uuid
 
 import psycopg
@@ -143,3 +144,50 @@ def test_label_wrapper_needs_the_verifier_role_and_the_scope(rig: Rig, db: str) 
     with connect("ns_release", db) as c:
         amodels.label(c, who("vera", "verifier"), b, "verified_clean")
     assert len(rig.seen()) == 1
+
+
+@pytest.mark.parametrize("state", ["approved", "publishing", "uncertain", "manual_recovery"])
+def test_only_a_reconciled_batch_is_eligible(rig: Rig, state: str) -> None:
+    rig.mk(state=state)
+    assert rig.seen() == []
+
+
+def test_the_assessment_named_by_the_approval_supplies_the_features(rig: Rig) -> None:
+    b = rig.mk(features={"n_chg": 3.0})
+    later = rig.world.assessment(rig.t, b, rig.world.row("SELECT candidate_digest FROM batch WHERE id=%s", b)[0],  # type: ignore[index]
+                                 evidence=json.dumps({"date": "2025-01-01", "features": {"n_chg": 99.0}}))
+    assert later
+    with connect("ns_training", rig.db) as c:
+        rows = eligibility.eligible_rows(c, rig.t)
+    assert [r[1]["n_chg"] for r in rows] == [3.0]  # the newest assessment is ignored
+
+
+def test_one_row_per_day_the_latest_decision_wins(rig: Rig) -> None:
+    rig.mk(day="2025-02-01", age="40 days", features={"n_chg": 1.0})
+    rig.mk(day="2025-02-01", age="30 days", features={"n_chg": 2.0})
+    with connect("ns_training", rig.db) as c:
+        rows = eligibility.eligible_rows(c, rig.t)
+    assert [(d, f["n_chg"]) for d, f in rows] == [("2025-02-01", 2.0)]
+
+
+def test_new_days_are_unique_and_skip_the_calibration_anchor_days() -> None:
+    f = {"n_chg": 1.0}
+    anchor, cal = [("d1", f), ("d2", f)], [("c1", f)]
+    new = [("d3", f), ("d3", f), ("c1", f), ("d4", f)]
+    t, c = eligibility.adapt(anchor, cal, new, 1.0)
+    days = [d for d, _ in t + c]
+    assert sorted(days) == sorted(set(days)) and "d3" in days and "d4" in days
+
+
+def test_the_training_cap_comes_from_the_database_policy(rig: Rig) -> None:
+    with connect("ns_training", rig.db) as c:
+        assert eligibility.cap(c, rig.t) == 0.3  # no policy row: the default
+    rig.world.admin.execute("INSERT INTO training_policy (tenant_id, max_adapt_fraction) VALUES (%s, 0.1)", (rig.t,))
+    with connect("ns_training", rig.db) as c:
+        assert eligibility.cap(c, rig.t) == 0.1
+
+
+def test_the_caller_may_lower_the_training_cap_and_never_raise_it() -> None:
+    assert eligibility.effective_fraction(0.3, None) == 0.3
+    assert eligibility.effective_fraction(0.3, 0.1) == 0.1
+    assert eligibility.effective_fraction(0.3, 0.9) == 0.3
