@@ -1,7 +1,8 @@
 """E11: a label that changes after a promotion puts the champion in doubt.
 
 A day was labelled clean, the champion trained on it, and then a person withdrew the label
-(verified fault or unverified) after the promotion. The champion may have learned a fault as normal.
+(verified fault or unverified) after the model was built. That covers the time up to the promotion,
+the time after it, and a rollback to an older model. The champion may have learned a fault as normal.
 `flag_champion` records one flag per such batch (table `champion_flag`, append-only) and returns the
 open flags. A flag is open while the pointer still names that champion at that generation, so a new
 promotion or a rollback closes it. The action is a person's: refit (propose a new model) or roll back.
@@ -25,7 +26,7 @@ JOIN LATERAL (SELECT status, verified_at FROM training_label WHERE batch_id = b.
               ORDER BY id DESC LIMIT 1) l ON true
 JOIN decision d ON d.batch_id = b.id AND d.verdict = 'approve'
 JOIN assessment a ON a.id = d.assessment_id
-WHERE b.domain_id = %s AND l.status <> 'verified_clean' AND l.verified_at > %s
+WHERE b.domain_id = %s AND l.status <> 'verified_clean' AND l.verified_at > %s  -- withdrawn after the model was built
   AND EXISTS (SELECT 1 FROM training_label o WHERE o.batch_id = b.id AND o.status = 'verified_clean')
 """
 
@@ -44,9 +45,8 @@ def flag_champion(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: U
     """Record new flags for the current champion of `domain`. Return every open flag."""
     champ, gen = registry.champion(conn, tenant, domain)
     with tenant_tx(conn, tenant) as cur:
-        cur.execute("SELECT max(at) AS at FROM model_event WHERE model_id = %s AND generation = %s"
-                    " AND kind IN ('bootstrap', 'promote', 'rollback')", (champ, gen))
-        since = cur.fetchone()["at"]  # type: ignore[index]
+        cur.execute("SELECT created_at FROM model_artifact WHERE id = %s", (champ,))
+        since = cur.fetchone()["created_at"]  # type: ignore[index]
         cur.execute(WITHDRAWN, (domain, since))
         withdrawn = cur.fetchall()
     if withdrawn:
