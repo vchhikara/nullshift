@@ -21,7 +21,8 @@ function ns_assessment model_guard()
 function ns_assessment ns_assessment_add(p_batch uuid, p_version integer, p_digest text, p_model uuid, p_evidence jsonb)
 function ns_assessment ns_assessment_current(p_assessment bigint, p_batch uuid, p_version integer, p_digest text)
 function ns_assessment ns_cur_tenant()
-function ns_assessment ns_model_gate(p_model uuid, p_passed boolean, p_gate_digest text)
+function ns_assessment ns_model_gate(p_model uuid, p_passed boolean, p_gate_digest text, p_champion uuid)
+function ns_assessment ns_resolve_domain(p_domain uuid)
 function ns_assessment operation_guard()
 table ns_backup alembic_version: SELECT
 table ns_backup assessment: SELECT
@@ -40,6 +41,7 @@ table ns_backup model_pointer: SELECT
 table ns_backup operation: SELECT
 table ns_backup outbox: SELECT
 table ns_backup reader_lease: SELECT
+table ns_backup release_stop: SELECT
 table ns_backup source: SELECT
 table ns_backup tenant: SELECT
 table ns_backup training_eligible: SELECT
@@ -54,6 +56,7 @@ function ns_backup manifest_guard()
 function ns_backup model_guard()
 function ns_backup operation_guard()
 table ns_gateway generation_activation: SELECT
+table ns_gateway release_stop: SELECT
 function ns_gateway append_only_guard()
 function ns_gateway batch_guard()
 function ns_gateway domain_guard()
@@ -89,6 +92,7 @@ table ns_publisher effect_receipt: SELECT
 table ns_publisher lease: SELECT
 table ns_publisher operation: SELECT
 table ns_publisher outbox: SELECT
+table ns_publisher release_stop: SELECT
 function ns_publisher append_only_guard()
 function ns_publisher batch_guard()
 function ns_publisher domain_guard()
@@ -114,6 +118,7 @@ table ns_reconciler identity_domain: SELECT
 table ns_reconciler lease: SELECT
 table ns_reconciler operation: SELECT
 table ns_reconciler outbox: SELECT
+table ns_reconciler release_stop: SELECT
 table ns_reconciler source: SELECT
 table ns_reconciler tenant: SELECT
 function ns_reconciler append_only_guard()
@@ -142,6 +147,7 @@ table ns_release model_event: SELECT
 table ns_release model_pointer: SELECT
 table ns_release operation: SELECT
 table ns_release outbox: SELECT,INSERT
+table ns_release release_stop: SELECT
 table ns_release source: SELECT
 table ns_release tenant: SELECT
 table ns_release training_label: SELECT
@@ -156,11 +162,13 @@ function ns_release ns_assessment_current(p_assessment bigint, p_batch uuid, p_v
 function ns_release ns_batch_history(p_batch uuid)
 function ns_release ns_cur_tenant()
 function ns_release ns_has_recommendation(p_batch uuid, p_version integer, p_digest text, p_not_by text, p_max_age integer)
-function ns_release ns_label_add(p_batch uuid, p_status text, p_method text, p_verifier text)
+function ns_release ns_label_add(p_batch uuid, p_status text, p_method text, p_verifier text, p_verifier_subject text)
 function ns_release ns_model_bootstrap(p_model uuid, p_actor text)
-function ns_release ns_model_freeze(p_on boolean, p_actor text)
+function ns_release ns_model_freeze(p_on boolean, p_actor text, p_domain uuid)
 function ns_release ns_model_promote(p_model uuid, p_expected_gen integer, p_actor text)
 function ns_release ns_model_rollback(p_model uuid, p_expected_gen integer, p_actor text)
+function ns_release ns_release_abandon(p_batch uuid, p_actor text)
+function ns_release ns_resolve_domain(p_domain uuid)
 function ns_release ns_review_ok(p_assessment bigint, p_batch uuid, p_version integer, p_digest text, p_not_by text, p_max_age integer)
 function ns_release operation_guard()
 table ns_training tenant: SELECT
@@ -173,6 +181,7 @@ function ns_training lease_guard()
 function ns_training manifest_guard()
 function ns_training model_guard()
 function ns_training ns_cur_tenant()
-function ns_training ns_model_register(p_digest text, p_feature text, p_policy text, p_proposer text)
+function ns_training ns_model_register(p_digest text, p_feature text, p_policy text, p_proposer text, p_domain uuid)
+function ns_training ns_resolve_domain(p_domain uuid)
 function ns_training ns_training_cap()
 function ns_training operation_guard()
