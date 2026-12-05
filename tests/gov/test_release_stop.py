@@ -77,8 +77,8 @@ def test_the_revoker_login_has_no_approval_or_write_rights(db: str, world: World
     with connect("ns_revoker", db) as c:
         for sql in ("SELECT count(*) FROM batch", "SELECT count(*) FROM decision",
                     "UPDATE batch SET state = 'rejected'", "UPDATE identity_domain SET approved_generation = 9",
-                    "INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version, candidate_digest)"
-                    " VALUES (gen_random_uuid(), gen_random_uuid(), 'reject', 'x', 0, 'x')",
+                    ("INSERT INTO decision (tenant_id, batch_id, verdict, reviewer, batch_version, candidate_digest)"
+                     " VALUES (gen_random_uuid(), gen_random_uuid(), 'reject', 'x', 0, 'x')"),
                     "SELECT ns_model_promote(gen_random_uuid(), 1, 'x')",
                     "SELECT ns_claim_release(gen_random_uuid(), gen_random_uuid(), 1)"):
             with pytest.raises(psycopg.errors.InsufficientPrivilege):

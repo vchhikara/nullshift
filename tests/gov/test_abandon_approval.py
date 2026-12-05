@@ -78,13 +78,13 @@ def test_only_the_newest_release_and_only_an_approved_batch_can_be_abandoned(db:
 
 
 def test_the_pointer_cannot_move_back_without_an_abandoned_release(db: str, world: World) -> None:
-    t, d, b = approved(db, world)
+    _t, d, _b = approved(db, world)
     with pytest.raises(psycopg.Error, match="only for an abandoned release"):
         world.admin.execute("UPDATE identity_domain SET approved_generation = 0 WHERE id=%s", (d,))
 
 
 def test_two_live_releases_still_cannot_share_a_generation(db: str, world: World) -> None:
-    t, d, b = approved(db, world)
+    t, d, _b = approved(db, world)
     other, digest = world.batch(t, d, base=0)
     with pytest.raises(psycopg.errors.UniqueViolation):
         world.admin.execute(
@@ -93,7 +93,7 @@ def test_two_live_releases_still_cannot_share_a_generation(db: str, world: World
 
 
 def test_only_the_release_login_may_abandon(db: str, world: World) -> None:
-    t, d, b = approved(db, world)
+    _t, _d, b = approved(db, world)
     expire(world, b)
     for role in ("ns_publisher", "ns_revoker", "ns_reconciler", "ns_assessment"):
         with connect(role, db) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
