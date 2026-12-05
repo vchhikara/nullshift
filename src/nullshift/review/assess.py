@@ -98,8 +98,9 @@ def assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
     m, base, cand, changes, iso = x["m"], x["base"], x["cand"], x["changes"], x["iso"]
     plans = x["plans"] if plans is None else plans
     state, _ = sv.latest(conn, store, tenant, x["domain"])
-    ex = sv.extractor(state, _clean(base), iso)  # scoring reads the counts and never changes them
-    od, explained = sv.day(iso, "live", _clean(cand),
+    ex = sv.extractor(state, _clean(base), iso)  # a copy built from the saved bytes: the saved state never changes
+    # split "train" on the copy counts repeated moves inside the day like the stream does
+    od, explained = sv.day(iso, "train", _clean(cand),
                            {i: (None if r is None else _clean({i: r})[i]) for i, r in changes.items()},
                            _clean(base), plans)
     f = ex.step(od)

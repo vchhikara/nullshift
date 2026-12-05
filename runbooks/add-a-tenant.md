@@ -18,6 +18,16 @@ A tenant is one customer. It has its own rows, walled off in the database. Addin
 - Sign in as the new user. The batch list is empty. It does not show another tenant's batches.
 - `scripts/add_tenant.py` with the same name prints `"created": "no"`.
 
-## Not covered by this page
+## Make the first model
 
-A new tenant has no champion model. The detector cannot score a batch without one. The system then fails closed: the batch stays in the `sealed` state (it does not reach `held`), no assessment exists, and approval is refused. Training and promoting the first model has no operator command yet. See the production readiness report, section "Gaps that remain".
+A new tenant has no champion model. Until one exists the system fails closed: a batch stays `sealed`, it does not reach `held`, and no assessment exists.
+
+Put the tenant's clean history in one folder. Use one canonical NDJSON snapshot per day, named `YYYY-MM-DD.ndjson`. You assert that this history is clean. The first day is the baseline. Keep at least 91 consecutive days (60 for training, 30 for calibration, plus the baseline).
+
+```bash
+uv run python -m nullshift.training.first_model --tenant <tenant id> --history <folder> --db nullshift_dev
+```
+
+The command replays the days through the same extractor the live path uses, fits and registers the first model, makes it champion and saves the warm-up scoring state of the domain. Add `--domain <domain id>` when the tenant has more than one domain. It prints the model id. It refuses a tenant that already has a champion, a domain that already has saved state, and a history that is too short. After it ran, the next sealed batch of the tenant becomes `held` and gets an assessment.
+
+Later batches advance the saved state only after they are reconciled and labelled `verified_clean` (see ADR-0015).

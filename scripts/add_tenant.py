@@ -6,7 +6,7 @@ It writes with the database owner login `nsadmin` (the same way the migrations a
 touches an existing tenant: when a tenant with the same name exists it prints that tenant and stops.
 It prints one JSON line with the ids. Use them for the Keycloak user attributes `tenant` and `domains`
 and for NS_WORKER_TENANTS. A new tenant has no champion model, so batches cannot be assessed until
-one is registered and promoted (fail closed). That step is not part of this script.
+one is made (fail closed). Make it with `python -m nullshift.training.first_model` (runbooks/add-a-tenant.md).
 """
 import argparse
 import json

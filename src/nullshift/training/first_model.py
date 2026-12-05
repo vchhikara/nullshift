@@ -46,7 +46,15 @@ def replay(days: list[tuple[str, Rows]]) -> tuple[artifact.Rows, sv.State]:
     return out, sv.State(ex.trans, ex.seen, ex.prev_orphans, ex.prev_cycles)
 
 
-def make_first_model(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID, domain: UUID,
+class Logins:
+    """The three runtime logins the steps need. Each keeps its own database rights."""
+
+    def __init__(self, training: psycopg.Connection[Any], release: psycopg.Connection[Any],
+                 assessment: psycopg.Connection[Any]) -> None:
+        self.training, self.release, self.assessment = training, release, assessment
+
+
+def make_first_model(lg: Logins, store: ArtifactStore, tenant: UUID, domain: UUID,
                      days: list[tuple[str, Rows]], cal_days: int | None = None, seed: int = 0) -> UUID:
     if len({iso for iso, _ in days}) != len(days):
         raise Refused("the history has a repeated day")
@@ -57,18 +65,18 @@ def make_first_model(conn: psycopg.Connection[Any], store: ArtifactStore, tenant
         raise Refused(f"need {bank.MIN_HISTORY} training days and {MIN_CAL} calibration days, "
                       f"got {len(train)} and {len(cal)}")
     try:
-        registry.champion(conn, tenant)
+        registry.champion(lg.release, tenant)
     except Refused:
         pass
     else:
         raise Refused("the tenant already has a champion model")
-    if sv.latest(conn, store, tenant, domain)[1] is not None:
+    if sv.latest(lg.assessment, store, tenant, domain)[1] is not None:
         raise Refused("the domain already has saved scoring state")
-    model = registry.register(conn, tenant, store,
+    model = registry.register(lg.training, tenant, store,
                               artifact.build(train, cal, seed, shape="live"), "first-model")
-    with tenant_tx(conn, tenant) as cur:
+    with tenant_tx(lg.release, tenant) as cur:
         cur.execute("SELECT ns_model_bootstrap(%s, %s)", (model, "first-model"))
-    sv.save(conn, store, tenant, domain, None, state, None)
+    sv.save(lg.assessment, store, tenant, domain, None, state, None)
     return model
 
 
@@ -76,7 +84,7 @@ def read_history(d: Path) -> list[tuple[str, Rows]]:
     return [(f.name.removesuffix(".ndjson"), parse_ndjson(f.read_bytes())) for f in sorted(d.glob("*.ndjson"))]
 
 
-def main(argv: list[str], conn: psycopg.Connection[Any] | None = None, store: ArtifactStore | None = None) -> int:
+def main(argv: list[str], lg: Logins | None = None, store: ArtifactStore | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--tenant", required=True)
     ap.add_argument("--domain", help="the domain id, needed only when the tenant has more than one")
@@ -84,14 +92,16 @@ def main(argv: list[str], conn: psycopg.Connection[Any] | None = None, store: Ar
     ap.add_argument("--db", default=os.environ.get("NS_REVIEW_DB", "nullshift_dev"))
     a = ap.parse_args(argv)
     tenant = UUID(a.tenant)
-    if conn is None:
+    if lg is None:
         from nullshift import config
-        s = config.load()
-        pw = (s.secrets_dir / "nsadmin").read_text().strip()
-        conn = psycopg.connect(f"host={s.pg_host} port={s.pg_port} dbname={a.db} user=nsadmin password={pw}",
-                               autocommit=True)
+        cfg = config.load()
+
+        def login(role: str) -> psycopg.Connection[Any]:
+            return psycopg.connect(f"host={cfg.pg_host} port={cfg.pg_port} dbname={a.db} user={role}"
+                                   f" password={(cfg.secrets_dir / role).read_text().strip()}")
+        lg = Logins(login("ns_training"), login("ns_release"), login("ns_assessment"))
     store = store or FileArtifactStore(Path(os.environ.get("NS_ARTIFACTS", Path(__file__).resolve().parents[3] / "var" / "artifacts")))
-    with tenant_tx(conn, tenant) as cur:
+    with tenant_tx(lg.assessment, tenant) as cur:
         cur.execute("SELECT id FROM identity_domain ORDER BY id")
         ids = [r["id"] for r in cur.fetchall()]
     domain = UUID(a.domain) if a.domain else (ids[0] if len(ids) == 1 else None)
@@ -99,7 +109,7 @@ def main(argv: list[str], conn: psycopg.Connection[Any] | None = None, store: Ar
         print("refuse: give --domain (one of the tenant's domains)", file=sys.stderr)
         return 2
     try:
-        m = make_first_model(conn, store, tenant, domain, read_history(a.history))
+        m = make_first_model(lg, store, tenant, domain, read_history(a.history))
     except (Refused, psycopg.Error) as e:
         print(f"refuse: {e}", file=sys.stderr)
         return 2
