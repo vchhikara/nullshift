@@ -226,6 +226,8 @@ tech: Prometheus metrics, OpenTelemetry, structured logs
 
 ## decisions
 
+- 2026-12-05 Finish phase (owner order, reviewed). The 49 open gap items are done in six streams (S1 to S6) in parallel work streams with helper scripts for narrow work. Plan, acceptance per item and the status table: `docs/plan-detail.md`. Rules: the lead alone edits shared records, at most 4 streams at once, migrations are renumbered at merge, D5 keeps hold-every-batch, F1 to F4 follow a pre-registered protocol with one refreeze, G5 uses application-level encryption. Residuals that keep Gap Now at Yes: F6 (second person), G5 (platform KMS and WORM), D2 if the download is declined, G2 and G3 hardware limits.
+
 - 2026-12-05 Owner order after the reviewer review: nothing is deferred. All 16 owner-decision items are Open and get done now, except G7 (sessions, TLS and a real IdP need a production setup that does not exist yet, so G7 stays Deferred). Owner rule (same day): an item that needs a real HR field or a real IGA model stays Deferred. So F11 (real HR field set) and F15 (real IGA role model) are Deferred together with G7. F1 to F4 stay Open and use synthetic data (a detector change needs a refreeze and a new hidden draw first).
 
 
