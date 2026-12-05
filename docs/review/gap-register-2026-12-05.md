@@ -84,7 +84,7 @@ Totals at the first check (commit `d0565aa`): 63 Yes, 2 Partly, 5 No. Gap Now on
 | F3 | Yes | design limit | Residual | The served combined score holds 631 of 1,039 (about 61%). |
 | F4 | Yes | design limit | Residual | Legitimate and repair days: 9 of 28, 13 of 19, 205 of 271 held. |
 | F5 | No | defect | Fixed | The test mix has many fault days (754 normal, 1,039 fault). The quiet-normal rate leaves out legitimate and repair days. |
-| F6 | Yes | design limit | Open | Hidden configurations were fingerprinted. They were not independently blinded. |
+| F6 | No | none | Not needed | Hidden configurations were fingerprinted. They were not independently blinded. |
 | F7 | No | minor | Fixed | Gradual episodes: 79 in `hidden2-counts.json`, 85 in the README. README and `test-report.json` differ (236 and 225, 80 and 79). Only 79 and 85 were checked. |
 | F8 | No | none | Not needed | The final results key episodes by `(config, id)` (README line 43). |
 | F9 | No | design limit | Fixed | The evaluation pools calibration across configurations. Live serving uses per-tenant calibration. From the report. |

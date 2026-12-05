@@ -1,4 +1,4 @@
-# ADR-0017: Five items move into the design scope (F6, F11, F15, G3, G5)
+# ADR-0017: Four items move into the design scope (F11, F15, G3, G5). F6 leaves the scope
 
 Status: Accepted by the owner (2026-12-05). Acceptance criteria are fixed here before any code or test outcome.
 Evidence: `docs/review/gap-register-2026-12-05.md`.
@@ -25,7 +25,10 @@ Done means: (1) ingest accepts and stores the fields, old batches still load. (2
 Replace the title rule `roles-1` with a role-to-entitlement catalog: privilege tiers and separation-of-duty pairs. Label it a synthetic entitlement model. It does not replace a real IGA model.
 Done means: (1) a catalog file with a version and a digest. (2) A change that gives two entitlements of a forbidden pair is flagged. (3) A tier-3 grant forces a hold (the rule `gov-rules-1` already holds privileged grants). (4) Tests and one mutation entry.
 
-### F6. Independent blinding of hidden configurations
+### F6. Removed from the scope (owner, 2026-12-05)
+The data is synthetic, so independent blinding has no value now. Status: Not needed. Revisit when real data exists. The text below is kept as history only.
+
+#### F6 history: independent blinding of hidden configurations
 Build the tool: a person generates the hidden configurations, seals them with a commit hash, and publishes the hash before tuning starts. The reveal step checks the hash. The blinding step is a human step (`kind: human` in PLAN.md).
 Done means: tool and runbook exist and the commit and reveal steps pass tests. The row stays Residual until a named person has run the blinding step. A process, a helper or another session of this project is not independent.
 
