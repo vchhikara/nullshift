@@ -244,7 +244,7 @@ def build(mode: str, env: dict[str, str] | os._Environ[str]) -> tuple[Callable[[
             gap, mem = float(env.get("NS_RETRAIN_INTERVAL", "3600")), int(env.get("NS_RETRAIN_MEM_MB", "8192"))
             limit = float(env.get("NS_RETRAIN_TIMEOUT", "600"))
         except ValueError as e:
-            raise WorkerError("the NS_RETRAIN_* settings must be numbers") from e
+            raise WorkerError("the retrain settings must be numbers") from e
         if not (0 < every <= 3650 and 0 < floor <= every and 0.2 <= gap <= 86400 and 512 <= mem <= 1_000_000
                 and 1 <= limit <= 86400):
             raise WorkerError("NS_RETRAIN_EVERY_DAYS 0 to 3650, NS_RETRAIN_MIN_DAYS above 0 and at most the first, "
