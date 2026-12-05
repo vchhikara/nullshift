@@ -143,7 +143,7 @@ def seal(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID, doma
         "kind": info["kind"], "source_generation": info["generation"],
         "from_generation": info["from_generation"], "as_of": info["as_of"],
         "base_generation": base_gen, "base_canonical_digest": base_digest,
-        "parts": part_meta, "rows": info["rows"],
+        "parts": part_meta, "rows": info["rows"], "plans": fetched.plans,
         "raw_digest": raw_digest, "canonical_digest": canonical_digest, "diff_digest": diff_digest,
         "diff_counts": d["counts"], "mapping_version": MAPPING_VERSION,
         "rules_version": rules.version, "schema_version": info["schema_version"],

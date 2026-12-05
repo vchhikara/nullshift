@@ -16,6 +16,9 @@ class Day:
     iso: str
     f: dict[str, float]
     fault: bool  # truth label, used only here, never by a detector
+    family: str = ""  # fault family (for example "privileged_exposure"), used only here
+    severity: str = ""  # for example "severe"
+    protected: bool = False  # a case the challenger must keep holding
 
 
 def compare(champion: Loaded, challenger: Loaded, days: list[Day], budget: float = 0.01) -> dict[str, Any]:
@@ -34,6 +37,19 @@ def compare(champion: Loaded, challenger: Loaded, days: list[Day], budget: float
         reasons.append("challenger lost protected severe cases")
     if n["false_holds"] > c["false_holds"]:
         reasons.append("challenger adds false holds")
+    # E8: totals can hide a swap (lose one family, gain another). Compare each group and each case.
+    held = {name: {d.iso: m.hold(d.iso, d.f, budget) for d in days if d.fault}
+            for name, m in (("champion", champion), ("challenger", challenger))}
+    for attr, plural in (("family", "families"), ("severity", "severities")):
+        groups = {getattr(d, attr) for d in days if d.fault and getattr(d, attr)}
+        out[plural] = {g: {name: sum(held[name][d.iso] for d in days if d.fault and getattr(d, attr) == g)
+                                for name in held} for g in sorted(groups)}
+        for g, v in out[plural].items():
+            if v["challenger"] < v["champion"]:
+                reasons.append(f"challenger lost {attr} {g}")
+    lost = sorted(d.iso for d in days if d.fault and d.protected and held["champion"][d.iso] and not held["challenger"][d.iso])
+    out["protected_lost"] = lost
+    reasons += [f"challenger lost protected case {iso}" for iso in lost]
     out["passed"], out["reasons"] = not reasons, reasons
     return out
 

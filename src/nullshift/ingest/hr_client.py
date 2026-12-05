@@ -41,6 +41,7 @@ class Limits:
 class Fetched:
     info: dict[str, Any]
     parts: dict[int, bytes] = field(default_factory=dict)  # raw bytes exactly as received
+    plans: list[dict[str, Any]] = field(default_factory=list)  # plan records for the as-of date, see `fetch_plans`
 
     def rows_of(self, seq: int) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = json.loads(self.parts[seq])["rows"]
@@ -117,6 +118,19 @@ class HrClient:
         if rows != info["rows"]:
             raise InconsistentManifest(f"manifest says {info['rows']} rows, received {rows}")
         return Fetched(info=info, parts=dict(sorted(got.items())))
+
+    def fetch_plans(self, date: str) -> list[dict[str, Any]]:
+        """Authorized plan records (plan_id, scope_digest, size) for one date, sorted by plan_id.
+        Same credential and retries as the data calls. A reply of another shape raises."""
+        doc = self._send("GET", "/v1/plans", params={"date": date}).json()
+        try:
+            if doc["source_id"] != self.source_id or doc["date"] != date:
+                raise ScopeMismatch("plan reply is for another source or date")
+            plans = [{"plan_id": str(x["plan_id"]), "scope_digest": str(x["scope_digest"]), "size": int(x["size"])}
+                     for x in doc["plans"]]
+        except (KeyError, TypeError, ValueError):
+            raise InconsistentManifest("plan reply is not of the expected shape") from None
+        return sorted(plans, key=lambda x: x["plan_id"])
 
     def _page(self, cursor: str) -> httpx.Response:
         lim = self.limits
