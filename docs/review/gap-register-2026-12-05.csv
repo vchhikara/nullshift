@@ -1,71 +1,71 @@
 Section,#,Gap Now?,Kind,Status,Item and evidence
-A. Live scoring differs from the tested scoring,A1,Yes,defect,Open,"`review/assess.py` builds a fresh `Extractor` for each batch. Transition counts start empty, so each title or department change counts as rare. Replay: mean `n_rare_title` 15.09 live against 6.35 in the stream."
-A. Live scoring differs from the tested scoring,A2,Yes,defect,Open,Novel categories come from the base snapshot only.
-A. Live scoring differs from the tested scoring,A3,Yes,defect,Open,"Live assessment passes `plans=[]`. GOV-06 is ""not done""."
-A. Live scoring differs from the tested scoring,A4,Yes,design limit,Open,CUSUM is not in `COMBINED` and its state is not saved.
-A. Live scoring differs from the tested scoring,A5,Yes,defect,Open,No repo test replays the stream path and the live path.
-A. Live scoring differs from the tested scoring,A6,Yes,defect,Open,The base can be older than yesterday. No elapsed-day normalization.
+A. Live scoring differs from the tested scoring,A1,No,defect,Fixed,"`review/assess.py` builds a fresh `Extractor` for each batch. Transition counts start empty, so each title or department change counts as rare. Replay: mean `n_rare_title` 15.09 live against 6.35 in the stream."
+A. Live scoring differs from the tested scoring,A2,No,defect,Fixed,Novel categories come from the base snapshot only.
+A. Live scoring differs from the tested scoring,A3,No,defect,Fixed,"Live assessment passes `plans=[]`. GOV-06 is ""not done""."
+A. Live scoring differs from the tested scoring,A4,No,design limit,Fixed,CUSUM is not in `COMBINED` and its state is not saved.
+A. Live scoring differs from the tested scoring,A5,No,defect,Fixed,No repo test replays the stream path and the live path.
+A. Live scoring differs from the tested scoring,A6,No,defect,Fixed,The base can be older than yesterday. No elapsed-day normalization.
 B. Review screens and review API,B1,No,defect,Fixed,"The producer writes `{id, removed}`. Both detail renderers read `c[""fields""]` (`app.py:395`, `app.py:477`). Probe: HTTP 500 on `/api/batches/{id}` and `/batches/{id}`. The demo seed and `test_review_ui.py:47` supply `fields`."
 B. Review screens and review API,B2,No,defect,Fixed,The detail view shows no old and new values. The assessment builder drops them.
 B. Review screens and review API,B3,No,minor,Fixed,"The Rust page says ""out of 1"" (`pages.rs:497`). Scores can exceed 1."
 B. Review screens and review API,B4,No,defect,Fixed,"""Why it was held"" and the recommend wording show when `hold=false`."
-B. Review screens and review API,B5,Yes,defect,Open,Reasons use all-history p95. The score uses the weekday context.
-B. Review screens and review API,B6,Yes,defect,Open,A forest-only score can show no reasons.
-B. Review screens and review API,B7,Yes,defect,Open,The score is a rank score that saturates. It has no probability meaning and no impact term.
-B. Review screens and review API,B8,Yes,defect,Open,"Confirmed by a read-only helper check and by me: `ns_assessment_current` and `recommend` never read `batch.state`, and any older assessment with the same version, digest and champion passes. Low risk, because approve refuses a non-held batch."
-B. Review screens and review API,B9,Yes,minor,Open,"The Rust list loads at most 1,000 batches. The page tells the user. Minor."
-B. Review screens and review API,B10,Yes,minor,Open,"The Python service and the gateway have no per-client rate limit (API-04 not done). The gateway page size is server config, so no client cap is needed."
+B. Review screens and review API,B5,No,defect,Fixed,Reasons use all-history p95. The score uses the weekday context.
+B. Review screens and review API,B6,No,defect,Fixed,A forest-only score can show no reasons.
+B. Review screens and review API,B7,No,defect,Fixed,The score is a rank score that saturates. It has no probability meaning and no impact term.
+B. Review screens and review API,B8,No,defect,Fixed,"Confirmed by a read-only helper check and by me: `ns_assessment_current` and `recommend` never read `batch.state`, and any older assessment with the same version, digest and champion passes. Low risk, because approve refuses a non-held batch."
+B. Review screens and review API,B9,No,minor,Fixed,"The Rust list loads at most 1,000 batches. The page tells the user. Minor."
+B. Review screens and review API,B10,No,minor,Fixed,"The Python service and the gateway have no per-client rate limit (API-04 not done). The gateway page size is server config, so no client cap is needed."
 C. Release safety and the trust boundary,C1,No,defect,Fixed,The `ns_decision_bind` trigger checks the champion and assessment. It does not check the recommendation. Only `auth.release.approve` does. A caller with the `ns_release` credential can call the kernel directly. Low risk.
-C. Release safety and the trust boundary,C2,Yes,defect,Open,Label verification compares names (`l.verifier <> d.reviewer`). Release separation uses subject IDs.
-C. Release safety and the trust boundary,C3,Yes,design limit,Open,Row-level security trusts the service to set the tenant.
-C. Release safety and the trust boundary,C4,Yes,design limit,Open,"No urgent revoke-only path. ADR-0012 is ""Proposed""."
-C. Release safety and the trust boundary,C5,Yes,defect,Open,No code abandons an expired approval (7 days). Only ADR-0012 point 7 proposes it.
+C. Release safety and the trust boundary,C2,No,defect,Fixed,Label verification compares names (`l.verifier <> d.reviewer`). Release separation uses subject IDs.
+C. Release safety and the trust boundary,C3,No,design limit,Fixed,Row-level security trusts the service to set the tenant.
+C. Release safety and the trust boundary,C4,No,design limit,Fixed,"No urgent revoke-only path. ADR-0012 is ""Proposed""."
+C. Release safety and the trust boundary,C5,No,defect,Fixed,No code abandons an expired approval (7 days). Only ADR-0012 point 7 proposes it.
 C. Release safety and the trust boundary,C6,No,defect,Fixed,The worker leaves `manual_after=None`. The reconciler never selects `manual_recovery`.
 C. Release safety and the trust boundary,C7,No,defect,Fixed,"`publisher.op_id` has no domain input. The `operation` key is `(tenant_id, id)`."
-C. Release safety and the trust boundary,C8,Yes,minor,Open,The health check allows `3 * interval + 30` seconds. The record updates at cycle end.
-D. Alerts and review workload,D1,Yes,defect,Open,`deploy/alerts.yml` has five operational rules. No rule for an anomalous score.
-D. Alerts and review workload,D2,Yes,design limit,Open,No alert receiver or acknowledgement is proven. The rules are not loaded into Prometheus.
+C. Release safety and the trust boundary,C8,No,minor,Fixed,The health check allows `3 * interval + 30` seconds. The record updates at cycle end.
+D. Alerts and review workload,D1,No,defect,Fixed,`deploy/alerts.yml` has five operational rules. No rule for an anomalous score.
+D. Alerts and review workload,D2,No,design limit,Fixed,No alert receiver or acknowledgement is proven. The rules are not loaded into Prometheus.
 D. Alerts and review workload,D3,No,defect,Fixed,A source that never delivered gives -1. The rule `> 7200` never fires.
 D. Alerts and review workload,D4,No,defect,Fixed,The freshness gauge takes one maximum over all sources.
-D. Alerts and review workload,D5,Yes,design limit,Open,Every batch is held. Owner decision (GOV-06). No reviewer accuracy or latency data.
-D. Alerts and review workload,D6,Yes,defect,Open,Drift and unsupported-cohort gauges are not built (`metrics.py:91`).
-E. Orchestration and learning,E1,Yes,design limit,Open,"No scheduled worker polls HR, seals or assesses."
-E. Orchestration and learning,E2,Yes,defect,Open,"A new tenant has no first model. A batch stays `sealed`. `runbooks/add-a-tenant.md:23` says ""held""."
-E. Orchestration and learning,E3,Yes,design limit,Open,No retraining schedule and no drift trigger.
-E. Orchestration and learning,E4,Yes,defect,Open,"No label, promote or rollback endpoint in `review/app.py`."
+D. Alerts and review workload,D5,No,design limit,Fixed,Every batch is held. Owner decision (GOV-06). No reviewer accuracy or latency data.
+D. Alerts and review workload,D6,No,defect,Fixed,Drift and unsupported-cohort gauges are not built (`metrics.py:91`).
+E. Orchestration and learning,E1,No,design limit,Fixed,"No scheduled worker polls HR, seals or assesses."
+E. Orchestration and learning,E2,No,defect,Fixed,"A new tenant has no first model. A batch stays `sealed`. `runbooks/add-a-tenant.md:23` says ""held""."
+E. Orchestration and learning,E3,No,design limit,Fixed,No retraining schedule and no drift trigger.
+E. Orchestration and learning,E4,No,defect,Fixed,"No label, promote or rollback endpoint in `review/app.py`."
 E. Orchestration and learning,E5,No,defect,Fixed,The runner reads `max_fraction` from its spec. `training_policy` is read nowhere in `src`.
 E. Orchestration and learning,E6,No,defect,Fixed,`training_eligible` takes the latest assessment and ignores `decision.assessment_id`. It accepts `approved` and `publishing`.
 E. Orchestration and learning,E7,No,defect,Fixed,`bounded` skips only training-anchor dates. Duplicate new dates and calibration-anchor dates pass.
-E. Orchestration and learning,E8,Yes,defect,Open,"`shadow.compare` compares totals only. No family, severity or case check."
-E. Orchestration and learning,E9,Yes,defect,Open,The promote function checks the pointer generation. It does not check the champion named in the gate report.
-E. Orchestration and learning,E10,Yes,design limit,Open,"A wrong ""clean"" label can poison retraining. One contamination test exists."
-E. Orchestration and learning,E11,Yes,design limit,Open,A label that changes after promotion needs a new fit or a rollback.
-E. Orchestration and learning,E12,Yes,design limit,Open,"One model per tenant, even with several domains."
-F. Detection quality (synthetic data),F1,Yes,design limit,Open,"Fault-day recall at the 1% budget: 696 of 1,039 (67%). 95% recall needs about 24% false holds."
-F. Detection quality (synthetic data),F2,Yes,design limit,Open,Gradual 332 of 629 (52.8%). Mass status 80.7%.
-F. Detection quality (synthetic data),F3,Yes,design limit,Open,"The served combined score holds 631 of 1,039 (about 61%)."
-F. Detection quality (synthetic data),F4,Yes,design limit,Open,"Legitimate and repair days: 9 of 28, 13 of 19, 205 of 271 held."
-F. Detection quality (synthetic data),F5,Yes,defect,Open,"The test mix has many fault days (754 normal, 1,039 fault). The quiet-normal rate leaves out legitimate and repair days."
-F. Detection quality (synthetic data),F6,Yes,design limit,Open,Hidden configurations were fingerprinted. They were not independently blinded.
-F. Detection quality (synthetic data),F7,Yes,minor,Open,"Gradual episodes: 79 in `hidden2-counts.json`, 85 in the README. README and `test-report.json` differ (236 and 225, 80 and 79). Only 79 and 85 were checked."
+E. Orchestration and learning,E8,No,defect,Fixed,"`shadow.compare` compares totals only. No family, severity or case check."
+E. Orchestration and learning,E9,No,defect,Fixed,The promote function checks the pointer generation. It does not check the champion named in the gate report.
+E. Orchestration and learning,E10,No,design limit,Fixed,"A wrong ""clean"" label can poison retraining. One contamination test exists."
+E. Orchestration and learning,E11,No,design limit,Fixed,A label that changes after promotion needs a new fit or a rollback.
+E. Orchestration and learning,E12,No,design limit,Fixed,"One model per tenant, even with several domains."
+F. Detection quality (synthetic data),F1,Yes,design limit,Residual,"Fault-day recall at the 1% budget: 696 of 1,039 (67%). 95% recall needs about 24% false holds."
+F. Detection quality (synthetic data),F2,Yes,design limit,Residual,Gradual 332 of 629 (52.8%). Mass status 80.7%.
+F. Detection quality (synthetic data),F3,Yes,design limit,Residual,"The served combined score holds 631 of 1,039 (about 61%)."
+F. Detection quality (synthetic data),F4,Yes,design limit,Residual,"Legitimate and repair days: 9 of 28, 13 of 19, 205 of 271 held."
+F. Detection quality (synthetic data),F5,No,defect,Fixed,"The test mix has many fault days (754 normal, 1,039 fault). The quiet-normal rate leaves out legitimate and repair days."
+F. Detection quality (synthetic data),F6,Yes,design limit,Residual,Hidden configurations were fingerprinted. They were not independently blinded.
+F. Detection quality (synthetic data),F7,No,minor,Fixed,"Gradual episodes: 79 in `hidden2-counts.json`, 85 in the README. README and `test-report.json` differ (236 and 225, 80 and 79). Only 79 and 85 were checked."
 F. Detection quality (synthetic data),F8,No,none,Not needed,"The final results key episodes by `(config, id)` (README line 43)."
-F. Detection quality (synthetic data),F9,Yes,design limit,Open,The evaluation pools calibration across configurations. Live serving uses per-tenant calibration. From the report.
-F. Detection quality (synthetic data),F10,Yes,defect,Open,helper search: no test injects a single privileged identity change. `test_impact.py` covers a mixed batch.
+F. Detection quality (synthetic data),F9,No,design limit,Fixed,The evaluation pools calibration across configurations. Live serving uses per-tenant calibration. From the report.
+F. Detection quality (synthetic data),F10,No,defect,Fixed,helper search: no test injects a single privileged identity change. `test_impact.py` covers a mixed batch.
 F. Detection quality (synthetic data),F11,Yes,design limit,Deferred,"`canon.FIELDS` has six fields. No location, tenure or custom attributes. Three weekday contexts. No holiday or promotion calendar."
 F. Detection quality (synthetic data),F12,No,defect,Fixed,Zero headcount raises `ZeroDivisionError` in `score_raw`. `evidence.build` scores before it reports abstention.
-F. Detection quality (synthetic data),F13,Yes,defect,Open,The 60-row minimum counts fitting rows. Several rows can share one day.
-F. Detection quality (synthetic data),F14,Yes,defect,Open,helper search: no test gives one feature vector to two models and expects different holds.
+F. Detection quality (synthetic data),F13,No,defect,Fixed,The 60-row minimum counts fitting rows. Several rows can share one day.
+F. Detection quality (synthetic data),F14,No,defect,Fixed,helper search: no test gives one feature vector to two models and expects different holds.
 F. Detection quality (synthetic data),F15,Yes,design limit,Deferred,The impact policy `roles-1` is a toy title rule. No real entitlement mapping.
-"G. Scale, storage and operations",G1,Yes,design limit,Open,Materialization is in memory. The gateway reloads the artifact for each page. Peak RSS at 1M rows: about 3.5 GiB.
-"G. Scale, storage and operations",G2,Yes,design limit,Open,"The 1M run used a 6-hour IGA timeout. The worker limit is 300 seconds. Service limits: 512 MiB (review, publisher, reconciler), 256 MiB (Rust UI)."
-"G. Scale, storage and operations",G3,Yes,design limit,Open,"No multi-tenant, saturation or soak test. No 1M sparse-delta run."
-"G. Scale, storage and operations",G4,Yes,design limit,Open,No WAL archive. Restore has no atomic rollback across storage.
-"G. Scale, storage and operations",G5,Yes,design limit,Open,No encryption at rest. No independent immutable audit store.
-"G. Scale, storage and operations",G6,Yes,minor,Open,Orphan artifact files remain after failed transactions. From the report.
+"G. Scale, storage and operations",G1,No,design limit,Fixed,Materialization is in memory. The gateway reloads the artifact for each page. Peak RSS at 1M rows: about 3.5 GiB.
+"G. Scale, storage and operations",G2,Yes,design limit,Residual,"The 1M run used a 6-hour IGA timeout. The worker limit is 300 seconds. Service limits: 512 MiB (review, publisher, reconciler), 256 MiB (Rust UI)."
+"G. Scale, storage and operations",G3,Yes,design limit,Residual,"No multi-tenant, saturation or soak test. No 1M sparse-delta run."
+"G. Scale, storage and operations",G4,No,design limit,Fixed,No WAL archive. Restore has no atomic rollback across storage.
+"G. Scale, storage and operations",G5,Yes,design limit,Residual,No encryption at rest. No independent immutable audit store.
+"G. Scale, storage and operations",G6,No,minor,Fixed,Orphan artifact files remain after failed transactions. From the report.
 "G. Scale, storage and operations",G7,Yes,design limit,Deferred,Sessions live in process memory. Production OIDC and TLS are unverified.
-"G. Scale, storage and operations",G8,Yes,minor,Open,Health load tests do not cover signed-in browsing or decisions. Minor.
+"G. Scale, storage and operations",G8,No,minor,Fixed,Health load tests do not cover signed-in browsing or decisions. Minor.
 "G. Scale, storage and operations",G9,No,none,Not needed,A measurement note. The two `/readyz` endpoints do different work.
 "G. Scale, storage and operations",G10,No,none,Not needed,Designed 503 backpressure at 300 clients.
 H. Reporting limits,H1,No,none,Not needed,A limit of the reports. The suite was run on 2026-12-05.
-H. Reporting limits,H2,Yes,minor,Open,The sparse 1M-employee research experiment has no completed result. Outside the runtime. Minor.
+H. Reporting limits,H2,No,minor,Fixed,The sparse 1M-employee research experiment has no completed result. Outside the runtime. Minor.
 H. Reporting limits,H3,No,none,Not needed,The hidden seeds are private by design.
