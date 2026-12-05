@@ -86,7 +86,7 @@ def test_soak_with_real_workers(rig: Rig, tmp_path: Path) -> None:
     seconds = float(os.environ.get("NS_SOAK_SECONDS", "12"))
     sec = secrets_dir(rig, tmp_path)
     e = env(rig, tmp_path, sec, NS_WORKER_INTERVAL="0.3")
-    logs = {m: open(tmp_path / f"{m}.log", "w") for m in ("publish", "reconcile")}  # a pipe would fill in a long run
+    logs = {m: open(tmp_path / f"{m}.log", "w") for m in ("publish", "reconcile")}  # a pipe would fill in a long run  # noqa: SIM115
     pub, rec = (subprocess.Popen([sys.executable, "-m", "nullshift.worker", m], env=e, text=True,
                                  stdout=logs[m], stderr=subprocess.STDOUT) for m in ("publish", "reconcile"))
     samples: list[dict[str, float]] = []
