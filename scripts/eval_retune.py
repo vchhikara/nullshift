@@ -92,7 +92,9 @@ def run(n: int, cfg: Config, modes: set[str]) -> list[dict[str, Any]]:
             chain[od.day] = cur  # type: ignore[assignment]
             if ld is not None:
                 rec["live"] = {"score": ld.score(od.date, f),
-                               "hold": {str(b): ld.hold(od.date, f, b) for b in BUDGETS}}
+                               "hold": {str(b): ld.hold(od.date, f, b) for b in BUDGETS},
+                               "router": ld.route(od.date, f, rec["rule"]),
+                               "router_hold": ld.hold(od.date, f, 0.01, rec["rule"])}
             base = od.rows
         recs.append(rec)
     # Warm-up replay versus stream: the stream `seen` set starts with the few categories of the day 0
@@ -193,7 +195,8 @@ def summarize(recs: list[dict[str, Any]], modes: set[str], split_from: int,
         res["live"] = {
             "served": metrics(lv, {str(b): (lambda r, b=b: bool(r["live"]["hold"][str(b)])) for b in BUDGETS}),
             "policy": metrics(lv, {str(b): (lambda r, b=b: bool(r["live"]["hold"][str(b)] or r["rule"]))
-                                   for b in BUDGETS})}
+                                   for b in BUDGETS}),
+            "router": metrics(lv, {"router": lambda r: bool(r["live"]["router_hold"])})}
     return res
 
 
@@ -252,7 +255,7 @@ def main(which: str, out: str, modes: set[str]) -> None:
                 continue
             for k, m in d.items():
                 if isinstance(m, dict) and "budgets" in m:
-                    print(line(f"{part}{mode}/{k}", m))
+                    print(line(f"{part}{mode}/{k}", m, "router" if "router" in m["budgets"] else "0.01"))
     print(res["meta"]["detector_hash"])
 
 

@@ -23,6 +23,8 @@ def built(stream: list[Day]) -> tuple[bytes, str]:
 
 def test_artifact_is_json_and_pins_every_fit_input(built: tuple[bytes, str]) -> None:
     doc = json.loads(built[0])
+    router = doc["params"].pop("router")  # versioned key: checks and the cuts pinned from the calibration rows
+    assert router["version"] == 1 and set(router["cuts"]) == set(router["checks"])
     assert doc["params"] == {"seed": 0, "n_estimators": 200, "budgets": [0.005, 0.01, 0.02, 0.05],
                              "min_history": bank.MIN_HISTORY, "feature_shape": "offline"}
     assert set(doc) == artifact.KEYS

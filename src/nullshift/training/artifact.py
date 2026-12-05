@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import platform
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +31,18 @@ Rows = list[tuple[str, dict[str, float]]]
 KEYS = {"schema", "feature_version", "policy_version", "model_version", "detector_hash", "libs",
         "params", "train", "cal", "cal_scores", "thresholds", "anchor_n", "anchor_cal_n", "anchor_digest",
         "fingerprint"}
+
+
+ROUTER_FAMILIES = ("bulk_designation", "correlated_org", "privileged_exposure", "mass_status", "mapping_change")
+# Family router v1 (PLAN 2026-12-06). A check fires when the day's p-value against the calibration normals is
+# <= alpha, p = (1 + count(cal >= x)) / (n + 1). Rates come from scripts/router_analyze.py (13 tuning configs,
+# leave-one-config-out margin, live-path features). Graph corruption has no check here: it is the integrity rule (`rule` argument).
+ROUTER_V1: dict[str, Any] = {"version": 1, "checks": {
+    "bulk_designation": {"signal": "n_title", "alpha": 4 / 151},
+    "correlated_org": {"signal": "n_dept", "alpha": 8 / 151},
+    "privileged_exposure": {"signal": "score", "alpha": 1 / 151},
+    "mass_status": {"signal": "n_status", "alpha": 3 / 151},
+    "mapping_change": {"signal": "n_unseen", "alpha": 1 / 151}}}
 
 
 class ArtifactRejected(Exception):
@@ -77,8 +90,34 @@ def _calibrate(m: bank.Model, cal: Rows) -> tuple[dict[str, list[float]], dict[s
     return {k: [float(v) for v in calh[k]] for k in bank.COMBINED}, th
 
 
+def _combined(cal_scores: dict[str, list[float]]) -> list[float]:
+    calh = {k: np.array(v) for k, v in cal_scores.items()}
+    return [bank.combine(calh, {k: float(calh[k][i]) for k in bank.COMBINED}) for i in range(len(calh["bank"]))]
+
+
+def _cuts(router: dict[str, Any], cal: Rows, cal_scores: dict[str, list[float]]) -> dict[str, float]:
+    """Fire when signal > cut. cut is the m-th largest calibration value, m = ceil(alpha (n+1)) - 1, at least 0.
+    Rounding goes toward more holds: a check never gets stricter than its rate, and with few calibration
+    days the smallest rate the data allows (above every calibration normal) applies."""
+    n, comb, cuts = len(cal), _combined(cal_scores), {}
+    for name, c in router["checks"].items():
+        vals = comb if c["signal"] == "score" else [f[c["signal"]] for _, f in cal]
+        m = max(0, math.ceil(c["alpha"] * (n + 1) - 1e-9) - 1)
+        cuts[name] = min(vals) - 1.0 if m >= n else float(sorted(vals, reverse=True)[m])
+    return cuts
+
+
+def _check_router(r: Any) -> None:
+    ok = (isinstance(r, dict) and set(r) >= {"version", "checks", "cuts"} and r["version"] == 1
+          and set(r["checks"]) <= set(ROUTER_FAMILIES)
+          and all(c["signal"] in ("score", *NAMES) and 0 < c["alpha"] <= 1 for c in r["checks"].values()))
+    if not ok:
+        raise ArtifactRejected("unknown router")
+
+
 def build(train: Rows, cal: Rows, seed: int = 0, anchor_n: int | None = None,
-          anchor_cal_n: int | None = None, shape: str = "offline") -> bytes:
+          anchor_cal_n: int | None = None, shape: str = "offline",
+          router: dict[str, Any] | None = ROUTER_V1) -> bytes:
     """Fit once and return canonical JSON bytes. The leading `anchor_n` train rows and
     `anchor_cal_n` calibration rows are the protected anchor (default: all rows)."""
     m = bank.fit(train, seed)
@@ -86,11 +125,14 @@ def build(train: Rows, cal: Rows, seed: int = 0, anchor_n: int | None = None,
     cal_scores, th = _calibrate(m, cal)
     a = len(train) if anchor_n is None else anchor_n
     ac = len(cal) if anchor_cal_n is None else anchor_cal_n
+    params: dict[str, Any] = {"seed": seed, "n_estimators": int(m.forest.n_estimators),
+                              "budgets": list(BUDGETS), "min_history": bank.MIN_HISTORY,
+                              "feature_shape": shape}  # "live": features came from the saved-state path
+    if router is not None:  # no key: the old budget rule
+        params["router"] = {**router, "cuts": _cuts(router, cal, cal_scores)}
     doc = {"schema": SCHEMA, "feature_version": feature_version(), "policy_version": POLICY_VERSION,
            "model_version": bank.MODEL_VERSION, "detector_hash": detector_hash(), "libs": libs(),
-           "params": {"seed": seed, "n_estimators": int(m.forest.n_estimators),
-                      "budgets": list(BUDGETS), "min_history": bank.MIN_HISTORY,
-                      "feature_shape": shape},  # "live": features came from the saved-state path
+           "params": params,
            "train": _enc(train), "cal": _enc(cal), "cal_scores": cal_scores, "thresholds": th,
            "anchor_n": a, "anchor_cal_n": ac, "anchor_digest": _anchor_digest(train, cal, a, ac),
            "fingerprint": _fingerprint(m, train)}
@@ -113,14 +155,31 @@ class Loaded:
     anchor_n: int
     anchor_cal_n: int
     meta: dict[str, Any]
+    router: dict[str, Any] | None = None
 
     def score(self, iso: str, f: dict[str, float]) -> float:
         return bank.combine(self.cal, bank.score_raw(self.model, iso, f))
 
-    def hold(self, iso: str, f: dict[str, float], budget: float = 0.01) -> bool:
-        """Serving rule. Thin history holds (ML-09). A detector never releases."""
+    def route(self, iso: str, f: dict[str, float], rule: bool = False) -> list[str]:
+        """Every family check runs. Return the names that fired (for the trainer-only audit log).
+        `rule`: the integrity rule fired (graph corruption)."""
+        if self.router is None:
+            return []
+        fired = []
+        for name, c in self.router["checks"].items():
+            cut = self.router["cuts"][name]
+            x = self.score(iso, f) if c["signal"] == "score" else f[c["signal"]]
+            if x > cut:
+                fired.append(name)
+        return fired + (["graph_corruption"] if rule else [])
+
+    def hold(self, iso: str, f: dict[str, float], budget: float = 0.01, rule: bool = False) -> bool:
+        """Serving rule. Thin history holds (ML-09). Any fired family check holds (router), and with no router
+        the budget threshold decides. A detector never releases."""
         if self.model.n_days < bank.MIN_HISTORY:
             return True
+        if self.router is not None:
+            return bool(self.route(iso, f, rule))
         return self.score(iso, f) > self.thresholds[str(budget)]
 
 
@@ -145,6 +204,12 @@ def load(data: bytes, digest: str) -> Loaded:
         if m.forest.n_estimators != d["params"]["n_estimators"]:
             raise ArtifactRejected("tree count differs")
         cal_scores, th = _calibrate(m, cal)
+        rt = d["params"].get("router")
+        if rt is not None:
+            _check_router(rt)
+            cuts = _cuts(rt, cal, cal_scores)
+            if list(cuts) != list(rt["cuts"]) or any(abs(cuts[k] - rt["cuts"][k]) > TOL for k in cuts):
+                raise ArtifactRejected("refit does not reproduce the router cuts")
         same = (np.allclose(_fingerprint(m, train), d["fingerprint"], atol=TOL, rtol=0)
                 and all(np.allclose(cal_scores[k], d["cal_scores"][k], atol=TOL, rtol=0)
                         for k in bank.COMBINED)
@@ -154,4 +219,5 @@ def load(data: bytes, digest: str) -> Loaded:
     except (KeyError, TypeError, ValueError, AttributeError) as e:
         raise ArtifactRejected(f"malformed artifact: {type(e).__name__}") from e
     return Loaded(m, {k: np.array(v) for k, v in d["cal_scores"].items()}, th, train, cal,
-                  int(d["anchor_n"]), int(d["anchor_cal_n"]), {"params": d["params"], "digest": digest})
+                  int(d["anchor_n"]), int(d["anchor_cal_n"]), {"params": d["params"], "digest": digest},
+                  d["params"].get("router"))

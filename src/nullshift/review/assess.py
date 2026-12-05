@@ -130,7 +130,11 @@ def assess(conn: psycopg.Connection[Any], store: ArtifactStore, tenant: UUID,
         ev["warnings"].append(f"separation of duty: {len(impact['sod_violations'])} change(s) give two entitlements of a forbidden pair")
     if ev["drift"]["alert"]:
         ev["warnings"].append(f"slow drift running: value {ev['drift']['value']:.1f} over {ev['drift']['days']} days (low urgency)")
+    fired = model.route(iso, f)  # empty without a router; the names go to the audit log only, never to the UI
     with tenant_tx(conn, tenant) as cur:
+        if fired:
+            cur.execute("INSERT INTO audit_log (tenant_id, actor, event, detail) VALUES (%s, %s, %s, %s)",
+                        (tenant, "assess", "router_fired", json.dumps({"batch": str(batch_id), "checks": fired})))
         cur.execute("SELECT ns_assessment_add(%s, %s, %s, %s, %s::jsonb) AS id",
                     (batch_id, version, m["manifest_digest"], model_id, json.dumps(ev)))
         return version, int(cur.fetchone()["id"])  # type: ignore[index]
