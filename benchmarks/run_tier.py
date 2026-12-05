@@ -335,7 +335,7 @@ def wait_up(port: int) -> None:
 
 
 def model_bytes() -> bytes:
-    cache = ROOT / "var" / "bench" / "model-1001.bin"
+    cache = ROOT / "var" / "bench" / f"model-1001-{artifact.feature_version()[:12]}.bin"  # a new detector gets a new file
     if cache.exists():
         return cache.read_bytes()
     from nullshift.detect import bank

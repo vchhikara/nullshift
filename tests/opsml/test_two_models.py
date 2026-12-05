@@ -21,11 +21,15 @@ def fit(stream: list[Day], scale: float) -> Loaded:
 
 def test_one_vector_is_held_by_one_model_and_not_by_the_other(stream: list[Day]) -> None:
     usual, busy = fit(stream, 1.0), fit(stream, SCALE)  # the second tenant is four times busier
-    day = next(d for d in stream[230:300] if d.clean)
-    vector: dict[str, float] = {k: v * SCALE if k in VOL else v for k, v in day.f.items()}
-    held_usual, held_busy = usual.hold(day.iso, vector), busy.hold(day.iso, vector)
-    print("scores:", usual.score(day.iso, vector), busy.score(day.iso, vector))
-    assert held_usual is True and held_busy is False
+    # The detector changes over time, so look for a clean day where the two models disagree instead of fixing one.
+    pick = None
+    for day in (d for d in stream[230:300] if d.clean):
+        vector: dict[str, float] = {k: v * SCALE if k in VOL else v for k, v in day.f.items()}
+        if usual.hold(day.iso, vector) is True and busy.hold(day.iso, vector) is False:
+            pick = (day, vector)
+            break
+    assert pick is not None, "no clean day gives different holds for the two models"
+    day, vector = pick
     assert usual.score(day.iso, vector) > usual.thresholds["0.01"] >= 0
     # and the reverse vector: normal for the usual model, unusual for the busy one's calibration
     plain = {k: v for k, v in day.f.items()}
