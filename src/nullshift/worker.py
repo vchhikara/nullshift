@@ -47,6 +47,7 @@ from nullshift.control.release import Refused, tenant_tx
 from nullshift.delivery.publisher import Publisher
 from nullshift.delivery.reconciler import Reconciler
 from nullshift.delivery.target import IgaClient
+from nullshift.health import check_doc, cycle_bound
 from nullshift.ingest.errors import IngestError
 from nullshift.ingest.hr_client import HrClient
 from nullshift.ingest.seal import refuse, seal
@@ -88,13 +89,7 @@ def check(env: dict[str, str] | os._Environ[str], mode: str, now: float | None =
         d = json.loads(p.read_text())
     except (OSError, ValueError):
         return False, f"no readable health file at {p}"
-    interval = float(d.get("interval", 5))
-    age = (time.time() if now is None else now) - float(d.get("last_cycle", 0))
-    if age > 3 * interval + 30:
-        return False, f"last cycle was {age:.0f} seconds ago"
-    if int(d.get("consecutive_failures", 0)) >= MAX_FAILS:
-        return False, f"{d['consecutive_failures']} cycles failed in a row"
-    return True, f"ok, last cycle {age:.0f} seconds ago"
+    return check_doc(d, time.time() if now is None else now, MAX_FAILS, cycle_bound(env))
 
 
 def _report(rep: Any) -> dict[str, Any]:
@@ -107,8 +102,13 @@ def loop(mode: str, cycle: Callable[[], Any], interval: float, stop: threading.E
     """Run `cycle` until `stop` is set. A failed cycle is logged (type only) and retried next time."""
     fails, n = 0, 0
     started = time.time()
+    doc: dict[str, Any] = {"mode": mode, "pid": os.getpid(), "host": socket.gethostname(), "started": started,
+                           "last_cycle": started, "last_duration": 0.0, "cycles": 0, "consecutive_failures": 0,
+                           "interval": interval}
     while not stop.is_set():
         n += 1
+        t0 = time.time()
+        write_health(hpath, {**doc, "busy_since": t0})  # C8: the health check sees a running cycle
         with bind_trace() as trace:
             try:
                 rep = cycle()
@@ -118,9 +118,9 @@ def loop(mode: str, cycle: Callable[[], Any], interval: float, stop: threading.E
                 fails += 1
                 log.error("cycle failed", extra={"fields": {"mode": mode, "error": type(e).__name__,
                                                            "consecutive_failures": fails}})
-            write_health(hpath, {"mode": mode, "pid": os.getpid(), "host": socket.gethostname(),
-                                 "started": started, "last_cycle": time.time(), "cycles": n,
-                                 "consecutive_failures": fails, "interval": interval, "trace": trace})
+            doc = {**doc, "last_cycle": time.time(), "last_duration": time.time() - t0, "cycles": n,
+                   "consecutive_failures": fails, "trace": trace}
+            write_health(hpath, {**doc, "busy_since": None})
         if max_cycles is not None and n >= max_cycles:
             break
         stop.wait(interval)
