@@ -16,7 +16,7 @@ Checks run: `uv run ruff check scripts tests src` pass, `uv run mypy` pass, `uv 
 
 Not verified: fresh draw stream half, full suite (`tests/sim`, `qa`, `sec`, `sre` not run in this worktree), Keycloak or UI paths, mutation run, audit-log read restriction to trainers (insert tested, read policy not checked), real HR data.
 
-Next: owner decides how to handle the privileged_exposure miss (a new draw would be needed for any retune), then a mutation run with `scripts/mutation_check.py router`.
+LOCKED by the owner on 2026-12-06: the router stays as built and the 5 misses are accepted (PLAN.md decisions). Next: a mutation run with `scripts/mutation_check.py router`.
 
 
 ## Outside gap review, wave 1 (2026-12-05, PLAN.md {#rev-detail-fix}, {#rev-empty}, {#as-fresh})
