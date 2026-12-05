@@ -40,10 +40,10 @@ def rollback(conn: psycopg.Connection[Any], p: Principal, model: UUID, expected_
         return int(cur.fetchone()["g"])  # type: ignore[index]
 
 
-def freeze(conn: psycopg.Connection[Any], p: Principal, on: bool) -> None:
+def freeze(conn: psycopg.Connection[Any], p: Principal, on: bool, domain: UUID | None = None) -> None:
     _need(p, "model_approver")
     with tenant_tx(conn, p.tenant) as cur:
-        cur.execute("SELECT ns_model_freeze(%s, %s)", (on, p.name))
+        cur.execute("SELECT ns_model_freeze(%s, %s, %s)", (on, p.name, domain))
 
 
 def label(conn: psycopg.Connection[Any], p: Principal, batch: UUID, status: str,

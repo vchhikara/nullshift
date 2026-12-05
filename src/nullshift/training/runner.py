@@ -2,7 +2,7 @@
 timeout. The child holds only the training login. A failed, killed or timed-out run changes
 nothing for the champion: the pointer is out of the training login's reach.
 
-Spec (JSON on stdin): tenant, store_root, anchor_digest, dsn, seed, max_fraction, proposer.
+Spec (JSON on stdin): tenant, domain (optional for a one-domain tenant), store_root, anchor_digest, dsn, seed, max_fraction, proposer.
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from nullshift.training import artifact, eligibility, registry
 
 def train(spec: dict[str, Any]) -> dict[str, Any]:
     tenant = UUID(spec["tenant"])
+    domain = UUID(spec["domain"]) if spec.get("domain") else None
     store = FileArtifactStore(Path(spec["store_root"]))
     anchor = artifact.load(store.get(tenant, spec["anchor_digest"]), spec["anchor_digest"])
     with psycopg.connect(spec["dsn"]) as conn:
@@ -29,12 +30,13 @@ def train(spec: dict[str, Any]) -> dict[str, Any]:
         wanted = spec.get("max_fraction")
         train_rows, cal_rows = eligibility.adapt(
             anchor.train[:anchor.anchor_n], anchor.cal_rows[:anchor.anchor_cal_n],
-            eligibility.eligible_rows(conn, tenant), eligibility.effective_fraction(limit, None if wanted is None else float(wanted)))
+            eligibility.eligible_rows(conn, tenant, domain), eligibility.effective_fraction(limit, None if wanted is None else float(wanted)))
         if len(train_rows) == anchor.anchor_n and len(cal_rows) == anchor.anchor_cal_n:
             raise SystemExit("no new eligible days: nothing to train")
         data = artifact.build(train_rows, cal_rows, int(spec["seed"]), anchor.anchor_n,
                               anchor.anchor_cal_n)
-        model = registry.register(conn, tenant, store, data, spec["proposer"])
+        model = registry.register(conn, tenant, store, data, spec["proposer"],
+                                  domain)
     return {"model": str(model), "rows": len(train_rows), "new_rows": len(train_rows) - anchor.anchor_n,
             "new_cal_rows": len(cal_rows) - anchor.anchor_cal_n}
 

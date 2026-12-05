@@ -14,13 +14,14 @@ from nullshift.training.artifact import Loaded
 
 
 def register(conn: psycopg.Connection[Any], tenant: UUID, store: ArtifactStore, data: bytes,
-             proposer: str) -> UUID:
-    """Training login: store the bytes, then register a candidate. Cannot touch the pointer."""
+             proposer: str, domain: UUID | None = None) -> UUID:
+    """Training login: store the bytes, then register a candidate for one domain. Cannot touch
+    the pointer. `domain` may be left out only when the tenant has exactly one domain."""
     h = artifact.header(data)
     store.put(tenant, data)
     with tenant_tx(conn, tenant) as cur:
-        cur.execute("SELECT ns_model_register(%s, %s, %s, %s) AS id",
-                    (sha256_hex(data), h["feature_version"], h["policy_version"], proposer))
+        cur.execute("SELECT ns_model_register(%s, %s, %s, %s, %s) AS id",
+                    (sha256_hex(data), h["feature_version"], h["policy_version"], proposer, domain))
         return cur.fetchone()["id"]  # type: ignore[index,no-any-return]
 
 
@@ -30,6 +31,24 @@ def record_gate(conn: psycopg.Connection[Any], tenant: UUID, store: ArtifactStor
     with tenant_tx(conn, tenant) as cur:
         cur.execute("SELECT ns_model_gate(%s, %s, %s)", (model, passed, gate))
     return gate
+
+
+def batch_domain(conn: psycopg.Connection[Any], tenant: UUID, batch: UUID) -> UUID:
+    with tenant_tx(conn, tenant) as cur:
+        cur.execute("SELECT domain_id FROM batch WHERE id = %s", (batch,))
+        row = cur.fetchone()
+    if row is None:
+        raise Refused("unknown batch")
+    return row["domain_id"]  # type: ignore[no-any-return]
+
+
+def model_domain(conn: psycopg.Connection[Any], tenant: UUID, model: UUID) -> UUID:
+    with tenant_tx(conn, tenant) as cur:
+        cur.execute("SELECT domain_id FROM model_artifact WHERE id = %s", (model,))
+        row = cur.fetchone()
+    if row is None:
+        raise Refused("unknown model")
+    return row["domain_id"]  # type: ignore[no-any-return]
 
 
 def load_model(conn: psycopg.Connection[Any], tenant: UUID, store: ArtifactStore,
@@ -42,9 +61,13 @@ def load_model(conn: psycopg.Connection[Any], tenant: UUID, store: ArtifactStore
     return artifact.load(store.get(tenant, row["digest"]), row["digest"])
 
 
-def champion(conn: psycopg.Connection[Any], tenant: UUID) -> tuple[UUID, int]:
+def champion(conn: psycopg.Connection[Any], tenant: UUID,
+             domain: UUID | None = None) -> tuple[UUID, int]:
+    """Champion and pointer generation of one domain. `domain` may be left out only when the
+    tenant has exactly one domain (see `ns_resolve_domain`)."""
     with tenant_tx(conn, tenant) as cur:
-        cur.execute("SELECT champion_id, generation FROM model_pointer")
+        cur.execute("SELECT champion_id, generation FROM model_pointer"
+                    " WHERE domain_id = ns_resolve_domain(%s)", (domain,))
         row = cur.fetchone()
     if row is None:
         raise Refused("no champion")

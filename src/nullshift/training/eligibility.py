@@ -13,10 +13,12 @@ from nullshift.control.release import tenant_tx
 from nullshift.training.artifact import Rows
 
 
-def eligible_rows(conn: psycopg.Connection[Any], tenant: UUID) -> Rows:
-    """Features of eligible batches, oldest first. Needs the training login or a stronger one."""
+def eligible_rows(conn: psycopg.Connection[Any], tenant: UUID, domain: UUID | None = None) -> Rows:
+    """Features of eligible batches of one domain, oldest first. Needs the training login or a
+    stronger one. `domain` may be left out only for a tenant with one domain."""
     with tenant_tx(conn, tenant) as cur:
-        cur.execute("SELECT day, features FROM training_eligible ORDER BY day, batch_id")
+        cur.execute("SELECT day, features FROM training_eligible WHERE domain_id = ns_resolve_domain(%s)"
+                    " ORDER BY day, batch_id", (domain,))
         return [(str(r["day"]), {k: float(v) for k, v in r["features"].items()})
                 for r in cur.fetchall()]
 
