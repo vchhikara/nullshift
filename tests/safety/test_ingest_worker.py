@@ -13,6 +13,7 @@ from test_worker_e2e import env, start, until
 from conftest import SECRETS, connect
 from delfix import Rig
 from hrfix import org
+from nullshift.control.release import tenant_tx
 from nullshift.detect.features import digest
 from nullshift.ingest.hr_client import HrClient, Limits
 from nullshift.worker import ingest_once
@@ -190,3 +191,44 @@ def test_the_plan_feed_needs_the_same_credential_as_the_data(rig: Rig) -> None:
     with pytest.raises(SourceUnavailable):
         bad.fetch_plans("2026-01-02")
     assert rig.hr.client().fetch_plans("2026-01-02") == []
+
+
+def test_a_promotion_makes_the_next_cycle_reassess_the_held_batch(rig: Rig, stream: list[Day]) -> None:
+    """Residual of E4: after a promotion the held batch has a stale assessment. The cycle scores it again."""
+    from test_assessed_release import model_bytes, who
+
+    from nullshift.auth import models as amodels
+    from nullshift.training import registry
+
+    m1 = champion(rig, stream)
+    rig.hr.publish(org(8), page_size=3)
+    assert cycle(rig)["held"] == 1
+    b = rig.world.row("SELECT id, version, candidate_digest FROM batch WHERE tenant_id=%s", rig.tenant)
+    assert b is not None
+    old = latest_evidence_row(rig)
+    def current(a: int) -> bool:  # the release login, with the tenant set (row security)
+        with connect("ns_release", rig.db) as c, tenant_tx(c, rig.tenant) as cur:
+            cur.execute("SELECT ns_assessment_current(%s, %s, %s, %s) AS ok", (a, *b))
+            return bool(cur.fetchone()["ok"])  # type: ignore[index]
+
+    assert current(old[0]) is True and old[1] == m1  # current before the promotion
+    assert cycle(rig)["reassessed"] == 0  # nothing changed yet: no extra assessment
+    with connect("ns_training", rig.db) as c:
+        m2 = registry.register(c, rig.tenant, rig.store, model_bytes(stream, 1), "trainer")
+    with connect("ns_assessment", rig.db) as c:
+        registry.record_gate(c, rig.tenant, rig.store, m2, True, b"{}")
+    with connect("ns_release", rig.db) as c:
+        amodels.promote(c, who(rig, "mia", "model_approver"), m2, 1)
+    assert current(old[0]) is False  # stale: another model is champion
+    assert cycle(rig)["reassessed"] == 1
+    new = latest_evidence_row(rig)
+    assert new[0] > old[0] and new[1] == m2
+    assert current(old[0]) is False and current(new[0]) is True
+    assert cycle(rig)["reassessed"] == 0  # and not again
+    nothing_released(rig)
+
+
+def latest_evidence_row(rig: Rig) -> tuple:  # type: ignore[type-arg]
+    r = rig.world.row("SELECT id, model_id FROM assessment WHERE tenant_id=%s ORDER BY id DESC LIMIT 1", rig.tenant)
+    assert r is not None
+    return r

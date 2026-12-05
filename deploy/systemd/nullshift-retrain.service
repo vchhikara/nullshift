@@ -1,0 +1,25 @@
+[Unit]
+Description=NullShift retrain worker (proposes a new model on a schedule or after drift)
+After=nullshift-postgres.service
+Wants=nullshift-postgres.service
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/nullshift/env
+WorkingDirectory=@ROOT@
+ExecStart="@ROOT@/.venv/bin/python" -m nullshift.worker retrain
+# The worker registers candidate models only. It cannot move the model pointer: promotion needs the gate and a model approver.
+# Set NS_RETRAIN_INTERVAL, NS_RETRAIN_EVERY_DAYS, NS_RETRAIN_MIN_DAYS, NS_RETRAIN_MEM_MB and NS_RETRAIN_TIMEOUT in the env file.
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths="@ROOT@/var"
+MemoryMax=1G
+
+[Install]
+WantedBy=default.target
+
