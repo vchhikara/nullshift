@@ -1,6 +1,6 @@
 # ADR-0015: Live scoring history (gap register A1, A2, A3, A4, A5, A6)
 
-Status: Proposed (2026-12-05). Design only. No code yet.
+Status: Accepted by the owner (2026-12-05). Design only. No code yet.
 Requirements: ML-02, ML-04, ML-08
 Evidence: `docs/review/gap-register-2026-12-05.md`.
 
@@ -21,26 +21,21 @@ So the committed detection results describe the stream path. The live path score
 2. **Saved extractor state.** Save the extractor state (transition counts, seen categories, orphan and cycle counts, CUSUM value) in the content-addressed store. Advance it only when a batch is reconciled. Assess loads the state of the base generation.
 3. **Retrain on the live shape.** Train the model with the same fresh-extractor features. The model then matches the live path. The offline evidence would need a new freeze and a new hidden draw.
 
-## Proposed decision
+## Decision (owner answers 2026-12-05)
 
-Option 2, with these rules:
+The owner chose a learned model whose saved scoring state follows the live feature shape. This joins options 2 and 3. Rules:
 
-1. The state is an artifact keyed by tenant and domain, written by the reconciler step when the generation advances. A rejected or unreconciled batch never changes it.
-2. Assess reads the state that belongs to the reconciled base generation. A missing state (a new domain) starts empty and the evidence says so.
-3. The transition counts follow the stream rule: they grow only during the training and calibration window of the model, so a live batch reads them and never writes them. This keeps the live features equal to the frozen stream features. It needs no change in `src/nullshift/detect/`.
-4. Plan records (A3) come from a plan feed that does not exist yet. Until then the evidence says "no plan feed". This stays an owner decision (GOV-06).
-5. CUSUM (A4): the 2026-12-03 combined-rule decision shows that adding it to `COMBINED` tripled false holds. It runs as an advisory channel with saved state and appears in the evidence. It does not enter the hold score. The owner decides whether it should.
-6. Elapsed days (A6): assess records the days between base and candidate `as_of`. When it is more than one, the evidence shows a warning and the batch size per day. Normalizing the model input needs an owner decision, because the model trained on daily batches.
-7. Test (A5): a committed test replays one twin seed through `Stream` and through the live path with saved state and asserts equal features for every day.
+1. **Training rows are live-shaped.** `training_eligible` already reads `assessment.evidence.features`, and those features come from the live path. Once the live path restores saved state, training and serving use the same features.
+2. **State advances only from checked data.** The state (transition counts, seen categories, orphan and cycle counts, CUSUM value) advances after a batch is reconciled and labelled `verified_clean`. This is the gate `training_eligible` already uses. A held, rejected, unlabelled or unreconciled batch never changes it. This limits poisoning.
+3. **No change to frozen files.** Scoring replays the base state with split `live` (read only). The advance step replays the batch with split `train`, which the frozen `Extractor` already treats as "update the counts".
+4. **Warm start.** A new tenant or domain needs a warm-up replay of its history through the same code. This joins gap E2 (first-model command).
+5. **Refit.** Models trained on offline features get one refit on live-shaped rows. Until then the evidence says "model trained on offline features".
+6. **CUSUM (A4).** It runs as an advisory channel with saved state and shows in the evidence. It does not enter the hold score. The 2026-12-03 decision shows it adds false holds (122 of 754 normal days). The owner may change this later.
+7. **Elapsed days (A6).** Assess records the days between base and candidate. A gap above one day adds a warning and a per-day rate to the evidence. The score is not divided by days. Revisit when the owner decides gap D5 (automatic pass-through).
+8. **Tests.** (a) Replay one twin seed through `Stream` and through the live path with saved state: equal features every day. (b) A rejected, unlabelled or unreconciled batch leaves the state unchanged. (c) A mutation entry for the advance rule.
 
 ## Consequences
 
-- The frozen detector files stay untouched. The change lives in `review/`, `delivery/reconciler` hooks and a new state helper.
-- A new migration may be needed for the pointer from a domain generation to its state digest (migration 0009 or later).
-- The state helper needs a mutation entry in `scripts/mutation_check.py`.
-
-## Open questions for the owner
-
-- Accept option 2? Option 3 gives a simpler runtime but resets the detection evidence.
-- CUSUM: advisory channel or keep out?
-- Elapsed days: warning only, or normalize?
+- The "rare" rule (count below 2) loosens as counts grow. Watch the false-hold rate after the first refits.
+- A new migration may hold the pointer from a domain generation to its state digest (0009 or later).
+- Offline detection evidence stays valid for the frozen detector. Live behaviour needs its own matched evaluation after the refit.
