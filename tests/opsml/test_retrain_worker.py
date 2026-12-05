@@ -23,7 +23,7 @@ def worker(lab: Lab, tmp: Path, **over: str) -> subprocess.Popen[str]:
         shutil.copy(SECRETS / role, sec / role)
         (sec / role).chmod(0o600)
     e = {k: v for k, v in os.environ.items() if not k.startswith("NS_")}
-    e.update({"NS_SECRETS": str(sec), "NS_PG_PORT": str(PORT), "NS_REVIEW_DB": lab.db, "NS_ARTIFACTS": str(lab.store.root),
+    e.update({"NS_ARTIFACT_ENCRYPT": "0", "NS_SECRETS": str(sec), "NS_PG_PORT": str(PORT), "NS_REVIEW_DB": lab.db, "NS_ARTIFACTS": str(lab.store.root),
               "NS_WORKER_TENANTS": str(lab.t), "NS_RETRAIN_INTERVAL": "1", "NS_RETRAIN_EVERY_DAYS": "0.000001",
               "NS_RETRAIN_MIN_DAYS": "0.000001", "NS_RETRAIN_TIMEOUT": "120", "NS_RUN_DIR": str(tmp / "run"),
               "PYTHONPATH": str(ROOT / "src")})

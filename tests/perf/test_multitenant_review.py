@@ -60,8 +60,8 @@ def test_two_tenants_interleaved_reviewers_and_workers(rig: Rig, ui: UI, tmp_pat
                 body = ui.form(bid, digest, asm, ver)  # a decision on the other tenant's batch is refused
                 for verb, who in (("recommend", 0), ("approve", 1)):
                     assert c.post(f"/batches/{bid}/{verb}", content=body, headers=rev[x.tenant][who]).status_code in (403, 404, 409)
-            assert rig.world.row("SELECT count(*) FROM decision") == (rnd * 2,)  # the refusals decided nothing
-            assert {r[0] for r in rig.world.admin.execute("SELECT state FROM batch WHERE state IN ('held','approved')").fetchall()} == {"held"}
+            assert rig.world.row("SELECT count(*) FROM decision WHERE tenant_id IN (%s, %s)", a.tenant, b.tenant) == (rnd * 2,)  # the refusals decided nothing
+            assert {r[0] for r in rig.world.admin.execute("SELECT state FROM batch WHERE state IN ('held','approved') AND tenant_id IN (%s, %s)", (a.tenant, b.tenant)).fetchall()} == {"held"}
             for x in (a, b):  # decisions interleaved by tenant, each by its own reviewers
                 bid, digest, ver, asm = items[x.tenant]
                 body = ui.form(bid, digest, asm, ver)

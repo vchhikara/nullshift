@@ -37,7 +37,7 @@ def secrets_dir(rig: Rig, tmp: Path) -> Path:
 
 def env(rig: Rig, tmp: Path, sec: Path, **over: str) -> dict[str, str]:
     e = {k: v for k, v in os.environ.items() if not k.startswith("NS_")}
-    e.update({"NS_SECRETS": str(sec), "NS_PG_PORT": str(PORT), "NS_REVIEW_DB": rig.db, "NS_IGA_URL": rig.iga.url,
+    e.update({"NS_ARTIFACT_ENCRYPT": "0", "NS_SECRETS": str(sec), "NS_PG_PORT": str(PORT), "NS_REVIEW_DB": rig.db, "NS_IGA_URL": rig.iga.url,
               "NS_ARTIFACTS": str(tmp / "art"), "NS_WORKER_TENANTS": str(rig.tenant), "NS_WORKER_INTERVAL": "0.3",
               "NS_RUN_DIR": str(tmp / "run"), "PYTHONPATH": str(ROOT / "src")})
     e.update(over)
