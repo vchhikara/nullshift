@@ -1,6 +1,26 @@
 # Progress.md
 
 Updated: 2026-12-05 (outside gap review, wave 1, first section below). Milestones M1a to M5 are built and pushed. The stock IGA test (B5) stays blocked. The 1M-row run finished on 2026-12-04 under extended limits (see the section below). Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
+## Router closed out and merged (2026-12-06, lead)
+
+State: router v2 is locked by the owner with one accepted missed mapping day (config 12, day 636). It is merged to `main` by fast-forward (6c821d1). No migration. No frozen detector file changed. Old artifacts without a router key still load (test in `tests/opsml/test_artifact.py`).
+
+Commands run and results:
+- `uv run python scripts/mutation_check.py router`: 4 of 4 detected. `... n_priv`: 1 of 1 detected. Baseline and control passed.
+- `uv run pytest tests -q` with Keycloak up: 815 passed, 2 skipped (a long memory test and a private-seed test), 12 min 8 s.
+- `ruff check scripts tests src`, `mypy`: clean. Rust: `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, `cargo test` (live tests included): pass.
+- Demo stack restarted from `main`: both review screens answer and redirect to sign-in.
+
+Not done, not verified:
+- The full mutation run (about 3 hours, keeps Keycloak down). Run it after the demo.
+- Independent blinding. Both fresh draws are same-operator and spent. Variant B has 3 tuning configs.
+- The margin rule gives margin 0 when the tuning folds separate perfectly. The mapping check shipped with no margin. A fix needs a third fresh draw and a second mapping signal.
+- The demo champion model still runs the old rule until it is rebuilt with router v2.
+- Real HR data. All numbers are synthetic.
+- The G3 soak memory ramp, and platform items G2, G5 and G7.
+
+Next: the owner approves the UI design (mobile, dark mode) in the mockup stream. Then the UI stream builds it in `ui-rs/ns-ui/src/`. The lead reviews, tests, merges and restarts the demo. The handoff `docs/plan-detail.md` is superseded by this section.
+
 ## Router version 2 and the second fresh draw (2026-12-06, PLAN.md {#rev-router-priv})
 
 State: owner reopened the lock for the 5 missed privileged exposure days. Router v2 (commit 8a964ed): each check has a `family`, privileged_exposure gets a second check on `n_priv` (12/151). Old v1 artifacts load. New fresh draw by commit-reveal (hash in `docs/evidence/router-fresh2-commitment.txt`, commit 218c280, seeds in `var/hidden/router-fresh2-seeds.json`, mode 0600). One check ran (live and stream scored from the same records, 14 configs, none blocked).
