@@ -5,19 +5,23 @@ Updated: 2026-12-05 (outside gap review, wave 1, first section below). Milestone
 
 State: history rewritten with a noreply author identity. Internal working files and tool wording are removed from every commit and from the current files. Added: MIT license, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, issue and pull request templates, `docs/safety-invariant.md`, logo and banner in `docs/assets/`. Commit hashes in older text refer to the history before the rewrite. Verification results: see the commit that follows this section.
 
-## Review UI finish and redesign (2026-12-06, branch vargr/ui-juice-redesign-b21377, not merged)
+## Review UI finish and redesign (2026-12-06, not merged, not pushed)
 
-State: the Rust review UI has an Account and help page (`/account`: person, roles, session time, what each role may do, glossary link, sign-out). The colors, mono font and brand accent line follow a generated design direction. The Home page copy is plain: the review steps now name the reviewer's recommendation and the different approver. All safety sentences are unchanged and their tests are unchanged.
+State: the Rust review UI has an Account and help page (`/account`), a held-batch count on the Batches menu item, and Approved and Rejected tiles on the decision log. Cards, tiles, tables, chips, filters, the glossary and the notice cards follow generated designs for the batch list, decision log, glossary, notice pages and account page: square 4 px corners, hairline borders, flat cards, mono labels, a blue accent line under the wordmark. The approved layout is kept. Copy is rewritten on Home, the refusal and not-found notices, the score sentence and the Account page. Every safety sentence keeps its meaning: the two-person rule, "a different person with the approver role must now approve", "Nothing was recorded", "Nothing changed", "a rank, not a probability", the sealed digest and the fail-closed rules.
 
-Gap list: the review API has only the batch list, batch detail, decision log and the three decision actions, and the UI covers all of them. Model, promotion, training, eligibility and audit views and a tenant switch have no review API route (the token fixes the tenant and domains), so they are not built. They need a Python route and their own decision.
+One Python change: `/api/log` also returns `counts` (decisions per verdict, one grouped query) for the new tiles. Test: `tests/sre/test_browser_login.py::test_api_state_filter_and_decision_log` asserts it.
 
-Commands run and results (stack up from the main checkout without `--ui`, `ns-ui` stopped): `cargo test` passed (ns-rules 4, ns-ui lib 22, expiry 1, hermetic 19, live 12, LAN 2 ignored). `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean. No Python file changed.
+Gap list: the review API has batch list, batch detail, decision log and the three actions. Model, promotion, training, eligibility and audit views need new read routes. The proposed routes are written in `docs/plan-detail.md` for the owner to decide. A tenant switch needs no route.
+
+Commands run and results (stack from the main checkout, started without `--ui`, `ns-ui` stopped): `cargo test` passed (ns-rules 4, ns-ui lib 22, expiry 1, hermetic 20, live 12, LAN 2 ignored). `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean. `ruff check src tests`, `mypy`, and `tests/sre/test_browser_login.py`, `test_api_contract.py`, `test_review_negative.py` pass. The full Python suite was not run.
+
+Visual check: the signed-in pages of rita and alan were saved through the real login and the real stack, then opened in headless Chromium at 375, 768 and 1280 px, light and dark. No horizontal overflow in 30 views (iframe check at the three widths). Cropped screenshots were read for the batch list, detail, log, glossary, account, not-found notice and Home. Two defects found and fixed: the drawer shadow showed at the left edge on narrow screens, and the notice card gained padding on phones.
 
 Not done, not verified:
-- No look at the signed-in pages at 375, 768 and desktop in light and dark. The running UI is built from the main checkout and the sign-in password is not read by this work.
-- The held-count badge on the Batches menu item and the Approved and Rejected log tiles are not built.
-- Only the Home page copy was rewritten. Other pages already used plain sentences. The wording "It is a rank, not a probability." stays as required.
-- Focus ring and contrast rely on the contrast unit test (WCAG AA for every text pair), not on a browser check.
+- The pages were saved as static files, so links, the theme button and the drawer script were not clicked in a live browser. Keyboard focus is covered by the contrast unit test only.
+- The Approved and Rejected tiles showed 0 in the saved pages because the running review app is the build from the main checkout without the new `counts` key. The Python test covers the key.
+- The refusal and stale-page notices were not captured on screen.
+- The full Python suite was not run.
 
 ## Review UI rebuilt to the approved mockup (2026-12-06, lead and UI work)
 
