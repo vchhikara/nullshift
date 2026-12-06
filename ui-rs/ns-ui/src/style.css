@@ -21,7 +21,7 @@ html.js .railbtn{display:inline-flex}
 .side{position:fixed;inset:0 auto 0 0;width:240px;padding:16px 12px;background:var(--glass);border-right:1px solid var(--edge);display:flex;flex-direction:column;gap:4px;overflow:hidden;z-index:30;transition:width .35s cubic-bezier(.32,.72,0,1),transform .35s cubic-bezier(.32,.72,0,1)}
 @supports(backdrop-filter:blur(1px)){.side{backdrop-filter:blur(24px) saturate(180%)}}
 .brand{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 4px 0 12px;margin-bottom:8px}
-.brand b{font-size:22px;letter-spacing:-.02em;white-space:nowrap;border-bottom:3px solid var(--focus);padding-bottom:2px}
+.brand b{font-size:22px;letter-spacing:-.02em;white-space:nowrap}
 .icon{width:44px;height:44px;border:0;background:transparent;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer;margin:0;padding:0;flex:none}
 .icon:hover{background:var(--hover)}
 .icon svg,.tt svg{width:22px;height:22px;display:block}
@@ -53,7 +53,7 @@ html.js .tt{display:inline-flex}
 :root[data-theme=dark] .tt .ic-sun{display:block}:root[data-theme=dark] .tt .ic-moon{display:none}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:8px 0 20px}
 /* cards, tiles */
-section.card,.card{background:var(--card);border-radius:14px;padding:22px;border:1px solid var(--edge);margin:0 0 16px;box-shadow:0 0 0 .5px var(--edge),0 12px 32px var(--sh)}
+section.card,.card{background:var(--card);border-radius:8px;padding:22px;border:0;margin:0 0 16px;box-shadow:0 0 0 .5px var(--edge),0 12px 32px var(--sh)}
 .hero{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
 .hero h1{margin-right:auto}
 .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;width:100%}
@@ -78,7 +78,6 @@ nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 nav.toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:980px;background:var(--card);font-size:15px}
 dl.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin:0}
 dl.gloss .term{background:var(--card);border-radius:20px;padding:20px 24px;scroll-margin-top:72px;box-shadow:0 0 0 .5px var(--edge),0 12px 32px var(--sh)}
-dl.gloss .term:target{box-shadow:0 0 0 3px var(--focus)}
 dl.gloss dt{font-weight:600;font-size:20px;margin:0 0 8px}
 dl.gloss dd{margin:0;color:var(--ink)}
 a.term{border-bottom:1px dotted var(--mute);color:inherit}
@@ -181,7 +180,7 @@ input[type=search],select{font:inherit;padding:0 14px;min-height:44px;border-rad
 .stickbar{display:none}
 @media(min-width:1600px){.wrap{max-width:1280px}body{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@media(prefers-contrast:more){section.card,.card,.tile,.note{box-shadow:0 0 0 1px var(--ink)}}
+
 @media print{.side,.top,.user,.find,.pager,button,.stickbar{display:none}.main{margin:0}}
 
 .nav .badge{margin-left:auto;min-width:22px;padding:0 7px;border-radius:4px;background:var(--warnbg);color:var(--onstate);font-size:12px;line-height:22px;text-align:center}
@@ -189,10 +188,9 @@ input[type=search],select{font:inherit;padding:0 14px;min-height:44px;border-rad
 
 /* look from the generated design: square corners, hairline borders, flat cards, mono labels */
 :root{--mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace}
-section.card,.card,.tile,.note,dl.gloss .term,.ucard,.digest,ol.steps li{border-radius:4px;box-shadow:none;border:1px solid var(--line)}
-.tiles{gap:0;border:1px solid var(--line);border-radius:4px;background:var(--card)}
-.tile{border:0;border-right:1px solid var(--line);border-radius:0;align-items:flex-start;text-align:left;background:transparent}
-.tile:last-child{border-right:0}
+section.card,.card,.tile,.note,dl.gloss .term,.ucard,.digest,ol.steps li{border-radius:8px;box-shadow:none;border:0}
+.tiles{gap:12px}
+.tile{align-items:flex-start;text-align:left}
 .tile span{font-weight:500;font-size:14px;color:var(--mute)}
 .tile b{font:600 32px var(--mono);letter-spacing:-.02em}
 thead th{font-weight:500;font-size:13px;letter-spacing:.01em;color:var(--mute)}
@@ -203,29 +201,25 @@ button,.btn{border-radius:4px;font-size:15px;transition:background-color .15s,bo
 .btn.ghost:hover{background:var(--hover)}
 input[type=search],select{border-radius:4px;border-color:var(--line);font-family:var(--mono);font-size:14px}
 input[type=search]:hover,select:hover{border-color:var(--mute)}
-form.find{padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:var(--card)}
+form.find{padding:14px 16px;border-radius:8px;background:var(--card)}
 .find label{font-weight:500;font-size:13px;letter-spacing:.01em}
-.pager{padding:10px 14px;border:1px solid var(--line);border-top:0;font-family:var(--mono);font-size:12px;margin-top:0;background:var(--card)}
-nav.toc a{border-radius:4px;border:1px solid var(--line);font-family:var(--mono);font-size:13px}
+.pager{padding:10px 14px;border:0;font-family:var(--mono);font-size:12px;margin-top:0;background:var(--card)}
+nav.toc a{border-radius:4px;border:0;font-family:var(--mono);font-size:13px}
 nav.toc a:hover{background:var(--hover);text-decoration:none}
 dl.gloss{grid-template-columns:1fr;gap:12px;max-width:820px}
 dl.gloss .term{padding:18px 22px}
 dl.gloss dt{font-size:18px;font-weight:500;letter-spacing:-.01em}
 dl.gloss dd{color:var(--mute);line-height:1.6;max-width:72ch}
-dl.gloss .term:target{border-color:var(--focus);box-shadow:none;background:var(--hover)}
-.notice{max-width:480px;text-align:left;margin:40px auto 0;padding:0;border-color:var(--mute);overflow:hidden}
+dl.gloss .term:target{background:var(--selbg);color:var(--selfg)}
+.notice{max-width:480px;text-align:left;margin:40px auto 0;padding:0;overflow:hidden}
 .notice h1,.notice h2{font-size:20px;font-weight:500;letter-spacing:-.01em;margin:0;padding:22px 22px 8px}
 .notice p{padding:0 22px;color:var(--mute);margin:0 0 18px}
-.notice .btns{justify-content:flex-start;padding:14px 22px;margin:0;width:auto;background:var(--hover);border-top:1px solid var(--line)}
-.notice[role=alert]{border-top:3px solid var(--danger)}
-.notice[role=status]{border-top:3px solid var(--focus)}
-.side{background:var(--card);border-right:1px solid var(--line)}
+.notice .btns{justify-content:flex-start;padding:14px 22px;margin:0;width:auto;background:var(--hover)}
+.side{background:var(--card);border-right:0}
 .nav{border-radius:4px}
-.nav[aria-current=page]{box-shadow:inset 3px 0 0 var(--focus)}
 .brand b{font-family:var(--mono);font-size:18px;letter-spacing:-.01em}
 .icon,.tt{border-radius:4px}
-.note.stop,.note[role=alert]{border-left:3px solid var(--danger)}
-@media(max-width:640px){section.card.notice{padding:0}.tiles{grid-template-columns:1fr}.tile{border-right:0;border-bottom:1px solid var(--line)}.tile:last-child{border-bottom:0}section.card,.card{border-radius:4px}}
+@media(max-width:640px){section.card.notice{padding:0}.tiles{grid-template-columns:1fr}}
 .kv dt,.kv dd{margin:0}
 
 /* response and materials: press feedback on pointer-down, solid chrome when transparency or contrast is reduced */
@@ -235,5 +229,5 @@ button:active,.btn:active,nav.toc a:active{transform:scale(.97)}
 h1{letter-spacing:-.025em}
 .mute,small,.pager,td,th{letter-spacing:.005em}
 @media(prefers-reduced-transparency:reduce){.side,.top{background:var(--card);backdrop-filter:none}}
-@media(prefers-contrast:more){:root{--line:var(--mute)}.chip{outline:1px solid var(--onstate)}}
+@media(prefers-contrast:more){:root{--line:var(--mute)}}
 @media(prefers-reduced-motion:reduce){button:active,.btn:active,nav.toc a:active{transform:none}}
