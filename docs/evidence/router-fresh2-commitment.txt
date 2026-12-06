@@ -1,0 +1,4 @@
+sha256 2dbab7d57db2b2055afef105fbb3a8accbbc03a918041384a4edc1516a246c55
+time_utc 2026-12-06T00:08:20Z
+scheme sha256 of the seed list JSON text (var/hidden/router-fresh2-seeds.json). 14 configs: 7 variant A then 7 variant B, 1000 people
+label same-operator draw (not independently blinded). Drawn after the first fresh draw was spent. Seeds are never used for any choice.
