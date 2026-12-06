@@ -11,6 +11,7 @@ mod theme;
 pub use api::{agent, Api, Fail, Outcome};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use ns_rules::Rules;
+pub use pages::{script_hash, SCRIPT};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -209,10 +210,18 @@ fn sorry(status: u16, title: &str, text: &str) -> Reply {
         status,
         pages::page(
             title,
-            &pages::message("stop", title, &format!("<p>{}</p>", pages::esc(text))),
+            &format!("<div class=\"note\" role=\"alert\"><p>{}</p></div>", pages::esc(text)),
             "",
             None,
         ),
+    )
+}
+
+fn btn(href: &str, label: &str) -> String {
+    format!(
+        "<a class=\"btn\" href=\"{}\">{}</a>",
+        pages::esc(href),
+        pages::esc(label)
     )
 }
 
@@ -304,7 +313,7 @@ impl App {
             purge(&mut m);
             m.insert(id.clone(), s);
         }
-        Reply::go("/batches")
+        Reply::go("/home")
             .with("Set-Cookie", clear)
             .with("Set-Cookie", cookie(SESSION, &id, life, self.cfg.secure))
     }
@@ -395,7 +404,7 @@ impl App {
         let q = pairs(query);
         let page_no = q.get("page").and_then(|p| p.parse::<i64>().ok()).unwrap_or(1).max(1);
         match (method, path) {
-            (Method::Get, "/") => return Reply::go("/batches"),
+            (Method::Get, "/") => return Reply::go("/home"),
             // Liveness: this process answers. Readiness: the review service behind it answers too.
             (Method::Get, "/healthz") => return Reply::text(200, "ok\n"),
             (Method::Get, "/readyz") => {
@@ -410,13 +419,9 @@ impl App {
             (Method::Get, "/signed-out") => {
                 return Reply::html(
                     200,
-                    pages::page(
+                    pages::page_bare(
                         "Signed out",
-                        &pages::message(
-                            "good",
-                            "You are signed out",
-                            "<p><a href=\"/login\">Sign in again</a>.</p>",
-                        ),
+                        &pages::notice("good", "Signed out", &btn("/login", "Sign in again")),
                         "",
                         None,
                     ),
@@ -429,18 +434,17 @@ impl App {
             Auth::Ended => {
                 return Reply::html(
                     401,
-                    pages::page(
+                    pages::page_bare(
                         "Your session ended",
-                        &pages::message(
-                            "stop",
-                            "You need to sign in again",
-                            "<p>Your session ran out or is not valid. Sessions last at most 15 minutes. Nothing was changed by this page. Decisions you confirmed are saved.</p><p><a class=\"btn\" href=\"/login\">Sign in again</a></p>",
-                        ),
+                        &pages::notice("stop", "Your session ended", &btn("/login", "Sign in again")),
                         "",
                         None,
                     ),
                 )
-                .with("Set-Cookie", format!("{SESSION}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"));
+                .with(
+                    "Set-Cookie",
+                    format!("{SESSION}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"),
+                );
             }
             Auth::Active {
                 token,
@@ -459,36 +463,65 @@ impl App {
         let wrap = |status: u16, title: &str, active: &str, html: String| {
             Reply::html(status, pages::page(title, &html, active, Some(&me)))
         };
-        let fail = |f: Fail| {
-            match f {
+        // A page whose body brings its own heading (message cards and Home).
+        let bare = |status: u16, title: &str, active: &str, html: String| {
+            Reply::html(status, pages::page_bare(title, &html, active, Some(&me)))
+        };
+        let fail = |f: Fail| match f {
             Fail::Unauthorized => Reply::html(
                 401,
-                pages::page(
+                pages::page_bare(
                     "Your session ended",
-                    &pages::message("stop", "You need to sign in again", "<p>The review service no longer accepts your sign-in. Nothing was changed.</p><p><a class=\"btn\" href=\"/login\">Sign in again</a></p>"),
+                    &pages::notice("stop", "Your session ended", &btn("/login", "Sign in again")),
                     "",
                     None,
                 ),
             )
-            .with("Set-Cookie", format!("{SESSION}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax")),
-            Fail::Other(404, _) => wrap(404, "Not found", "batches", pages::message("", "No such batch", "<p>It does not exist, or it is outside the domains you may review. <a href=\"/batches\">Back to the list</a>.</p>")),
-            Fail::Other(c, t) => wrap(
+            .with(
+                "Set-Cookie",
+                format!("{SESSION}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"),
+            ),
+            Fail::Other(404, _) => bare(
+                404,
+                "Not found",
+                "batches",
+                pages::notice("", "Not found", &btn("/batches", "Back to the list")),
+            ),
+            Fail::Other(c, t) => bare(
                 502,
                 "The review service refused",
                 "batches",
-                pages::message("stop", "The review service refused the request", &format!("<p>It answered {c}: {}. Nothing changed. <a href=\"\">Try again</a>.</p>", pages::esc(&t))),
+                pages::notice(
+                    "stop",
+                    &format!("The review service answered {c}: {t}"),
+                    &btn("", "Try again"),
+                ),
             ),
-            Fail::Down(e) => wrap(
+            Fail::Down(_) => bare(
                 502,
                 "The review service is not reachable",
                 "batches",
-                pages::message("stop", "The review service is not reachable", &format!("<p>{}. Nothing changed. Check that the service runs, then <a href=\"\">try again</a>.</p>", pages::esc(&e))),
+                pages::notice("stop", "The review service is not reachable", &btn("", "Try again")),
             ),
-        }
         };
         let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
         match (method, parts.as_slice()) {
             (Method::Get, ["glossary"]) => wrap(200, "Glossary", "glossary", pages::glossary()),
+            (Method::Get, ["home"]) => {
+                let total = |r: Result<serde_json::Value, Fail>| r.ok().map(|d| (d["total"].as_i64(), d));
+                let held = total(self.api.get(&token, "/api/batches?state=held&page=1"));
+                let log = total(self.api.get(&token, "/api/log?page=1"));
+                let recent = log
+                    .as_ref()
+                    .and_then(|(_, d)| d["rows"].as_array().cloned())
+                    .unwrap_or_default();
+                bare(
+                    200,
+                    "Home",
+                    "home",
+                    pages::home(&me, held.and_then(|h| h.0), log.and_then(|l| l.0), &recent),
+                )
+            }
             (Method::Get, ["log"]) => match self.api.get(&token, &format!("/api/log?page={page_no}")) {
                 Err(f) => fail(f),
                 Ok(d) => wrap(200, "Decision log", "log", pages::log(&d)),
@@ -560,12 +593,25 @@ impl App {
             (Method::Get, ["batches", id]) if is_uuid(id) => {
                 match self.api.get(&token, &format!("/api/batches/{id}?page={page_no}")) {
                     Err(f) => fail(f),
-                    Ok(d) => wrap(
-                        200,
-                        &format!("Batch {}", &id[..8]),
-                        "batches",
-                        pages::detail(&d, page_no, &csrf),
-                    ),
+                    Ok(d) => {
+                        let st = d["state"].as_str().unwrap_or("");
+                        let chip = format!(
+                            "<span class=\"chip{}\">{}</span>",
+                            labels::state_tone(st),
+                            pages::esc(&labels::state(st))
+                        );
+                        Reply::html(
+                            200,
+                            pages::page_chip(
+                                &format!("Batch {}", &id[..8]),
+                                &chip,
+                                "<a class=\"blink\" href=\"/batches\">Back to the batches</a>",
+                                &pages::detail(&d, page_no, &csrf),
+                                "batches",
+                                Some(&me),
+                            ),
+                        )
+                    }
                 }
             }
             (Method::Post, ["batches", id, action])
@@ -573,25 +619,34 @@ impl App {
             {
                 let f = pairs(body);
                 if !same(f.get("csrf").map(String::as_str).unwrap_or(""), &csrf) {
-                    return wrap(403, "Refused", "batches", pages::message("stop", "The request was refused", "<p>The security token (CSRF) is missing or wrong. Nothing changed. Open the batch again and retry.</p>"));
+                    return bare(
+                        403,
+                        "Refused",
+                        "batches",
+                        pages::notice(
+                            "stop",
+                            "The request was refused: the security token (CSRF) is missing or wrong",
+                            &btn("/batches", "Back to the list"),
+                        ),
+                    );
                 }
                 let (Some(v), Some(dg), Some(a)) = (
                     f.get("version").and_then(|x| x.parse::<i64>().ok()),
                     f.get("digest"),
                     f.get("assessment").and_then(|x| x.parse::<i64>().ok()),
                 ) else {
-                    return wrap(
+                    return bare(
                         400,
                         "Refused",
                         "batches",
-                        pages::message(
+                        pages::notice(
                             "stop",
                             "The request is incomplete",
-                            "<p>Version, fingerprint and assessment are required. Nothing changed.</p>",
+                            &btn("/batches", "Back to the list"),
                         ),
                     );
                 };
-                let back = format!("<a href=\"/batches/{id}\">Open the batch again</a>");
+                let back = btn(&format!("/batches/{id}"), "Open the batch again");
                 // Step 1 (no `confirmed`): look at the batch now. If it moved, say so and stop. Else ask to confirm.
                 if f.get("confirmed").map(String::as_str) != Some("yes") {
                     return match self.api.get(&token, &format!("/api/batches/{id}")) {
@@ -602,19 +657,20 @@ impl App {
                                 && d["digest"].as_str() == Some(dg)
                                 && d["assessment"]["id"].as_i64() == Some(a);
                             if !same_now {
-                                return wrap(409, "Out of date", "batches", pages::message("stop", "This page is out of date", &format!("<p>The batch changed after you opened it, or someone already decided. Nothing was recorded. {back}.</p>")));
+                                return bare(
+                                    409,
+                                    "Out of date",
+                                    "batches",
+                                    pages::notice("stop", "This page is out of date", &back),
+                                );
                             }
                             let allowed = d["actions"].as_array().is_some_and(|x| x.iter().any(|y| y == action));
                             if !allowed {
-                                return wrap(
+                                return bare(
                                     403,
                                     "Not allowed",
                                     "batches",
-                                    pages::message(
-                                        "stop",
-                                        "Your role cannot do this",
-                                        &format!("<p>Nothing was recorded. {back}.</p>"),
-                                    ),
+                                    pages::notice("stop", "Unauthorised User", &back),
                                 );
                             }
                             let effects = d["assessment"]["impact"]["effects_total"].as_i64().unwrap_or(0);
@@ -628,33 +684,31 @@ impl App {
                     };
                 }
                 match self.api.decide(&token, id, action, v, dg, a) {
-                    Outcome::Done => {
-                        let next = if *action == "recommend" { "A different person with the approver role must now approve." } else { "The batch is no longer waiting." };
-                        wrap(200, "Decision recorded", "batches", pages::message("good", &format!("{} recorded", labels::action_done(action)), &format!("<p>Version {v}. {next} <a href=\"/batches\">Back to the list</a>.</p>")))
-                    }
-                    Outcome::Refused(why) => wrap(
+                    Outcome::Done => bare(
+                        200,
+                        "Decision recorded",
+                        "batches",
+                        pages::notice("good", "Decision recorded", &btn("/batches", "Back to the list")),
+                    ),
+                    Outcome::Refused(why) => bare(
                         409,
                         "Decision refused",
                         "batches",
-                        pages::message("stop", "The decision was not recorded", &format!("<p>The server refused it: \"{}\". Nothing changed. {back} to see the current state.</p>", pages::esc(&why))),
+                        pages::notice("stop", &format!("Server Refusal: {why}"), &back),
                     ),
-                    Outcome::Unknown(why) => wrap(
+                    Outcome::Unknown(_) => bare(
                         502,
                         "Result unknown",
                         "batches",
-                        pages::message("stop", "The result is unknown", &format!("<p>The UI cannot tell if the decision was recorded: {}. It does not retry. {back} to see the state before you try again.</p>", pages::esc(&why))),
+                        pages::notice("stop", "Result unknown", &back),
                     ),
                 }
             }
-            _ => wrap(
+            _ => bare(
                 404,
                 "Not found",
                 "batches",
-                pages::message(
-                    "",
-                    "There is nothing here",
-                    "<p><a href=\"/batches\">Back to the batches</a>.</p>",
-                ),
+                pages::notice("", "Not found", &btn("/batches", "Back to the list")),
             ),
         }
     }
@@ -733,11 +787,11 @@ fn serve_one(app: &App, mut req: Request) {
         ("X-Content-Type-Options", "nosniff"),
         ("Referrer-Policy", "no-referrer"),
         ("X-Frame-Options", "DENY"),
-        (
-            "Content-Security-Policy",
-            "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
-        ),
     ];
+    let csp = format!(
+        "default-src 'none'; script-src {}; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+        pages::script_hash()
+    );
     let hsts = app
         .cfg
         .secure
@@ -752,6 +806,7 @@ fn serve_one(app: &App, mut req: Request) {
     for (k, v) in fixed
         .iter()
         .map(|(k, v)| (k.to_string(), v.to_string()))
+        .chain([("Content-Security-Policy".to_string(), csp)])
         .chain(hsts)
         .chain([("X-Request-Id".to_string(), rid)])
         .chain(r.headers)

@@ -17,6 +17,15 @@ pub struct Palette {
     pub bad_fg: &'static str,
     pub warn_bg: &'static str,
     pub warn_fg: &'static str,
+    pub info_bg: &'static str,
+    pub info_fg: &'static str,
+    pub n_bg: &'static str,
+    pub n_fg: &'static str,
+    pub btn_danger: &'static str,
+    pub glass: &'static str,
+    pub hover: &'static str,
+    pub edge: &'static str,
+    pub shadow: &'static str,
 }
 
 pub const LIGHT: Palette = Palette {
@@ -35,6 +44,15 @@ pub const LIGHT: Palette = Palette {
     bad_fg: "#9b1c22",
     warn_bg: "#fdf0d5",
     warn_fg: "#6b4500",
+    info_bg: "#e3effc",
+    info_fg: "#0a4f9e",
+    n_bg: "#ececf0",
+    n_fg: "#3a3a40",
+    btn_danger: "#b3202a",
+    glass: "rgba(255,255,255,.72)",
+    hover: "rgba(0,0,0,.05)",
+    edge: "rgba(0,0,0,.08)",
+    shadow: "rgba(0,0,0,.06)",
 };
 
 pub const DARK: Palette = Palette {
@@ -53,12 +71,22 @@ pub const DARK: Palette = Palette {
     bad_fg: "#ff9a95",
     warn_bg: "#3a2a08",
     warn_fg: "#ffc766",
+    info_bg: "#0f2a4a",
+    info_fg: "#8ec5ff",
+    n_bg: "#2c2c2e",
+    n_fg: "#d1d1d6",
+    btn_danger: "#c9323a",
+    glass: "rgba(28,28,30,.72)",
+    hover: "rgba(255,255,255,.08)",
+    edge: "rgba(255,255,255,.12)",
+    shadow: "rgba(0,0,0,.5)",
 };
 
 fn vars(p: &Palette) -> String {
     format!(
         "--bg:{};--card:{};--ink:{};--mute:{};--line:{};--link:{};--btn:{};--go:{};--danger:{};\
-         --okbg:{};--okfg:{};--badbg:{};--badfg:{};--warnbg:{};--warnfg:{}",
+         --okbg:{};--okfg:{};--badbg:{};--badfg:{};--warnbg:{};--warnfg:{};\
+         --infobg:{};--infofg:{};--nbg:{};--nfg:{};--dbtn:{};--glass:{};--hover:{};--edge:{};--sh:{}",
         p.bg,
         p.card,
         p.ink,
@@ -73,15 +101,27 @@ fn vars(p: &Palette) -> String {
         p.bad_bg,
         p.bad_fg,
         p.warn_bg,
-        p.warn_fg
+        p.warn_fg,
+        p.info_bg,
+        p.info_fg,
+        p.n_bg,
+        p.n_fg,
+        p.btn_danger,
+        p.glass,
+        p.hover,
+        p.edge,
+        p.shadow
     )
 }
 
+/// The system setting decides until a person taps the theme icon. The icon stores `light` or `dark`
+/// in the browser as the `data-theme` attribute (see `THEME_SCRIPT`), which then wins over the system.
 pub fn css() -> String {
+    let (l, d) = (vars(&LIGHT), vars(&DARK));
     format!(
-        ":root{{color-scheme:light dark;{}}}@media(prefers-color-scheme:dark){{:root{{{}}}}}{}",
-        vars(&LIGHT),
-        vars(&DARK),
+        ":root{{color-scheme:light dark;{l}}}\
+         @media(prefers-color-scheme:dark){{:root:not([data-theme=light]){{{d}}}}}\
+         :root[data-theme=dark]{{color-scheme:dark;{d}}}:root[data-theme=light]{{color-scheme:light}}{}",
         include_str!("style.css")
     )
 }
@@ -123,6 +163,10 @@ mod tests {
                 ("ok chip", p.ok_fg, p.ok_bg, 4.5),
                 ("bad chip", p.bad_fg, p.bad_bg, 4.5),
                 ("warn chip", p.warn_fg, p.warn_bg, 4.5),
+                ("info chip", p.info_fg, p.info_bg, 4.5),
+                ("neutral chip", p.n_fg, p.n_bg, 4.5),
+                ("white on reject button", "#ffffff", p.btn_danger, 4.5),
+                ("link on neutral switch", p.ink, p.n_bg, 4.5),
                 // non-text: borders of controls and the focus ring need 3:1
                 ("focus ring on card", p.link, p.card, 3.0),
             ];

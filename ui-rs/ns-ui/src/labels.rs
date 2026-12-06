@@ -116,16 +116,6 @@ pub fn action_verb(a: &str) -> &'static str {
     }
 }
 
-/// Noun for the result page: "Approval recorded".
-pub fn action_done(a: &str) -> &'static str {
-    match a {
-        "recommend" => "Recommendation",
-        "approve" => "Approval",
-        "reject" => "Rejection",
-        _ => "Decision",
-    }
-}
-
 pub struct Term {
     pub key: &'static str,
     pub name: &'static str,

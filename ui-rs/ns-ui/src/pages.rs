@@ -23,55 +23,177 @@ pub struct Me<'a> {
     pub minutes: u64,
 }
 
-pub fn page(title: &str, body: &str, active: &str, me: Option<&Me>) -> String {
-    let cur = |k: &str| if k == active { " aria-current=\"page\"" } else { "" };
-    let who = me
-        .map(|m| {
-            format!(
-                "<div class=\"who\"><span>Signed in as <strong>{}</strong>{}. {}</span>\
-                 <form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"{}\">\
-                 <button class=\"quiet\" type=\"submit\">Sign out</button></form></div>",
-                esc(m.name),
-                if m.roles.is_empty() {
-                    String::new()
-                } else {
-                    format!(" ({})", esc(m.roles))
-                },
-                if m.minutes <= 1 {
-                    "Your session ends in less than a minute.".to_string()
-                } else {
-                    format!("Your session ends in {} minutes.", m.minutes)
-                },
-                esc(m.csrf)
-            )
-        })
-        .unwrap_or_default();
-    let nav = if me.is_some() {
-        format!(
-            "<nav aria-label=\"Primary\"><a href=\"/batches\"{}>Batches</a><a href=\"/log\"{}>Decision log</a><a href=\"/glossary\"{}>Glossary</a></nav>",
-            cur("batches"),
-            cur("log"),
-            cur("glossary")
-        )
-    } else {
-        format!(
-            "<nav aria-label=\"Primary\"><a href=\"/glossary\"{}>Glossary</a></nav>",
-            cur("glossary")
-        )
-    };
+/// The only script the UI sends. The CSP names its sha256 hash, so no other script can run.
+/// It sets the saved theme before the first paint, stores a tap on the theme icon, and
+/// remembers the collapsed menu. The pages work without it, except for the icon and the saved choices.
+pub const SCRIPT: &str = "(function(){var d=document.documentElement,K='ns-theme',R='ns-rail';d.classList.add('js');\
+try{var t=localStorage.getItem(K);if(t==='light'||t==='dark')d.setAttribute('data-theme',t)}catch(e){}\
+addEventListener('DOMContentLoaded',function(){var r=document.getElementById('rail');\
+if(r){try{if(localStorage.getItem(R)==='1')r.checked=true}catch(e){}}\
+document.addEventListener('click',function(e){var b=e.target.closest('[data-theme-toggle]');\
+if(b){var c=d.getAttribute('data-theme'),dark=c?c==='dark':matchMedia('(prefers-color-scheme:dark)').matches,n=dark?'light':'dark';\
+d.setAttribute('data-theme',n);try{localStorage.setItem(K,n)}catch(x){}return}\
+if(e.target.closest('[data-rail-toggle]')&&r){r.checked=!r.checked;try{localStorage.setItem(R,r.checked?'1':'0')}catch(x){}}});\
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){var n=document.getElementById('nav');if(n)n.checked=false}})})})();";
+
+/// The value for `script-src` in the CSP header.
+pub fn script_hash() -> String {
+    use base64::Engine;
+    use sha2::{Digest, Sha256};
     format!(
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
-         <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
-         <title>{t} - NullShift review</title><style>{css}</style></head><body>\
-         <a class=\"skip\" href=\"#main\">Skip to main content</a>\
-         <header class=\"top\"><div class=\"bar\"><span class=\"brand\">NullShift review</span>{nav}{who}</div></header>\
-         <main id=\"main\" tabindex=\"-1\"><h1>{t}</h1>{body}</main></body></html>",
-        t = esc(title),
-        css = crate::theme::css()
+        "'sha256-{}'",
+        base64::engine::general_purpose::STANDARD.encode(Sha256::digest(SCRIPT.as_bytes()))
     )
 }
 
-/// A simple message card. `kind` is "", "stop" or "good". `body` is trusted HTML built by the caller.
+const SVG: &str = "fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" viewBox=\"0 0 24 24\"";
+
+fn theme_icon() -> String {
+    format!(
+        "<button type=\"button\" class=\"tt\" data-theme-toggle aria-label=\"Switch colour theme\" title=\"Switch colour theme\">\
+         <svg class=\"ic-moon\" {SVG}><path d=\"M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z\"/></svg>\
+         <svg class=\"ic-sun\" {SVG}><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg></button>"
+    )
+}
+
+fn shell(title: &str, head: &str, body: &str, active: &str, me: Option<&Me>) -> String {
+    let head_html = format!(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
+         <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
+         <meta name=\"color-scheme\" content=\"light dark\">\
+         <title>{t} - NullShift review</title><style>{css}</style><script>{script}</script></head><body>\
+         <a class=\"skip\" href=\"#main\">Skip to main content</a>",
+        t = esc(title),
+        css = crate::theme::css(),
+        script = SCRIPT
+    );
+    let Some(m) = me else {
+        return format!(
+            "{head_html}<div class=\"plainpage\"><div class=\"bar\"><b>NullShift</b>{icon}</div>\
+             <main id=\"main\" tabindex=\"-1\">{head}{body}</main></div></body></html>",
+            icon = theme_icon()
+        );
+    };
+    let cur = |k: &str| if k == active { " aria-current=\"page\"" } else { "" };
+    let ic = |p: &str| format!("<svg {SVG}>{p}</svg>");
+    let nav = [
+        (
+            "home",
+            "/home",
+            "Home",
+            ic("<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/>"),
+        ),
+        (
+            "batches",
+            "/batches",
+            "Batches",
+            ic("<path d=\"M3 7l9-4 9 4-9 4z\"/><path d=\"M3 12l9 4 9-4\"/><path d=\"M3 17l9 4 9-4\"/>"),
+        ),
+        (
+            "log",
+            "/log",
+            "Decision log",
+            ic("<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>"),
+        ),
+        (
+            "glossary",
+            "/glossary",
+            "Glossary",
+            ic("<path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\"/>"),
+        ),
+    ]
+    .iter()
+    .map(|(k, href, label, icon)| {
+        format!(
+            "<a class=\"nav\" href=\"{href}\"{}>{icon}<span>{label}</span></a>",
+            cur(k)
+        )
+    })
+    .collect::<String>();
+    let roles = if m.roles.is_empty() {
+        String::new()
+    } else {
+        esc(m.roles)
+    };
+    let left = if m.minutes <= 1 {
+        "Less than a minute left.".to_string()
+    } else {
+        format!("{} minutes left.", m.minutes)
+    };
+    let initial = m
+        .name
+        .chars()
+        .next()
+        .map(|c| c.to_uppercase().to_string())
+        .unwrap_or_else(|| "?".into());
+    let signout = format!(
+        "<form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"{}\">\
+         <button class=\"quiet\" type=\"submit\">Sign out</button></form>",
+        esc(m.csrf)
+    );
+    format!(
+        "{head_html}\
+         <input type=\"checkbox\" id=\"nav\" class=\"ctl\" aria-label=\"Open the menu\">\
+         <input type=\"checkbox\" id=\"rail\" tabindex=\"-1\" aria-hidden=\"true\">\
+         <aside class=\"side\" aria-label=\"Menu\"><div class=\"brand\"><b>NullShift</b>\
+         <button type=\"button\" class=\"icon railbtn\" data-rail-toggle aria-label=\"Collapse or expand the menu\">\
+         <svg class=\"chev\" {SVG}><path d=\"M15 6l-6 6 6 6\"/></svg></button></div>\
+         <nav aria-label=\"Primary\">{nav}</nav>\
+         <div class=\"dr-user\"><div style=\"display:flex;gap:12px;align-items:center\"><span class=\"av\">{initial}</span>\
+         <div><b>{name}</b><br><span class=\"mute\">{roles} {left}</span></div></div>{signout}</div></aside>\
+         <label class=\"scrim\" for=\"nav\"></label>\
+         <header class=\"top\"><span class=\"icon navlbl\" aria-hidden=\"true\"><svg {SVG}><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg></span>\
+         <b>NullShift</b>{icon}<span class=\"av\" aria-hidden=\"true\">{initial}</span></header>\
+         <main id=\"main\" class=\"main\" tabindex=\"-1\"><div class=\"wrap\">\
+         <div class=\"user\">{icon}<div class=\"ucard\"><span class=\"av\">{initial}</span>\
+         <div><b>{name}</b><small>{roles}</small></div><span class=\"sep\"></span>\
+         <div><small>{left}</small>{signout}</div></div></div>\
+         {head}{body}</div></main></body></html>",
+        name = esc(m.name),
+        icon = theme_icon()
+    )
+}
+
+/// A normal page: the title is the heading.
+pub fn page(title: &str, body: &str, active: &str, me: Option<&Me>) -> String {
+    shell(
+        title,
+        &format!("<div class=\"head\"><h1>{}</h1></div>", esc(title)),
+        body,
+        active,
+        me,
+    )
+}
+
+/// A page whose title carries a state chip and a link back to the list.
+pub fn page_chip(title: &str, chip: &str, back: &str, body: &str, active: &str, me: Option<&Me>) -> String {
+    shell(
+        title,
+        &format!(
+            "<div class=\"head\"><h1>{}</h1>{chip}<span style=\"flex:1\"></span>{back}</div>",
+            esc(title)
+        ),
+        body,
+        active,
+        me,
+    )
+}
+
+/// A page whose body brings its own heading, such as a message card.
+pub fn page_bare(title: &str, body: &str, active: &str, me: Option<&Me>) -> String {
+    shell(title, "", body, active, me)
+}
+
+/// A message card with a headline and buttons. `kind` is "stop", "good" or "". `buttons` is trusted HTML.
+pub fn notice(kind: &str, headline: &str, buttons: &str) -> String {
+    format!(
+        "<section class=\"card notice\" role=\"{}\"><h1>{}</h1><div class=\"btns\">{buttons}</div></section>",
+        if kind == "stop" { "alert" } else { "status" },
+        esc(headline)
+    )
+}
+
+/// A note inside a page. `kind` is "", "stop" or "good". `body` is trusted HTML built by the caller.
 pub fn message(kind: &str, heading: &str, body: &str) -> String {
     format!(
         "<div class=\"note {kind}\" role=\"{}\"><h2>{}</h2>{body}</div>",
@@ -220,9 +342,9 @@ pub fn list(
         .map(|r| {
             let size_tone = if r.blocking > 0 { " bad" } else if r.label.contains("large") { " warn" } else { "" };
             format!(
-                "<tr><th scope=\"row\"><a href=\"/batches/{id}\">{short}</a></th>\
-                 <td><span class=\"chip{tone}\">{state}</span></td><td class=\"n\">{v}</td><td class=\"nw\">{sealed}</td>\
-                 <td class=\"n\">{rows}</td><td class=\"n\">{b}</td><td><span class=\"chip{size_tone}\">{label}</span></td></tr>",
+                "<tr><th scope=\"row\" data-l=\"Batch reference\"><a href=\"/batches/{id}\">{short}</a></th>\
+                 <td data-l=\"State\"><span class=\"chip{tone}\">{state}</span></td><td class=\"n\" data-l=\"Version\">{v}</td><td class=\"nw\" data-l=\"Sealed at\">{sealed}</td>\
+                 <td class=\"n\" data-l=\"Employee records\">{rows}</td><td class=\"n\" data-l=\"Blocking problems\">{b}</td><td data-l=\"Size and check\"><span class=\"chip{size_tone}\">{label}</span></td></tr>",
                 id = esc(&r.id),
                 short = esc(&short(&r.id)),
                 tone = labels::state_tone(&r.state),
@@ -290,21 +412,17 @@ pub fn list(
     let status_opts: String = std::iter::once(opt("", "Any", &q.status))
         .chain(statuses.iter().map(|x| opt(x, x, &q.status)))
         .collect();
-    let lede = if q.state == "held" {
-        format!("{matched} of {loaded} {} wait for a decision. A decision applies to exactly the version and fingerprint you see.", term("held", "held batches"))
-    } else {
-        format!("Showing {matched} of {loaded} batches in every state.")
-    };
+    let _ = (matched, loaded);
     format!(
-        "<p class=\"lede\">{lede} New to these words? See the <a href=\"/glossary\">glossary</a>.</p>{cap}{note}\
+        "{cap}{note}\
          <form class=\"find\" method=\"get\" action=\"/batches\" role=\"search\" aria-label=\"Filter batches\">\
          <label>Search by batch reference<input type=\"search\" name=\"q\" value=\"{qv}\" placeholder=\"for example e919\"></label>\
          <label>Show<select name=\"state\">{s1}{s2}</select></label>\
          <label>Size and check<select name=\"status\">{status_opts}</select></label>\
          <input type=\"hidden\" name=\"sort\" value=\"{sort}\"><input type=\"hidden\" name=\"dir\" value=\"{dir}\">\
          <button type=\"submit\">Apply</button></form>\
-         <section class=\"card\" aria-label=\"Batches\"><div class=\"scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Batch table, scrolls sideways on a narrow screen\">\
-         <table><caption>Batches. Select a column title to sort.</caption><thead><tr>\
+         <section class=\"card\" aria-label=\"Batches\"><div class=\"scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Batch table\">\
+         <table class=\"stack\"><caption class=\"vh\">Batches. Select a column title to sort.</caption><thead><tr>\
          {h1}{h2}{h3}{h4}{h5}{h6}<th scope=\"col\">Size and check</th></tr></thead><tbody>{body}</tbody></table></div>{empty}{pager}</section>",
         qv = esc(&q.q),
         s1 = opt("held", "Waiting for a decision", &q.state),
@@ -326,6 +444,19 @@ fn table(caption: &str, head: &[&str], rows: Vec<Vec<String>>, empty: &str) -> S
         return format!("<p>{empty}</p>");
     }
     let h: String = head.iter().map(|c| format!("<th scope=\"col\">{c}</th>")).collect();
+    let plain = |c: &str| {
+        let mut out = String::new();
+        let mut in_tag = false;
+        for ch in c.chars() {
+            match ch {
+                '<' => in_tag = true,
+                '>' => in_tag = false,
+                _ if !in_tag => out.push(ch),
+                _ => {}
+            }
+        }
+        out.replace('"', "&quot;")
+    };
     let b: String = rows
         .iter()
         .map(|r| {
@@ -333,10 +464,11 @@ fn table(caption: &str, head: &[&str], rows: Vec<Vec<String>>, empty: &str) -> S
                 .iter()
                 .enumerate()
                 .map(|(k, c)| {
+                    let l = plain(head.get(k).copied().unwrap_or(""));
                     if k == 0 {
-                        format!("<th scope=\"row\">{c}</th>")
+                        format!("<th scope=\"row\" data-l=\"{l}\">{c}</th>")
                     } else {
-                        format!("<td>{c}</td>")
+                        format!("<td data-l=\"{l}\">{c}</td>")
                     }
                 })
                 .collect();
@@ -344,7 +476,7 @@ fn table(caption: &str, head: &[&str], rows: Vec<Vec<String>>, empty: &str) -> S
         })
         .collect();
     format!(
-        "<div class=\"scroll\" tabindex=\"0\" role=\"region\" aria-label=\"{cap}\"><table><caption>{cap}</caption><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table></div>",
+        "<div class=\"scroll\" tabindex=\"0\" role=\"region\" aria-label=\"{cap}\"><table class=\"stack\"><caption class=\"vh\">{cap}</caption><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table></div>",
         cap = esc(caption)
     )
 }
@@ -357,14 +489,10 @@ pub fn detail(d: &Value, n: i64, csrf: &str) -> String {
     let id = s(&d["id"]);
     let state = s(&d["state"]);
     let mut o = format!(
-        "<p class=\"lede\">Read the sections in order, then decide at the end. <a href=\"#decision\">Skip to the decision</a>. <a href=\"/glossary\">Glossary</a>.</p>\
-         <section class=\"card\" aria-labelledby=\"s1\"><h2 id=\"s1\">About this batch</h2><div class=\"facts\">\
-         <div><b><span class=\"chip{tone}\">{st}</span></b><span>State</span></div>\
+        "<section class=\"card\" aria-labelledby=\"s1\"><h2 id=\"s1\">About this batch</h2><div class=\"facts\">\
          <div><b>{ver}</b><span>{vt}</span></div><div><b>{ref}</b><span>Batch reference</span></div>\
          <div><b>{asid}</b><span>{asl} number</span></div></div>\
          <p>{dt}. The decision you take applies only to this fingerprint and this version.</p><code class=\"digest\">{dig}</code></section>",
-        tone = labels::state_tone(state),
-        st = esc(&labels::state(state)),
         ver = i(&d["version"]),
         vt = term("version", "Version"),
         ref = esc(&short(id)),
@@ -520,8 +648,8 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
     format!(
         "<section class=\"card\" aria-labelledby=\"s2\"><h2 id=\"s2\">What the system saw today, compared with normal days</h2>{obs}</section>\
          <section class=\"card\" aria-labelledby=\"s3\"><h2 id=\"s3\">What the detector found</h2><ul class=\"plain\">{reasons}</ul>\
-         <table class=\"facts-table\"><caption>Rank and impact are two separate measures</caption><thead><tr><th scope=\"col\">{sc} (a rank against this tenant's own history)</th><th scope=\"col\">Access impact (its own measure, not part of the rank)</th></tr></thead>\
-         <tbody><tr><td>{score:.3} (hold threshold {thr:.3}, hold {bud} of {budv}). It is a rank, not a probability.</td><td>{ie} changes to access, {ig} privileged grants, {ir} role changes</td></tr></tbody></table>\
+         <div class=\"scroll\"><table class=\"stack facts-table\"><caption class=\"vh\">Rank and impact are two separate measures</caption><thead><tr><th scope=\"col\">{sc} (Rank against this tenant's own history)</th><th scope=\"col\">Access impact (its own measure, not part of the rank)</th></tr></thead>\
+         <tbody><tr><td>{score:.3} (hold threshold {thr:.3}, hold {bud} {budv})</td><td>{ie} changes to access, {ig} privileged grants, {ir} role changes</td></tr></tbody></table></div>\
          <p>{verdict} The detector can never release a batch.</p></section>\
          <section class=\"card\" aria-labelledby=\"s4\"><h2 id=\"s4\">How sure the system is</h2><p>It learned from {hd} days of history and checked itself on {cd} more days. {note}.{abstain}</p></section>\
          <section class=\"card\" aria-labelledby=\"s5\"><h2 id=\"s5\">What would change in access if you approve</h2><div class=\"facts\">\
@@ -598,7 +726,7 @@ fn forms(d: &Value, a: &Value, held: bool, csrf: &str) -> String {
         .map(|x| {
             let class = match *x { "approve" => "go", "reject" => "danger", _ => "" };
             format!(
-                "<form method=\"post\" action=\"/batches/{id}/{n}\" style=\"display:inline\">{hidden}<button class=\"{class}\" type=\"submit\">{v}…</button></form>",
+                "<form class=\"act\" method=\"post\" action=\"/batches/{id}/{n}\">{hidden}<button class=\"{class}\" type=\"submit\">{v}</button></form>",
                 n = esc(x),
                 v = labels::action_verb(x)
             )
@@ -606,9 +734,8 @@ fn forms(d: &Value, a: &Value, held: bool, csrf: &str) -> String {
         .collect();
     format!(
         "<section class=\"card\" id=\"decision\" aria-labelledby=\"s8\"><h2 id=\"s8\">Decision</h2>\
-         <p>Two people decide. A reviewer {rec}, then a different person with the approver role approves. Any of them can reject. \
-         Each button opens a confirmation page first. Nothing is recorded until you confirm there.</p>{btn}</section>",
-        rec = "recommends"
+         <div class=\"btns\">{btn}</div></section>\
+         <div class=\"stickbar\" role=\"group\" aria-label=\"Decision\">{btn}</div>"
     )
 }
 
@@ -628,15 +755,15 @@ pub fn confirm(
     };
     let id = esc(id);
     format!(
-        "<p class=\"lede\">Check the exact payload below. The server refuses the decision if any value changed since you opened the batch.</p>\
-         <section class=\"card\" aria-labelledby=\"c1\"><h2 id=\"c1\">{what}?</h2><p>{effect}</p>\
-         <dl class=\"payload\"><dt>Batch reference</dt><dd>{short}</dd><dt>{vt}</dt><dd>{version}</dd>\
-         <dt>{dt}</dt><dd><code>{digest}</code></dd><dt>{at}</dt><dd>number {assessment}</dd></dl>\
+        "<section class=\"card\" aria-labelledby=\"c1\"><h2 id=\"c1\">{what}?</h2><p>{effect}</p>\
+         <p class=\"mute\">Check the exact payload below. The server refuses the decision if any value changed since you opened the batch.</p>\
+         <dl class=\"payload\"><div class=\"kv\"><dt>Batch reference</dt><dd>{short}</dd></div><div class=\"kv\"><dt>{vt}</dt><dd>{version}</dd></div>\
+         <div class=\"kv\"><dt>{dt}</dt><dd><code>{digest}</code></dd></div><div class=\"kv\"><dt>{at}</dt><dd>number {assessment}</dd></div></dl>\
          <form method=\"post\" action=\"/batches/{id}/{action}\"><input type=\"hidden\" name=\"csrf\" value=\"{csrf}\">\
          <input type=\"hidden\" name=\"version\" value=\"{version}\"><input type=\"hidden\" name=\"digest\" value=\"{digest}\">\
          <input type=\"hidden\" name=\"assessment\" value=\"{assessment}\"><input type=\"hidden\" name=\"confirmed\" value=\"yes\">\
-         <a class=\"btn ghost\" href=\"/batches/{id}\" autofocus>Cancel and go back</a>\
-         <button type=\"submit\" class=\"{class}\">Yes, {lower}</button></form></section>",
+         <div class=\"btns\"><a class=\"btn ghost\" href=\"/batches/{id}\" autofocus>Cancel</a>\
+         <button type=\"submit\" class=\"{class}\">{verb}</button></div></form></section>",
         short = esc(&short(&id)),
         vt = "Version",
         dt = "Content fingerprint (digest)",
@@ -644,7 +771,7 @@ pub fn confirm(
         digest = esc(digest),
         csrf = esc(csrf),
         class = match action { "approve" => "go", "reject" => "danger", _ => "" },
-        lower = labels::action_verb(action).to_lowercase()
+        verb = labels::action_verb(action)
     )
 }
 
@@ -673,12 +800,19 @@ pub fn log(d: &Value) -> String {
         .unwrap_or_default();
     let n = i(&d["page"]);
     format!(
-        "<p class=\"lede\">Every approval, rejection and replacement in your domains, newest first. {total} decisions so far. Recommendations are on the page of each batch.</p>\
+        "<div class=\"tiles\"><div class=\"tile\"><span>Total Decisions</span><b>{total}</b></div></div>\
          <section class=\"card\" aria-label=\"Decisions\">{t}{p}</section>",
         total = i(&d["total"]),
         t = table(
             "Decisions, newest first",
-            &["When", "Decision", "Decided by", "Batch reference", "Version", &term("digest", "Fingerprint (start)")],
+            &[
+                "When",
+                "Decision",
+                "Decided by",
+                "Batch reference",
+                "Version",
+                &term("digest", "Fingerprint (start)")
+            ],
             rows,
             "No decision has been taken yet."
         ),
@@ -686,12 +820,86 @@ pub fn log(d: &Value) -> String {
     )
 }
 
+/// The Home page: welcome, live counts, a short guide and the rules.
+/// `held` and `decided` are `None` when the review service did not answer.
+pub fn home(me: &Me, held: Option<i64>, decided: Option<i64>, recent: &[Value]) -> String {
+    let count = |v: Option<i64>| v.map(|n| n.to_string()).unwrap_or_else(|| "–".into());
+    let role = if me.roles.is_empty() {
+        String::new()
+    } else {
+        format!("<span class=\"chip info\">{}</span>", esc(me.roles))
+    };
+    let recent_rows: String = recent
+        .iter()
+        .take(5)
+        .map(|x| {
+            let v = s(&x["verdict"]);
+            let tone = match v {
+                "approve" | "approved" => "",
+                "reject" | "rejected" => " bad",
+                _ => " neutral",
+            };
+            format!(
+                "<li><span class=\"chip{tone}\">{}</span><a href=\"/batches/{}\">Batch {}</a><span>{}</span></li>",
+                esc(&labels::verdict(v)),
+                esc(s(&x["batch"])),
+                esc(&short(s(&x["batch"]))),
+                esc(s(&x["at"]))
+            )
+        })
+        .collect();
+    let recent_html = if recent_rows.is_empty() {
+        "<p class=\"mute\">No decision has been taken yet.</p>".to_string()
+    } else {
+        format!(
+            "<ul class=\"recent\">{recent_rows}</ul><a class=\"blink\" href=\"/log\">Open the full decision log</a>"
+        )
+    };
+    format!(
+        "<section class=\"card\"><div class=\"hero\"><h1>Welcome, {name}.</h1>{role}\
+         <div class=\"btns\"><a class=\"btn\" href=\"/batches\">Review held batches</a><a class=\"btn ghost\" href=\"/log\">Decision log</a></div></div></section>\
+         <div class=\"tiles\">\
+         <a class=\"tile\" href=\"/batches\"><span>Pending Batches</span><b>{held}</b></a>\
+         <a class=\"tile\" href=\"/log\"><span>Decisions taken</span><b>{decided}</b></a>\
+         <div class=\"tile\"><span>Session Expires in</span><b>{mins} mins</b></div></div>\
+         <section class=\"card\" aria-labelledby=\"how\"><h2 id=\"how\">How a review works</h2>\
+         <ol class=\"steps\">\
+         <li><b>Open a Batch</b><span>Pick a batch from the batch list.</span></li>\
+         <li><b>Read in Order</b><span>Read the batch details.</span></li>\
+         <li><b>Review</b><span>Approve or reject the batch. Rejecting stops it.</span></li>\
+         <li><b>Submit</b><span>An approver confirms. Only then is the batch released.</span></li></ol></section>\
+         <div class=\"two\"><section class=\"card\" aria-labelledby=\"rules\"><h2 id=\"rules\">Rules</h2><ul class=\"plain\">\
+         <li>No batch is released without the two-person decision.</li>\
+         <li>A timeout, an error or a missing answer never releases a batch.</li>\
+         <li>A stale page cannot decide. The server refuses it and changes nothing.</li>\
+         <li>People show as employee codes. Demo names are invented.</li></ul></section>\
+         <section class=\"card\" aria-labelledby=\"rec\"><h2 id=\"rec\">Latest decisions</h2>{recent_html}</section></div>\
+         <section class=\"card\" style=\"display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px\"><b>Need Help?</b><a class=\"blink\" href=\"/glossary\">Open the glossary</a></section>",
+        name = esc(me.name),
+        held = count(held),
+        decided = count(decided),
+        mins = me.minutes,
+    )
+}
+
+/// The Glossary page: every term as its own card, with a row of links to jump to one.
 pub fn glossary() -> String {
+    let toc: String = labels::TERMS
+        .iter()
+        .map(|t| format!("<a href=\"#{}\">{}</a>", t.key, esc(t.name)))
+        .collect();
     let items: String = labels::TERMS
         .iter()
-        .map(|t| format!("<dt id=\"{}\">{}</dt><dd>{}</dd>", t.key, esc(t.name), esc(t.text)))
+        .map(|t| {
+            format!(
+                "<div class=\"term\" id=\"{}\"><dt>{}</dt><dd>{}</dd></div>",
+                t.key,
+                esc(t.name),
+                esc(t.text)
+            )
+        })
         .collect();
-    format!("<p class=\"lede\">The words on these pages, in plain language.</p><section class=\"card\"><dl class=\"terms\">{items}</dl></section>")
+    format!("<nav class=\"toc\" aria-label=\"Glossary terms\">{toc}</nav><dl class=\"gloss\">{items}</dl>")
 }
 
 #[cfg(test)]
@@ -771,11 +979,12 @@ mod change_tests {
     #[test]
     fn the_score_is_a_rank_and_impact_has_its_own_column() {
         let h = page(json!([]), true);
-        assert!(h.contains("rank against this tenant's own history"), "{h}");
-        assert!(h.contains("not a probability") && h.contains("Access impact"), "{h}");
+        assert!(h.contains("Rank against this tenant's own history"), "{h}");
+        assert!(h.contains("Access impact") && !h.contains("out of 1"), "{h}");
         assert!(h.contains("no single reason found"), "{h}");
         assert!(crate::labels::TERMS.iter().any(|t| t.key == "score"
             && t.text.contains("rank against this tenant's own history")
+            && t.text.contains("not a probability")
             && !t.text.contains("0 to 1")));
     }
 

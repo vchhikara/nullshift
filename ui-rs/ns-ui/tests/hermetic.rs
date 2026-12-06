@@ -255,7 +255,7 @@ fn sign_in(u: &Ui) -> String {
         &format!("/callback?code=good&state={state}"),
         &format!("nsui_login={login_cookie}"),
     );
-    assert_eq!((cb.status, cb.h("location").as_str()), (303, "/batches"), "{}", cb.body);
+    assert_eq!((cb.status, cb.h("location").as_str()), (303, "/home"), "{}", cb.body);
     format!(
         "nsui_session={}",
         value(&set_cookie(&cb, "nsui_session").expect("a session cookie"))
@@ -305,7 +305,7 @@ fn every_answer_has_the_security_headers_and_a_request_id() {
         ("/batches", session.as_str()),
         ("/nothing", session.as_str()),
         ("/batches/not-a-uuid", session.as_str()),
-        ("/glossary", session.as_str()),
+        ("/home", session.as_str()),
     ] {
         let r = get(&u, path, cookie);
         for h in HEADERS {
@@ -313,9 +313,28 @@ fn every_answer_has_the_security_headers_and_a_request_id() {
         }
         assert_eq!(r.h("cache-control"), "no-store");
         assert!(r.h("content-security-policy").contains("default-src 'none'"));
+        // One fixed script is allowed and pinned by its hash. Nothing else may run.
+        let csp = r.h("content-security-policy");
         assert!(
-            !r.h("content-security-policy").contains("script-src"),
-            "no script is allowed"
+            csp.contains(&format!("script-src {};", ns_ui::script_hash())),
+            "the CSP pins the one script: {csp}"
+        );
+        assert!(
+            !csp.contains("script-src 'unsafe") && !csp.contains("'unsafe-eval'"),
+            "{csp}"
+        );
+        if r.body.starts_with("<!doctype") {
+            assert_eq!(r.body.matches("<script").count(), 1, "{path}: exactly one script");
+            assert!(
+                r.body.contains(&format!("<script>{}</script>", ns_ui::SCRIPT)),
+                "{path}"
+            );
+        } else {
+            assert!(!r.body.contains("<script"), "{path}: a plain answer has no script");
+        }
+        assert!(
+            !r.body.contains(" onclick=") && !r.body.contains("javascript:"),
+            "{path}: no inline handler"
         );
         assert!(ids.insert(r.h("x-request-id")), "request ids repeat");
         assert!(r.h("strict-transport-security").is_empty(), "no HSTS over plain http");
@@ -670,7 +689,7 @@ fn an_unreachable_review_service_shows_a_plain_message_and_no_secret() {
     let jar = sign_in(&u2);
     let r = get(&u2, "/batches", &jar);
     assert_eq!(r.status, 502);
-    assert!(r.body.contains("not reachable") && r.body.contains("Nothing changed"));
+    assert!(r.body.contains("not reachable"));
     assert!(!r.body.contains(&u.stub.token), "the token is never printed");
     let _ = s;
 }

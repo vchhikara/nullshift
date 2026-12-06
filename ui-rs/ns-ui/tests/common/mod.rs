@@ -146,12 +146,7 @@ pub fn sign_in_at(ui: &str, user: &str) -> Jar {
     );
     assert_eq!(sent.status, 302, "{}", sent.body);
     let done = call("GET", &sent.location, &jar, None);
-    assert_eq!(
-        (done.status, done.location.as_str()),
-        (303, "/batches"),
-        "{}",
-        done.body
-    );
+    assert_eq!((done.status, done.location.as_str()), (303, "/home"), "{}", done.body);
     keep(&mut jar, &done);
     jar
 }

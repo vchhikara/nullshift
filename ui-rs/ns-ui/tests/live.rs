@@ -97,7 +97,7 @@ fn sign_in_flow_and_session_rules() {
     jar.insert("nsui_session".into(), "planted".into());
     let r = call("GET", &format!("{UI}/batches"), &jar, None);
     assert_eq!(r.status, 401);
-    assert!(r.body.contains("You need to sign in again") && r.body.contains("href=\"/login\""));
+    assert!(r.body.contains("Your session ended") && r.body.contains("href=\"/login\""));
     // another Host header is refused (DNS rebinding)
     assert_eq!(
         agent(0)
@@ -139,7 +139,7 @@ fn sign_in_flow_and_session_rules() {
     );
     assert_eq!(call("GET", &sent.location, &Jar::new(), None).status, 401);
     let done = call("GET", &sent.location, &mine, None);
-    assert_eq!((done.status, done.location.as_str()), (303, "/batches"));
+    assert_eq!((done.status, done.location.as_str()), (303, "/home"));
     keep(&mut mine, &done);
     assert_ne!(mine["nsui_session"], "planted");
     assert_eq!(call("GET", &sent.location, &mine, None).status, 401);
@@ -148,10 +148,10 @@ fn sign_in_flow_and_session_rules() {
     let list = call("GET", &format!("{UI}/batches"), &mine, None);
     let t = text(&list.body);
     assert!(
-        t.contains("Signed in as") && t.contains("rita") && t.contains("reviewer"),
+        t.contains("rita") && t.contains("reviewer") && t.contains("Sign out"),
         "{t}"
     );
-    assert!(t.contains("Your session ends in"));
+    assert!(t.contains("minutes left") || t.contains("Less than a minute left"));
     // logout needs the CSRF token, then the old cookie opens nothing
     let csrf = field(&list.body, "csrf");
     assert_eq!(
@@ -373,6 +373,7 @@ fn pages_pass_structural_accessibility_checks() {
         ("list all", call("GET", &format!("{UI}/batches?state=all"), &jar, None)),
         ("detail", call("GET", &format!("{UI}/batches/{id}"), &jar, None)),
         ("log", call("GET", &format!("{UI}/log"), &jar, None)),
+        ("home", call("GET", &format!("{UI}/home"), &jar, None)),
         ("glossary", call("GET", &format!("{UI}/glossary"), &jar, None)),
         (
             "confirm",
@@ -424,7 +425,11 @@ fn pages_pass_structural_accessibility_checks() {
             b.contains("prefers-color-scheme:dark") && b.contains("prefers-reduced-motion"),
             "{name}: schemes"
         );
-        assert!(!b.contains("<script"), "{name}: no script");
+        assert_eq!(b.matches("<script").count(), 1, "{name}: exactly one script");
+        assert!(
+            b.contains(&format!("<script>{}</script>", ns_ui::SCRIPT)),
+            "{name}: the pinned script"
+        );
         for th in b.split("<th").skip(1) {
             let tag = th.split('>').next().unwrap();
             assert!(
@@ -467,7 +472,7 @@ fn confirmation_shows_the_exact_payload_and_stale_values_are_refused() {
             && c.body.contains("name=\"confirmed\" value=\"yes\"")
     );
     assert!(
-        c.body.find("Cancel and go back").unwrap() < c.body.find("Yes, reject").unwrap(),
+        c.body.find(">Cancel</a>").unwrap() < c.body.find(">Reject</button>").unwrap(),
         "Cancel comes first"
     );
     assert!(c.body.contains("autofocus"), "focus starts on Cancel");
@@ -475,13 +480,11 @@ fn confirmation_shows_the_exact_payload_and_stale_values_are_refused() {
     // a stale version stops at step 1, before the API is asked to decide
     let stale = call("POST", &act, &jar, Some(&form(&csrf, v + 1, &dg, "")));
     assert_eq!(stale.status, 409);
-    assert!(
-        text(&stale.body).contains("This page is out of date") && text(&stale.body).contains("Nothing was recorded")
-    );
+    assert!(text(&stale.body).contains("This page is out of date"));
     // a stale value that reaches step 2 is refused by the server
     let late = call("POST", &act, &jar, Some(&form(&csrf, v + 1, &dg, "&confirmed=yes")));
     assert_eq!(late.status, 409);
-    assert!(text(&late.body).contains("The decision was not recorded") && text(&late.body).contains("Nothing changed"));
+    assert!(text(&late.body).contains("Server Refusal"));
     let wrong = call(
         "POST",
         &act,
@@ -497,7 +500,7 @@ fn confirmation_shows_the_exact_payload_and_stale_values_are_refused() {
         Some(&form(&csrf, v, &dg, "")),
     );
     assert_eq!(appr.status, 403);
-    assert!(!det.body.contains("Approve…"), "a reviewer sees no Approve button");
+    assert!(!det.body.contains("/approve\""), "a reviewer sees no Approve button");
     // nothing changed
     let after = api.get(&t, &format!("/api/batches/{id}")).unwrap();
     assert_eq!(
@@ -530,10 +533,10 @@ fn second_reviewer_approves_after_a_recommendation() {
     // alan sees Approve. rita does not.
     assert!(call("GET", &format!("{UI}/batches/{id}"), &alan, None)
         .body
-        .contains("Approve…"));
+        .contains("/approve\""));
     assert!(!call("GET", &format!("{UI}/batches/{id}"), &rita, None)
         .body
-        .contains("Approve…"));
+        .contains("/approve\""));
     // approval without a recommendation is refused by the server at step 2
     assert_eq!(act(&alan, "approve", false).status, 200);
     let early = act(&alan, "approve", true);
@@ -558,7 +561,7 @@ fn second_reviewer_approves_after_a_recommendation() {
     assert!(text(&c.body).contains("Approve this batch?"));
     let ok = act(&alan, "approve", true);
     assert_eq!(ok.status, 200, "{}", text(&ok.body));
-    assert!(text(&ok.body).contains("Approval recorded"));
+    assert!(text(&ok.body).contains("Decision recorded"));
     // the batch left the held list, the history names both people, the log names the decision
     let det = call("GET", &format!("{UI}/batches/{id}"), &alan, None);
     let t_det = text(&det.body);
@@ -605,7 +608,7 @@ fn unknown_batch_and_paths_give_clear_pages() {
         None,
     );
     assert_eq!(r.status, 404);
-    assert!(text(&r.body).contains("No such batch"));
+    assert!(text(&r.body).contains("Not found"));
     assert_eq!(
         call("GET", &format!("{UI}/batches/..%2f..%2fadmin"), &jar, None).status,
         404

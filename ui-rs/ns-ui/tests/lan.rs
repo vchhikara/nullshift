@@ -53,10 +53,7 @@ fn lan_sign_in_uses_the_lan_host_everywhere() {
     let jar = sign_in_at(&ui, "rita");
     let list = call("GET", &format!("{ui}/batches"), &jar, None);
     assert_eq!(list.status, 200);
-    assert!(
-        text(&list.body).contains("Signed in as") && list.body.contains("Held batches")
-            || list.body.contains("Batches")
-    );
+    assert!(text(&list.body).contains("rita") && list.body.contains("Batches"));
     let raw = ureq_set_cookie(&format!("{ui}/login"));
     assert!(
         raw.contains("HttpOnly") && raw.contains("SameSite=Lax") && !raw.contains("Secure"),
