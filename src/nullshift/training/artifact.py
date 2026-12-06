@@ -43,6 +43,13 @@ ROUTER_V1: dict[str, Any] = {"version": 1, "checks": {
     "privileged_exposure": {"signal": "score", "alpha": 1 / 151},
     "mass_status": {"signal": "n_status", "alpha": 3 / 151},
     "mapping_change": {"signal": "n_unseen", "alpha": 1 / 151}}}
+# Version 2 (owner order 2026-12-06, PLAN decisions): each check names its family, and privileged_exposure gets a
+# second, independent check on n_priv. On the tuning days the shared score of that family sits at the lowest
+# possible p (1/151), so its margin is censored. n_priv has a measured spread: rate 12/151 = loosest tuning
+# fault p (10/151) plus the leave-one-config-out margin (2/151).
+ROUTER_V2: dict[str, Any] = {"version": 2, "checks": {
+    **{k: {**c, "family": k} for k, c in ROUTER_V1["checks"].items()},
+    "privileged_exposure_n_priv": {"signal": "n_priv", "alpha": 12 / 151, "family": "privileged_exposure"}}}
 
 
 class ArtifactRejected(Exception):
@@ -108,16 +115,17 @@ def _cuts(router: dict[str, Any], cal: Rows, cal_scores: dict[str, list[float]])
 
 
 def _check_router(r: Any) -> None:
-    ok = (isinstance(r, dict) and set(r) >= {"version", "checks", "cuts"} and r["version"] == 1
-          and set(r["checks"]) <= set(ROUTER_FAMILIES)
-          and all(c["signal"] in ("score", *NAMES) and 0 < c["alpha"] <= 1 for c in r["checks"].values()))
+    ok = (isinstance(r, dict) and set(r) >= {"version", "checks", "cuts"} and r["version"] in (1, 2)
+          and all(c["signal"] in ("score", *NAMES) and 0 < c["alpha"] <= 1 for c in r["checks"].values())
+          and (set(r["checks"]) <= set(ROUTER_FAMILIES) if r["version"] == 1
+               else all(c.get("family") in ROUTER_FAMILIES for c in r["checks"].values())))
     if not ok:
         raise ArtifactRejected("unknown router")
 
 
 def build(train: Rows, cal: Rows, seed: int = 0, anchor_n: int | None = None,
           anchor_cal_n: int | None = None, shape: str = "offline",
-          router: dict[str, Any] | None = ROUTER_V1) -> bytes:
+          router: dict[str, Any] | None = ROUTER_V2) -> bytes:
     """Fit once and return canonical JSON bytes. The leading `anchor_n` train rows and
     `anchor_cal_n` calibration rows are the protected anchor (default: all rows)."""
     m = bank.fit(train, seed)

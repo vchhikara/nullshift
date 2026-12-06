@@ -49,7 +49,10 @@ artifact.Loaded.route = _route
 def job(a):
     n, c, live = a
     LIVE["f"], LIVE["ld"] = {}, None
-    recs = E.run(n, c, {"stream", "live"} if live else {"stream"})
+    try:
+        recs = E.run(n, c, {"stream", "live"} if live else {"stream"})
+    except KeyError as e:  # generator defect (Amendment 1): reported as blocked, never replaced
+        return {"blocked": {"config_index": n, "digest": c.digest(), "error": repr(e)}}
     if not live:
         return recs
     ld = LIVE["ld"]
@@ -64,12 +67,14 @@ if __name__ == "__main__":
     which, mode, out = sys.argv[1], sys.argv[2], sys.argv[3]
     if which == "tuning":
         cfgs = E.TUNING
-    elif which == "fresh":
+    elif which in ("fresh", "fresh2"):
         from freeze_detector import OUT, detector_hash
         if json.loads(OUT.read_text())["detector_hash"] != detector_hash():
             sys.exit("refused: detector is not frozen")
-        text = (E.ROOT / "var/hidden/f11f15-seeds.json").read_text()
-        want = Path(E.ROOT / "docs/evidence/f11-f15-fresh-commitment.txt").read_text().split()[1]
+        name, com = (("f11f15-seeds.json", "f11-f15-fresh-commitment.txt") if which == "fresh"
+                     else ("router-fresh2-seeds.json", "router-fresh2-commitment.txt"))
+        text = (E.ROOT / "var/hidden" / name).read_text()
+        want = Path(E.ROOT / "docs/evidence" / com).read_text().split()[1]
         if hashlib.sha256(text.encode()).hexdigest() != want:
             sys.exit("seed list does not match the committed hash: refused")
         cfgs = [make(d["seed"], d["variant"], d["population"]) for d in json.loads(text)]
@@ -78,6 +83,8 @@ if __name__ == "__main__":
     E.allow(cfgs)
     with mp.get_context("fork").Pool(12) as p:
         by = p.map(job, [(i, c, mode == "live") for i, c in enumerate(cfgs)])
+    blocked = [b["blocked"] for b in by if isinstance(b, dict) and "blocked" in b]
+    by = [b for b in by if not (isinstance(b, dict) and "blocked" in b)]
     with open(out, "wb") as fh:
         pickle.dump(by, fh)
-    print("configs", len(by))
+    print("configs", len(by), "blocked", blocked)

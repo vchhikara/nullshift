@@ -1,5 +1,5 @@
 """Margin and union false holds for the family router (PLAN 2026-12-06 margin entry).
-Usage: uv run python scripts/router_analyze.py <records.pkl> <out.json> [fixed]
+Usage: uv run python scripts/router_analyze.py <records.pkl> <out.json> [fixed|fixed-stream] [v1|v2]
 Records come from scripts/router_collect.py (stream or live). `fixed` applies artifact.ROUTER_V1 as it is.
 
 Signal p-value of a day: (1 + count of the config's calibration normals with signal >= x) / (n + 1).
@@ -26,14 +26,17 @@ FAMILIES = ("bulk_designation", "correlated_org", "privileged_exposure", "mass_s
 SIGNALS = ("score", *NAMES)
 
 
-def load(path):
+def load(path, stream=False):
     """Return the evaluation days (each with r['sig']) and CAL[(config, signal)] = sorted calibration normals."""
     with open(path, "rb") as fh:
         by = pickle.load(fh)
     cal: dict = {}
+    if isinstance(by[0], dict) and stream:  # stream scores from a live pickle (same days, same configs)
+        by = [b["recs"] for b in by]
     if isinstance(by[0], dict):  # live: the artifact's own calibration rows and the saved-state features
         recs = [r for b in by for r in b["recs"]]
-        for n, b in enumerate(by):
+        for b in by:
+            n = b["recs"][0]["seed"]
             for s in SIGNALS:
                 cal[(n, s)] = np.sort([sc if s == "score" else f[s] for _, f, sc in b["cal"]])
         for r in recs:
@@ -112,32 +115,40 @@ def main(path, out):
             print(f"    {s:12s} alpha_all {v['alpha_all']:.4f} margin {v['margin']:.4f} FH {v['fh_no_margin']:.4f} -> {v['fh']:.4f}")
 
 
-def fixed(path, out):
-    """Apply artifact.ROUTER_V1 as it is (no tuning). Used for the one fresh-draw check."""
-    from nullshift.training.artifact import ROUTER_V1
-    ev, cal = load(path)
-    P = {s: pvals(ev, cal, s) for s in {c["signal"] for c in ROUTER_V1["checks"].values()}}
+def fixed(path, out, stream=False, version="v2"):
+    """Apply a router as it is (no tuning). Used for the one check on a fresh draw."""
+    from nullshift.training.artifact import ROUTER_V1, ROUTER_V2
+    router = ROUTER_V2 if version == "v2" else ROUTER_V1
+    checks = {k: {**c, "family": c.get("family", k)} for k, c in router["checks"].items()}
+    ev, cal = load(path, stream)
+    P = {s: pvals(ev, cal, s) for s in {c["signal"] for c in checks.values()}}
 
     def fired(r):  # same rounding as artifact._cuts
         n = len(cal[(r["seed"], "score")])
         res = []
-        for f, c in ROUTER_V1["checks"].items():
+        for f, c in checks.items():
             m = max(0, math.ceil(c["alpha"] * (n + 1) - 1e-9) - 1)
             if P[c["signal"]][id(r)] <= (m + 1) / (n + 1) + 1e-12:
                 res.append(f)
         return res + (["graph_corruption"] if r["rule"] else [])
     fo = {id(r): fired(r) for r in ev}
     normal = [r for r in ev if cls_of(r) == "normal"]
-    fams = (*ROUTER_V1["checks"], "graph_corruption", "gradual")
-    res = {"n_normal": len(normal), "union_false_holds": sum(bool(fo[id(r)]) for r in normal) / len(normal),
-           "false_holds_by_check": {c: sum(c in fo[id(r)] for r in normal) / len(normal) for c in fams[:-1]},
+    fams = (*dict.fromkeys(c["family"] for c in checks.values()), "graph_corruption", "gradual")
+    res = {"router_version": router["version"], "mode": "stream" if stream else "live", "n_normal": len(normal),
+           "union_false_holds": sum(bool(fo[id(r)]) for r in normal) / len(normal),
+           "false_holds_by_check": {c: sum(c in fo[id(r)] for r in normal) / len(normal)
+                                    for c in (*checks, "graph_corruption")},
            "fault_days_caught": {f: [sum(bool(fo[id(r)]) for r in ev if cls_of(r) == "fault" and f in r["fam"]),
                                      sum(cls_of(r) == "fault" and f in r["fam"] for r in ev)] for f in fams},
            "missed": [[r["seed"], r["day"], sorted(r["fam"])] for r in ev
-                      if cls_of(r) == "fault" and not fo[id(r)] and r["fam"] - {"gradual"}]}
+                      if cls_of(r) == "fault" and not fo[id(r)] and (r["fam"] - {"gradual"}) & set(fams)]}
     Path(out).write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":
-    (fixed if len(sys.argv) > 3 and sys.argv[3] == "fixed" else main)(sys.argv[1], sys.argv[2])
+    mode = sys.argv[3] if len(sys.argv) > 3 else ""
+    if mode.startswith("fixed"):
+        fixed(sys.argv[1], sys.argv[2], mode == "fixed-stream", sys.argv[4] if len(sys.argv) > 4 else "v2")
+    else:
+        main(sys.argv[1], sys.argv[2])

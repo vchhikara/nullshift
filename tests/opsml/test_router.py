@@ -24,7 +24,7 @@ def _build(stream: list[Day], router: dict[str, Any] | None) -> bytes:
 
 
 def test_router_holds_on_any_check_and_names_it(stream: list[Day]) -> None:
-    m = _load(_build(stream, artifact.ROUTER_V1))
+    m = _load(_build(stream, artifact.ROUTER_V2))
     assert m.router is not None
     base = dict(stream[200].f)
     status = {**base, "n_status": 1e6}
@@ -32,6 +32,20 @@ def test_router_holds_on_any_check_and_names_it(stream: list[Day]) -> None:
     assert "mapping_change" in m.route(stream[200].iso, {**base, "n_unseen": 1e6})  # few calibration days: lowest rate
     assert m.route(stream[200].iso, base, rule=True)[-1] == "graph_corruption"
     assert m.hold(stream[200].iso, base, rule=True)  # the integrity rule alone holds
+
+
+def test_privileged_check_on_n_priv_fires_when_the_score_is_low(stream: list[Day]) -> None:
+    """Router v2: the second privileged_exposure check does not depend on the shared score."""
+    m = _load(_build(stream, artifact.ROUTER_V2))
+    day = stream[200]
+    quiet = {**day.f, "n_priv": 1e6}
+    assert "privileged_exposure_n_priv" in m.route(day.iso, quiet) and m.hold(day.iso, quiet)
+
+
+def test_router_v1_artifact_still_loads_and_names_its_checks(stream: list[Day]) -> None:
+    m = _load(_build(stream, artifact.ROUTER_V1))
+    assert m.router is not None and m.router["version"] == 1
+    assert "privileged_exposure_n_priv" not in m.route(stream[200].iso, {**stream[200].f, "n_priv": 1e6})
 
 
 def test_old_artifact_without_router_keeps_budget_rule(stream: list[Day]) -> None:
@@ -43,7 +57,7 @@ def test_old_artifact_without_router_keeps_budget_rule(stream: list[Day]) -> Non
 
 
 def test_changed_router_is_refused(stream: list[Day]) -> None:
-    doc = json.loads(_build(stream, artifact.ROUTER_V1))
+    doc = json.loads(_build(stream, artifact.ROUTER_V2))
     doc["params"]["router"]["checks"]["mass_status"]["alpha"] = 0.5  # loosened without new cuts
     data = json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()
     with pytest.raises(ArtifactRejected):
