@@ -209,9 +209,8 @@ fn list_search_sort_filter_pages_and_empty_state() {
     assert!(sorted.body.contains("aria-sort=\"descending\""));
     let nums: Vec<i64> = sorted
         .body
-        .split("<td class=\"n\">")
+        .split("data-l=\"Employee records\">")
         .skip(1)
-        .step_by(3)
         .take(2)
         .map(|c| c.split('<').next().unwrap().parse().unwrap())
         .collect();
@@ -404,7 +403,11 @@ fn pages_pass_structural_accessibility_checks() {
             b.contains("class=\"skip\" href=\"#main\"") && b.contains("<main id=\"main\""),
             "{name}: skip link and main"
         );
-        assert!(b.contains("<nav aria-label=\"Primary\">"), "{name}: landmark");
+        // A signed-out page has no menu to show. Every signed-in page keeps the primary nav.
+        if name != "ended" {
+            assert!(b.contains("<nav aria-label=\"Primary\">"), "{name}: landmark");
+        }
+        assert!(b.contains("href=\"/login\"") || name != "ended", "{name}: sign-in link");
         assert_eq!(
             b.matches("<table").count(),
             b.matches("<caption").count(),

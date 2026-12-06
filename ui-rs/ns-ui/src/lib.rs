@@ -713,7 +713,16 @@ impl App {
                         200,
                         "Decision recorded",
                         "batches",
-                        pages::notice("good", "Decision recorded", &btn("/batches", "Back to the list")),
+                        pages::notice_d(
+                            "good",
+                            "Decision recorded",
+                            if *action == "recommend" {
+                                "A different person with the approver role must now approve. The batch stays held until then."
+                            } else {
+                                "The batch is no longer waiting."
+                            },
+                            &btn("/batches", "Back to the list"),
+                        ),
                     ),
                     Outcome::Refused(why) => bare(
                         409,
