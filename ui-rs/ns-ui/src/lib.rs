@@ -459,11 +459,20 @@ impl App {
                 minutes,
             } => (token, name, roles, csrf, minutes),
         };
+        let held = if *method == Method::Get && !matches!(path, "/healthz" | "/readyz") {
+            self.api
+                .get(&token, "/api/batches?state=held&page=1")
+                .ok()
+                .and_then(|d| d["total"].as_i64())
+        } else {
+            None
+        };
         let me = pages::Me {
             name: &name,
             roles: &roles,
             csrf: &csrf,
             minutes,
+            held,
         };
         let wrap = |status: u16, title: &str, active: &str, html: String| {
             Reply::html(status, pages::page(title, &html, active, Some(&me)))

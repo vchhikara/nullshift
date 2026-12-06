@@ -725,3 +725,18 @@ fn the_account_page_needs_a_session_and_shows_the_two_person_rule() {
     }
     assert!(r.body.contains("action=\"/logout\""), "sign out form");
 }
+
+#[test]
+fn the_menu_shows_the_held_count_and_the_log_shows_approved_and_rejected() {
+    let u = ui(false, 64);
+    let s = sign_in(&u);
+    let r = get(&u, "/account", &s);
+    assert!(
+        r.body.contains("class=\"badge\" aria-label=\"1 waiting\""),
+        "held count in the menu"
+    );
+    let r = get(&u, "/log", &s);
+    for t in ["Decisions taken", "Approved", "Rejected"] {
+        assert!(r.body.contains(&format!("<span>{t}</span>")), "{t}");
+    }
+}

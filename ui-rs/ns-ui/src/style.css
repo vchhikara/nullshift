@@ -182,3 +182,6 @@ input[type=search],select{font:inherit;padding:0 14px;min-height:44px;border-rad
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(prefers-contrast:more){section.card,.card,.tile,.note{box-shadow:0 0 0 1px var(--ink)}}
 @media print{.side,.top,.user,.find,.pager,button,.stickbar{display:none}.main{margin:0}}
+
+.nav .badge{margin-left:auto;min-width:22px;padding:0 7px;border-radius:11px;background:var(--btn);color:#fff;font-size:12px;line-height:22px;text-align:center}
+#rail:checked~.side .nav .badge{display:none}

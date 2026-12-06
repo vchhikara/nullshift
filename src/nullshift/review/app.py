@@ -363,12 +363,15 @@ def create_app(verifier: TokenVerifier, connect: Conn, pepper: bytes,
             cur.execute("SELECT count(*) AS n FROM decision d JOIN batch b ON b.id = d.batch_id "
                         "WHERE b.domain_id = ANY(%s)", (list(p.domains),))
             total = int(cur.fetchone()["n"])  # type: ignore[index]
+            cur.execute("SELECT d.verdict, count(*) AS n FROM decision d JOIN batch b ON b.id = d.batch_id "
+                        "WHERE b.domain_id = ANY(%s) GROUP BY d.verdict", (list(p.domains),))
+            counts = {str(r["verdict"]): int(r["n"]) for r in cur.fetchall()}
             cur.execute("SELECT d.batch_id, d.batch_version, d.verdict, d.reviewer, d.decided_at, "
                         "d.candidate_digest FROM decision d JOIN batch b ON b.id = d.batch_id "
                         "WHERE b.domain_id = ANY(%s) ORDER BY d.decided_at DESC, d.id DESC LIMIT %s OFFSET %s",
                         (list(p.domains), PAGE, (n - 1) * PAGE))
             rows = cur.fetchall()
-        return JSONResponse({"page": n, "pages": max(1, -(-total // PAGE)), "total": total, "rows": [
+        return JSONResponse({"page": n, "pages": max(1, -(-total // PAGE)), "total": total, "counts": counts, "rows": [
             {"batch": str(r["batch_id"]), "version": r["batch_version"], "verdict": r["verdict"],
              "reviewer": r["reviewer"], "at": str(r["decided_at"])[:19], "digest": r["candidate_digest"]}
             for r in rows]})

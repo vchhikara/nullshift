@@ -278,6 +278,7 @@ def test_api_state_filter_and_decision_log(ui: UI) -> None:
     assert str(b) in {r["id"] for r in everything["rows"]} and everything["total"] > held["total"] - 1
     assert str(b) not in {r["id"] for r in br.c.get("/api/batches", headers=rita).json()["rows"]}
     log = br.c.get("/api/log", headers=rita).json()
+    assert log["counts"] == {"approve": 1}
     assert log["total"] == 1 and log["rows"][0] == {
         "batch": str(b), "version": 0, "verdict": "approve", "reviewer": "alan",
         "at": log["rows"][0]["at"], "digest": digest}

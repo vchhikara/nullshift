@@ -21,6 +21,8 @@ pub struct Me<'a> {
     pub roles: &'a str,
     pub csrf: &'a str,
     pub minutes: u64,
+    /// Batches that wait for a decision. `None` when the review service did not answer.
+    pub held: Option<i64>,
 }
 
 /// The only script the UI sends. The CSP names its sha256 hash, so no other script can run.
@@ -111,8 +113,12 @@ fn shell(title: &str, head: &str, body: &str, active: &str, me: Option<&Me>) -> 
     .iter()
     .map(|(k, href, label, icon)| {
         format!(
-            "<a class=\"nav\" href=\"{href}\"{}>{icon}<span>{label}</span></a>",
-            cur(k)
+            "<a class=\"nav\" href=\"{href}\"{}>{icon}<span>{label}</span>{badge}</a>",
+            cur(k),
+            badge = match (*k, m.held) {
+                ("batches", Some(n)) if n > 0 => format!("<b class=\"badge\" aria-label=\"{n} waiting\">{n}</b>"),
+                _ => String::new(),
+            }
         )
     })
     .collect::<String>();
@@ -820,9 +826,13 @@ pub fn log(d: &Value) -> String {
         .unwrap_or_default();
     let n = i(&d["page"]);
     format!(
-        "<div class=\"tiles\"><div class=\"tile\"><span>Decisions taken</span><b>{total}</b></div></div>\
+        "<div class=\"tiles\"><div class=\"tile\"><span>Decisions taken</span><b>{total}</b></div>\
+         <div class=\"tile\"><span>Approved</span><b>{ok}</b></div>\
+         <div class=\"tile\"><span>Rejected</span><b>{no}</b></div></div>\
          <section class=\"card\" aria-label=\"Decisions\">{t}{p}</section>",
         total = i(&d["total"]),
+        ok = i(&d["counts"]["approve"]),
+        no = i(&d["counts"]["reject"]),
         t = table(
             "Decisions, newest first",
             &[
