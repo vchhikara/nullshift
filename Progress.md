@@ -1,6 +1,16 @@
 # Progress.md
 
 Updated: 2026-12-05 (outside gap review, wave 1, first section below). Milestones M1a to M5 are built and pushed. The stock IGA test (B5) stays blocked. The 1M-row run finished on 2026-12-04 under extended limits (see the section below). Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
+## Router version 2 and the second fresh draw (2026-12-06, PLAN.md {#rev-router-priv})
+
+State: owner reopened the lock for the 5 missed privileged exposure days. Router v2 (commit 8a964ed): each check has a `family`, privileged_exposure gets a second check on `n_priv` (12/151). Old v1 artifacts load. New fresh draw by commit-reveal (hash in `docs/evidence/router-fresh2-commitment.txt`, commit 218c280, seeds in `var/hidden/router-fresh2-seeds.json`, mode 0600). One check ran (live and stream scored from the same records, 14 configs, none blocked).
+
+Result: privileged_exposure 148 of 148 caught. FAILED the pass rule: mapping_change 128 of 129 (config 12, day 636), on live and stream. Other families 100%. Union false holds 11.3% live, 6.8% stream (1,100 normal days). Tuning before and after (live): 9.4% to 10.9%. Evidence: `docs/evidence/detect/router-fresh2-live.json`, `router-fresh2-stream.json`.
+
+Limits: tuning has 10 variant A and 3 variant B configs, so variant B is thin. The mapping check has the same censoring the old privileged check had. Draw is same-operator, not independently blinded. Mutation entry "router drops the n_priv privileged check" NOT RUN. `tests/opsml`, `tests/safety`, `tests/ml` pass (248). Not run: `tests/sim`, `qa`, `sec`, `sre`, Rust UI.
+
+Next: owner decides on the mapping_change miss (a second independent mapping check needs another new draw), then run the mutation entry (`scripts/mutation_check.py n_priv`, Keycloak stopped).
+
 ## Family router (2026-12-06, PLAN.md {#rev-router}, {#rev-router-fresh})
 
 State: router built and tested. The fresh-draw check RAN once and FAILED: privileged_exposure 149 of 154 fault days (5 missed), the other five families 100%, union false holds 13.0% on 1,060 normal days (mapping check 8.1%). Evidence `docs/evidence/detect/router-fresh-live.json`. The seed list was restored from a side stream copy (SHA-256 equals the commitment). Stream half not scored separately. The fresh draw is used: no tuning on it. The hidden draw was not touched. No refreeze was needed (no change in `detect/`, `impact/`, `twin/policy.py`).
