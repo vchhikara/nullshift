@@ -674,10 +674,10 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
     format!(
         "<section class=\"card\" aria-labelledby=\"s2\"><h2 id=\"s2\">What the system saw today, compared with normal days</h2>{obs}</section>\
          <section class=\"card\" aria-labelledby=\"s3\"><h2 id=\"s3\">What the detector found</h2><ul class=\"plain\">{reasons}</ul>\
-         <div class=\"scroll\"><table class=\"stack facts-table\"><caption class=\"vh\">Rank and impact are two separate measures</caption><thead><tr><th scope=\"col\">{sc} (Rank against this tenant's own history)</th><th scope=\"col\">Access impact (its own measure, not part of the rank)</th></tr></thead>\
+         <div class=\"scroll\"><table class=\"stack facts-table\"><caption class=\"vh\">Rank and impact are two separate measures</caption><thead><tr><th scope=\"col\">{sc} (Rank against this tenant's own history)</th><th scope=\"col\">Access impact (a separate measure)</th></tr></thead>\
          <tbody><tr><td>{score:.3} (hold threshold {thr:.3}, hold {bud} {budv}). It is a rank, not a probability.</td><td>{ie} changes to access, {ig} privileged grants, {ir} role changes</td></tr></tbody></table></div>\
          <p>{verdict} The detector can never release a batch.</p></section>\
-         <section class=\"card\" aria-labelledby=\"s4\"><h2 id=\"s4\">How sure the system is</h2><p>It learned from {hd} days of history and checked itself on {cd} more days. {note}.{abstain}</p></section>\
+         <section class=\"card\" aria-labelledby=\"s4\"><h2 id=\"s4\">How sure the system is</h2><p>It learned from {hd} days of history and checked itself on {cd} more days. The score ranks this batch against those calibration days. It is a rank, not a probability.{abstain}</p></section>\
          <section class=\"card\" aria-labelledby=\"s5\"><h2 id=\"s5\">What would change in access if you approve</h2><div class=\"facts\">\
          <div><b>{et}</b><span>{ef}</span></div><div><b>{pg}</b><span>{pv}</span></div><div><b>{rc}</b><span>Role changes</span></div></div>{eff}{epager}</section>\
          <section class=\"card\" aria-labelledby=\"s6\"><h2 id=\"s6\">{pl}</h2>{plans}</section>\
@@ -703,7 +703,6 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
         budv = esc(&a["budget"].to_string()),
         hd = i(&u["history_days"]),
         cd = i(&u["calibration_days"]),
-        note = esc(s(&u["note"])),
         et = i(&imp["effects_total"]),
         ef = term("effect", "Changes to access"),
         pg = i(&imp["privileged_grants"]),

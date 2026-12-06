@@ -277,7 +277,7 @@ impl App {
             return fail("The sign-in does not belong to this browser");
         }
         let Some((verifier, _)) = self.logins.lock().unwrap().remove(state) else {
-            return fail("The sign-in is unknown or used");
+            return fail("This sign-in is unknown or was already used");
         };
         let form = format!(
             "grant_type=authorization_code&code={}&client_id={CLIENT}&redirect_uri={}&code_verifier={}",
@@ -505,7 +505,7 @@ impl App {
                 404,
                 "Not found",
                 "batches",
-                pages::notice("", "Not found", &btn("/batches", "Back to the list")),
+                pages::notice_d("", "Not found", "This batch does not exist, or it is outside your domains.", &btn("/batches", "Back to the batches")),
             ),
             Fail::Other(c, t) => bare(
                 502,
@@ -653,9 +653,9 @@ impl App {
                         "batches",
                         pages::notice_d(
                             "stop",
-                            "The request was refused: the security token (CSRF) is missing or wrong",
+                            "The security token (CSRF) is missing or wrong, so the server refused the request",
                             "Nothing changed. Open the batch again and retry.",
-                            &btn("/batches", "Back to the list"),
+                            &btn("/batches", "Back to the batches"),
                         ),
                     );
                 }
@@ -672,7 +672,7 @@ impl App {
                             "stop",
                             "The request is incomplete",
                             "Nothing changed.",
-                            &btn("/batches", "Back to the list"),
+                            &btn("/batches", "Back to the batches"),
                         ),
                     );
                 };
@@ -705,7 +705,12 @@ impl App {
                                     403,
                                     "Not allowed",
                                     "batches",
-                                    pages::notice_d("stop", "Unauthorised User", "Nothing was recorded.", &back),
+                                    pages::notice_d(
+                                        "stop",
+                                        "You may not decide this batch",
+                                        "Nothing was recorded.",
+                                        &back,
+                                    ),
                                 );
                             }
                             let effects = d["assessment"]["impact"]["effects_total"].as_i64().unwrap_or(0);
@@ -731,7 +736,7 @@ impl App {
                             } else {
                                 "The batch is no longer waiting."
                             },
-                            &btn("/batches", "Back to the list"),
+                            &btn("/batches", "Back to the batches"),
                         ),
                     ),
                     Outcome::Refused(why) => bare(
@@ -740,7 +745,7 @@ impl App {
                         "batches",
                         pages::notice_d(
                             "stop",
-                            &format!("Server Refusal: {why}"),
+                            &format!("The server refused: {why}"),
                             "The decision was not recorded. Nothing changed.",
                             &back,
                         ),
@@ -762,7 +767,12 @@ impl App {
                 404,
                 "Not found",
                 "batches",
-                pages::notice("", "Not found", &btn("/batches", "Back to the list")),
+                pages::notice_d(
+                    "",
+                    "Not found",
+                    "This batch does not exist, or it is outside your domains.",
+                    &btn("/batches", "Back to the batches"),
+                ),
             ),
         }
     }
