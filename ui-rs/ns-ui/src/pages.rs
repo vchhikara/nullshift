@@ -820,7 +820,7 @@ pub fn log(d: &Value) -> String {
         .unwrap_or_default();
     let n = i(&d["page"]);
     format!(
-        "<div class=\"tiles\"><div class=\"tile\"><span>Total Decisions</span><b>{total}</b></div></div>\
+        "<div class=\"tiles\"><div class=\"tile\"><span>Decisions taken</span><b>{total}</b></div></div>\
          <section class=\"card\" aria-label=\"Decisions\">{t}{p}</section>",
         total = i(&d["total"]),
         t = table(
@@ -879,22 +879,22 @@ pub fn home(me: &Me, held: Option<i64>, decided: Option<i64>, recent: &[Value]) 
         "<section class=\"card\"><div class=\"hero\"><h1>Welcome, {name}.</h1>{role}\
          <div class=\"btns\"><a class=\"btn\" href=\"/batches\">Review held batches</a><a class=\"btn ghost\" href=\"/log\">Decision log</a></div></div></section>\
          <div class=\"tiles\">\
-         <a class=\"tile\" href=\"/batches\"><span>Pending Batches</span><b>{held}</b></a>\
+         <a class=\"tile\" href=\"/batches\"><span>Batches waiting</span><b>{held}</b></a>\
          <a class=\"tile\" href=\"/log\"><span>Decisions taken</span><b>{decided}</b></a>\
-         <div class=\"tile\"><span>Session Expires in</span><b>{mins} mins</b></div></div>\
+         <div class=\"tile\"><span>Session ends in</span><b>{mins} min</b></div></div>\
          <section class=\"card\" aria-labelledby=\"how\"><h2 id=\"how\">How a review works</h2>\
          <ol class=\"steps\">\
-         <li><b>Open a Batch</b><span>Pick a batch from the batch list.</span></li>\
-         <li><b>Read in Order</b><span>Read the batch details.</span></li>\
-         <li><b>Review</b><span>Approve or reject the batch. Rejecting stops it.</span></li>\
-         <li><b>Submit</b><span>An approver confirms. Only then is the batch released.</span></li></ol></section>\
+         <li><b>Open a batch</b><span>Pick a held batch from the list.</span></li>\
+         <li><b>Read the evidence</b><span>Check the summary, the counts and the changes to access.</span></li>\
+         <li><b>Recommend or reject</b><span>A reviewer recommends approval. Rejecting stops the batch.</span></li>\
+         <li><b>Approve</b><span>A different person with the approver role approves. Only then is the batch released.</span></li></ol></section>\
          <div class=\"two\"><section class=\"card\" aria-labelledby=\"rules\"><h2 id=\"rules\">Rules</h2><ul class=\"plain\">\
          <li>No batch is released without the two-person decision.</li>\
          <li>A timeout, an error or a missing answer never releases a batch.</li>\
          <li>A stale page cannot decide. The server refuses it and changes nothing.</li>\
          <li>People show as employee codes. Demo names are invented.</li></ul></section>\
          <section class=\"card\" aria-labelledby=\"rec\"><h2 id=\"rec\">Latest decisions</h2>{recent_html}</section></div>\
-         <section class=\"card\" style=\"display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px\"><b>Need Help?</b><a class=\"blink\" href=\"/glossary\">Open the glossary</a></section>",
+         <section class=\"card\" style=\"display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px\"><b>Need help?</b><a class=\"blink\" href=\"/glossary\">Open the glossary</a></section>",
         name = esc(me.name),
         held = count(held),
         decided = count(decided),
