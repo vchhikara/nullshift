@@ -61,7 +61,9 @@ fn theme_icon() -> String {
 fn shell(title: &str, head: &str, body: &str, active: &str, me: Option<&Me>) -> String {
     let head_html = format!(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
-         <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
+         <meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\
+         <meta name=\"theme-color\" media=\"(prefers-color-scheme:light)\" content=\"#F2ECE4\">\
+         <meta name=\"theme-color\" media=\"(prefers-color-scheme:dark)\" content=\"#1A1418\">\
          <meta name=\"color-scheme\" content=\"light dark\">\
          <title>{t} - NullShift review</title><style>{css}</style><script>{script}</script></head><body>\
          <a class=\"skip\" href=\"#main\">Skip to main content</a>",
