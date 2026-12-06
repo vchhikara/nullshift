@@ -182,6 +182,9 @@ tech: server-rendered UI (HTMX candidate), isolated training login
 - [x] Show placeholder employee names in the demo and in both review screens {#rev-names}
   tech: scripts/dev_seed.py (name in changes, --rebuild), src/nullshift/review/app.py, ui-rs/ns-ui pages, privacy test on the assess path, glossary entry
 
+- [x] Add the Account and help page and apply the new look and copy to the Rust review UI {#rev-ui-finish}
+  tech: ui-rs/ns-ui pages.rs (account), lib.rs (route /account), theme.rs and style.css (new color tokens, mono font, brand accent), Home copy; hermetic test for /account. Open: held-count badge on the Batches menu item, Approved and Rejected log tiles, model and promotion views (no review API route exists for them)
+
 - [x] Hold a batch when any of six family checks fires, and log which one {#rev-router}
   tech: training/artifact.py params["router"] (version 1): per-family signal and normal-day exceedance rate alpha, p = (1 + count of calibration normals >= x) / (n + 1), fires when p <= alpha. Graph corruption uses the integrity rule. Outside the frozen detector hash. scripts/router_collect.py, router_analyze.py.
 

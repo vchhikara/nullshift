@@ -5,6 +5,20 @@ Updated: 2026-12-05 (outside gap review, wave 1, first section below). Milestone
 
 State: history rewritten with a noreply author identity. Internal working files and tool wording are removed from every commit and from the current files. Added: MIT license, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, issue and pull request templates, `docs/safety-invariant.md`, logo and banner in `docs/assets/`. Commit hashes in older text refer to the history before the rewrite. Verification results: see the commit that follows this section.
 
+## Review UI finish and redesign (2026-12-06, branch vargr/ui-juice-redesign-b21377, not merged)
+
+State: the Rust review UI has an Account and help page (`/account`: person, roles, session time, what each role may do, glossary link, sign-out). The colors, mono font and brand accent line follow a generated design direction. The Home page copy is plain: the review steps now name the reviewer's recommendation and the different approver. All safety sentences are unchanged and their tests are unchanged.
+
+Gap list: the review API has only the batch list, batch detail, decision log and the three decision actions, and the UI covers all of them. Model, promotion, training, eligibility and audit views and a tenant switch have no review API route (the token fixes the tenant and domains), so they are not built. They need a Python route and their own decision.
+
+Commands run and results (stack up from the main checkout without `--ui`, `ns-ui` stopped): `cargo test` passed (ns-rules 4, ns-ui lib 22, expiry 1, hermetic 19, live 12, LAN 2 ignored). `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean. No Python file changed.
+
+Not done, not verified:
+- No look at the signed-in pages at 375, 768 and desktop in light and dark. The running UI is built from the main checkout and the sign-in password is not read by this work.
+- The held-count badge on the Batches menu item and the Approved and Rejected log tiles are not built.
+- Only the Home page copy was rewritten. Other pages already used plain sentences. The wording "It is a rank, not a probability." stays as required.
+- Focus ring and contrast rely on the contrast unit test (WCAG AA for every text pair), not on a browser check.
+
 ## Review UI rebuilt to the approved mockup (2026-12-06, lead and UI work)
 
 State: the Rust review UI follows the mockup the owner approved: Home, Batches, Batch detail, Decision log, Glossary and the notice pages. Light and dark theme (system setting plus a switch, choice stored in the browser only), collapsible sidebar, top bar and drawer under 1024 px, stacked tables under 640 px, sticky decision bar on phones, 44 px targets. Merged to `main` by fast-forward (40077d2) and pushed. Only `ui-rs/` changed.
