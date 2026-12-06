@@ -3,13 +3,13 @@
 Updated: 2026-12-05 (outside gap review, wave 1, first section below). Milestones M1a to M5 are built and pushed. The stock IGA test (B5) stays blocked. The 1M-row run finished on 2026-12-04 under extended limits (see the section below). Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
 ## Router closed out and merged (2026-12-06, lead)
 
-State: router v2 is locked by the owner with one accepted missed mapping day (config 12, day 636). It is merged to `main` by fast-forward (6c821d1). No migration. No frozen detector file changed. Old artifacts without a router key still load (test in `tests/opsml/test_artifact.py`).
+State: router v2 is locked by the owner with one accepted missed mapping day (config 12, day 636). It is merged to `main` by fast-forward (6c821d1). No migration. No frozen detector file changed. Old artifacts without a router key still load and keep the budget rule (`tests/opsml/test_router.py::test_old_artifact_without_router_keeps_budget_rule` and `test_router_v1_artifact_still_loads_and_names_its_checks`). The names of the fired checks go to the audit log (event `router_fired`) and never into `assessment.evidence`, so the review screens do not show them.
 
 Commands run and results:
 - `uv run python scripts/mutation_check.py router`: 4 of 4 detected. `... n_priv`: 1 of 1 detected. Baseline and control passed.
 - `uv run pytest tests -q` with Keycloak up: 815 passed, 2 skipped (a long memory test and a private-seed test), 12 min 8 s.
 - `ruff check scripts tests src`, `mypy`: clean. Rust: `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, `cargo test` (live tests included): pass.
-- Demo stack restarted from `main`: both review screens answer and redirect to sign-in.
+- Demo stack restarted from `main`. After the merge, `cargo test` in `ui-rs/` (live tests included, `ns-ui` stopped, stack started without `--ui`) passed on the merged code. A first run failed only because `ns-ui` held port 8500.
 
 Not done, not verified:
 - The full mutation run (about 3 hours, keeps Keycloak down). Run it after the demo.
