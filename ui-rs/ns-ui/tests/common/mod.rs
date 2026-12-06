@@ -186,8 +186,17 @@ pub fn field(body: &str, name: &str) -> String {
         .to_string()
 }
 
-/// The text of a page without tags and attributes.
+/// The visible text of a page: tags are removed, and so are the bodies of `<style>` and `<script>`.
 pub fn text(html: &str) -> String {
+    let mut html = html.to_string();
+    for t in ["style", "script"] {
+        while let Some(a) = html.find(&format!("<{t}")) {
+            let end = html[a..]
+                .find(&format!("</{t}>"))
+                .map_or(html.len(), |e| a + e + t.len() + 3);
+            html.replace_range(a..end, " ");
+        }
+    }
     let (mut out, mut tag) = (String::new(), false);
     for c in html.chars() {
         match c {
