@@ -690,6 +690,7 @@ fn an_unreachable_review_service_shows_a_plain_message_and_no_secret() {
     let r = get(&u2, "/batches", &jar);
     assert_eq!(r.status, 502);
     assert!(r.body.contains("not reachable"));
+    assert!(r.body.contains("Nothing changed"));
     assert!(!r.body.contains(&u.stub.token), "the token is never printed");
     let _ = s;
 }

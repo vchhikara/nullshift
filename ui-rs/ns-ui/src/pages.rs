@@ -186,8 +186,18 @@ pub fn page_bare(title: &str, body: &str, active: &str, me: Option<&Me>) -> Stri
 
 /// A message card with a headline and buttons. `kind` is "stop", "good" or "". `buttons` is trusted HTML.
 pub fn notice(kind: &str, headline: &str, buttons: &str) -> String {
+    notice_d(kind, headline, "", buttons)
+}
+
+/// Like `notice`, with one plain sentence under the headline. `detail` is plain text.
+pub fn notice_d(kind: &str, headline: &str, detail: &str, buttons: &str) -> String {
+    let d = if detail.is_empty() {
+        String::new()
+    } else {
+        format!("<p>{}</p>", esc(detail))
+    };
     format!(
-        "<section class=\"card notice\" role=\"{}\"><h1>{}</h1><div class=\"btns\">{buttons}</div></section>",
+        "<section class=\"card notice\" role=\"{}\"><h1>{}</h1>{d}<div class=\"btns\">{buttons}</div></section>",
         if kind == "stop" { "alert" } else { "status" },
         esc(headline)
     )
@@ -649,7 +659,7 @@ fn evidence(a: &Value, id: &str, n: i64) -> String {
         "<section class=\"card\" aria-labelledby=\"s2\"><h2 id=\"s2\">What the system saw today, compared with normal days</h2>{obs}</section>\
          <section class=\"card\" aria-labelledby=\"s3\"><h2 id=\"s3\">What the detector found</h2><ul class=\"plain\">{reasons}</ul>\
          <div class=\"scroll\"><table class=\"stack facts-table\"><caption class=\"vh\">Rank and impact are two separate measures</caption><thead><tr><th scope=\"col\">{sc} (Rank against this tenant's own history)</th><th scope=\"col\">Access impact (its own measure, not part of the rank)</th></tr></thead>\
-         <tbody><tr><td>{score:.3} (hold threshold {thr:.3}, hold {bud} {budv})</td><td>{ie} changes to access, {ig} privileged grants, {ir} role changes</td></tr></tbody></table></div>\
+         <tbody><tr><td>{score:.3} (hold threshold {thr:.3}, hold {bud} {budv}). It is a rank, not a probability.</td><td>{ie} changes to access, {ig} privileged grants, {ir} role changes</td></tr></tbody></table></div>\
          <p>{verdict} The detector can never release a batch.</p></section>\
          <section class=\"card\" aria-labelledby=\"s4\"><h2 id=\"s4\">How sure the system is</h2><p>It learned from {hd} days of history and checked itself on {cd} more days. {note}.{abstain}</p></section>\
          <section class=\"card\" aria-labelledby=\"s5\"><h2 id=\"s5\">What would change in access if you approve</h2><div class=\"facts\">\
@@ -980,7 +990,10 @@ mod change_tests {
     fn the_score_is_a_rank_and_impact_has_its_own_column() {
         let h = page(json!([]), true);
         assert!(h.contains("Rank against this tenant's own history"), "{h}");
-        assert!(h.contains("Access impact") && !h.contains("out of 1"), "{h}");
+        assert!(
+            h.contains("not a probability") && h.contains("Access impact") && !h.contains("out of 1"),
+            "{h}"
+        );
         assert!(h.contains("no single reason found"), "{h}");
         assert!(crate::labels::TERMS.iter().any(|t| t.key == "score"
             && t.text.contains("rank against this tenant's own history")

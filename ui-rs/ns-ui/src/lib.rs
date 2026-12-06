@@ -327,7 +327,7 @@ impl App {
             return Reply::go("/login");
         };
         if !same(form.get("csrf").map(String::as_str).unwrap_or(""), &s.csrf) {
-            return sorry(403, "Refused", "The CSRF token is missing or wrong.");
+            return sorry(403, "Refused", "The CSRF token is missing or wrong. Nothing changed.");
         }
         m.remove(&id);
         let back = enc(&format!("http://{}:{}/signed-out", self.cfg.host, self.cfg.port));
@@ -491,9 +491,10 @@ impl App {
                 502,
                 "The review service refused",
                 "batches",
-                pages::notice(
+                pages::notice_d(
                     "stop",
                     &format!("The review service answered {c}: {t}"),
+                    "Nothing changed.",
                     &btn("", "Try again"),
                 ),
             ),
@@ -501,7 +502,12 @@ impl App {
                 502,
                 "The review service is not reachable",
                 "batches",
-                pages::notice("stop", "The review service is not reachable", &btn("", "Try again")),
+                pages::notice_d(
+                    "stop",
+                    "The review service is not reachable",
+                    "Nothing changed.",
+                    &btn("", "Try again"),
+                ),
             ),
         };
         let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
@@ -623,9 +629,10 @@ impl App {
                         403,
                         "Refused",
                         "batches",
-                        pages::notice(
+                        pages::notice_d(
                             "stop",
                             "The request was refused: the security token (CSRF) is missing or wrong",
+                            "Nothing changed. Open the batch again and retry.",
                             &btn("/batches", "Back to the list"),
                         ),
                     );
@@ -639,9 +646,10 @@ impl App {
                         400,
                         "Refused",
                         "batches",
-                        pages::notice(
+                        pages::notice_d(
                             "stop",
                             "The request is incomplete",
+                            "Nothing changed.",
                             &btn("/batches", "Back to the list"),
                         ),
                     );
@@ -661,7 +669,12 @@ impl App {
                                     409,
                                     "Out of date",
                                     "batches",
-                                    pages::notice("stop", "This page is out of date", &back),
+                                    pages::notice_d(
+                                        "stop",
+                                        "This page is out of date",
+                                        "The batch changed after you opened it, or someone already decided. Nothing was recorded.",
+                                        &back,
+                                    ),
                                 );
                             }
                             let allowed = d["actions"].as_array().is_some_and(|x| x.iter().any(|y| y == action));
@@ -670,7 +683,7 @@ impl App {
                                     403,
                                     "Not allowed",
                                     "batches",
-                                    pages::notice("stop", "Unauthorised User", &back),
+                                    pages::notice_d("stop", "Unauthorised User", "Nothing was recorded.", &back),
                                 );
                             }
                             let effects = d["assessment"]["impact"]["effects_total"].as_i64().unwrap_or(0);
@@ -694,13 +707,23 @@ impl App {
                         409,
                         "Decision refused",
                         "batches",
-                        pages::notice("stop", &format!("Server Refusal: {why}"), &back),
+                        pages::notice_d(
+                            "stop",
+                            &format!("Server Refusal: {why}"),
+                            "The decision was not recorded. Nothing changed.",
+                            &back,
+                        ),
                     ),
                     Outcome::Unknown(_) => bare(
                         502,
                         "Result unknown",
                         "batches",
-                        pages::notice("stop", "Result unknown", &back),
+                        pages::notice_d(
+                            "stop",
+                            "Result unknown",
+                            "The service did not confirm the decision. Open the batch to see its state before you try again.",
+                            &back,
+                        ),
                     ),
                 }
             }

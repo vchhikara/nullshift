@@ -480,11 +480,14 @@ fn confirmation_shows_the_exact_payload_and_stale_values_are_refused() {
     // a stale version stops at step 1, before the API is asked to decide
     let stale = call("POST", &act, &jar, Some(&form(&csrf, v + 1, &dg, "")));
     assert_eq!(stale.status, 409);
-    assert!(text(&stale.body).contains("This page is out of date"));
+    assert!(
+        text(&stale.body).contains("This page is out of date") && text(&stale.body).contains("Nothing was recorded")
+    );
     // a stale value that reaches step 2 is refused by the server
     let late = call("POST", &act, &jar, Some(&form(&csrf, v + 1, &dg, "&confirmed=yes")));
     assert_eq!(late.status, 409);
     assert!(text(&late.body).contains("Server Refusal"));
+    assert!(text(&late.body).contains("The decision was not recorded") && text(&late.body).contains("Nothing changed"));
     let wrong = call(
         "POST",
         &act,
