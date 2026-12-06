@@ -1,6 +1,10 @@
 # Progress.md
 
 Updated: 2026-12-05 (outside gap review, wave 1, first section below). Milestones M1a to M5 are built and pushed. The stock IGA test (B5) stays blocked. The 1M-row run finished on 2026-12-04 under extended limits (see the section below). Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
+## Public release preparation (2026-12-06)
+
+State: history rewritten with a noreply author identity. Internal working files and tool wording are removed from every commit and from the current files. Added: MIT license, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, issue and pull request templates, `docs/safety-invariant.md`, logo and banner in `docs/assets/`. Commit hashes in older text refer to the history before the rewrite. Verification results: see the commit that follows this section.
+
 ## Review UI rebuilt to the approved mockup (2026-12-06, lead and UI work)
 
 State: the Rust review UI follows the mockup the owner approved: Home, Batches, Batch detail, Decision log, Glossary and the notice pages. Light and dark theme (system setting plus a switch, choice stored in the browser only), collapsible sidebar, top bar and drawer under 1024 px, stacked tables under 640 px, sticky decision bar on phones, 44 px targets. Merged to `main` by fast-forward (40077d2) and pushed. Only `ui-rs/` changed.

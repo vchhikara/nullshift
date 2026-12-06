@@ -1,4 +1,6 @@
-# NullShift
+<p align="center">
+  <img src="docs/assets/banner.png" alt="NullShift. Adaptive Identity Integrity. Human-Authorised Access Changes." width="100%">
+</p>
 
 <p align="center">
   <strong>Adaptive Identity Integrity. Human-Authorised Access Changes.</strong><br/>
@@ -10,8 +12,8 @@
   <img src="https://img.shields.io/badge/Review%20UI-Rust-DEA584?logo=rust&logoColor=black" alt="Rust review UI">
   <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18">
   <img src="https://img.shields.io/badge/Sign--in-Keycloak%20OIDC-4D4D4D" alt="Keycloak OIDC">
-  <img src="https://img.shields.io/badge/Status-private%20assessment-orange" alt="Private engineering assessment">
-  <img src="https://img.shields.io/badge/License-none%20chosen-lightgrey" alt="No license chosen">
+  <img src="https://img.shields.io/badge/Status-engineering%20assessment-orange" alt="Engineering assessment">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="MIT License"></a>
 </p>
 
 ## Intelligence at the Identity Governance Boundary
@@ -437,8 +439,9 @@ NullShift/
 ├── docs/                 ADRs, evidence, threat model, operator guide
 ├── knowledge/            research baseline (read only)
 ├── PLAN.md               living plan
-├── Progress.md           handoff and results
-└── docs/safety-invariant.md  safety rules
+├── Progress.md           state and results
+├── CONTRIBUTING.md       how to contribute
+└── LICENSE               MIT License
 ```
 
 </details>
@@ -516,9 +519,14 @@ Hardware-backed key management, write-once infrastructure for the independent au
 
 Their status is documented in the [gap register](docs/review/gap-register-2026-12-05.md).
 
+## License
+
+NullShift is released under the [MIT License](LICENSE). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, read [SECURITY.md](SECURITY.md).
+
 ---
 
 <p align="center">
+  <img src="docs/assets/logo.png" alt="NullShift logo" width="96"><br/>
   <strong>NullShift</strong><br/>
   Adaptive detection. Verifiable decisions. Controlled identity changes.
 </p>

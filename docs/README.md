@@ -22,7 +22,7 @@ Start with the [top-level README](../README.md). This page lists every document 
 
 | Document | Content |
 |---|---|
-| [safety-invariant.md](safety-invariant.md) | The repository contract, the safety invariant and all project commands |
+| [safety-invariant.md](safety-invariant.md) | The safety invariant: the rules every change must keep true |
 | [../PLAN.md](../PLAN.md) | The component map and the task list |
 | [../Progress.md](../Progress.md) | Where the work stands and how to resume |
 | [plan-detail.md](plan-detail.md) | Decision list, requirement-to-test map (section 8), acceptance scope |
@@ -42,7 +42,7 @@ Evidence files record what was run, what was seen, and what is only inferred. La
 | [evidence/real-iga-blocked.md](evidence/real-iga-blocked.md) | Why no real IGA product was tested |
 | [evidence/keycloak-rootless.md](evidence/keycloak-rootless.md) | How Keycloak runs without root |
 | [evidence/rune-ui-look.md](evidence/rune-ui-look.md) | What the Rust screen looked like, keyboard and contrast checks |
-| [review/](review/) | Reviewer reviews, one file per milestone |
+| [review/](review/) | Review records, the gap register and the red-team notes |
 
 ## Tests
 
