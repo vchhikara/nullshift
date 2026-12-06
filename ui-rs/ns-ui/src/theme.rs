@@ -1,7 +1,5 @@
 //! Colors for the light and dark scheme, and the style sheet built from them.
 //! The tests compute the WCAG 2.x contrast ratio of every text and background pair.
-//! Brand colors: Blackened Ink #1A1418, Deep Garnet #53263B, Mineral Rose #D9A7B8, Porcelain #F2ECE4, Pewter #A99BA4.
-//! State colors keep one meaning each: held #C4AEDB, approved #8FBC91, rejected #CE5969, informational #A9ADCF.
 
 pub struct Palette {
     pub bg: &'static str,
@@ -32,58 +30,58 @@ pub struct Palette {
 }
 
 pub const LIGHT: Palette = Palette {
-    bg: "#F2ECE4",
-    card: "#FCF9F5",
-    raised: "#FFFFFF",
-    ink: "#1A1418",
-    mute: "#746670",
-    line: "#D9CDD2",
-    link: "#773C55",
-    focus: "#773C55",
-    btn: "#53263B",
-    btn_hover: "#773C55",
-    btn_go: "#8FBC91",
-    danger: "#9E2E40",
-    ok_bg: "#8FBC91",
-    bad_bg: "#CE5969",
-    warn_bg: "#C4AEDB",
-    info_bg: "#A9ADCF",
-    n_bg: "#D4C7B8",
-    sel_bg: "#EAD5DD",
-    sel_fg: "#53263B",
-    on_state: "#1A1418",
-    btn_danger: "#CE5969",
-    glass: "rgba(252,249,245,.72)",
-    hover: "rgba(26,20,24,.06)",
-    edge: "rgba(26,20,24,.10)",
-    shadow: "rgba(26,20,24,.06)",
+    bg: "#f5f5f7",
+    card: "#ffffff",
+    raised: "#ffffff",
+    ink: "#1d1d1f",
+    mute: "#6e6e73",
+    line: "#d2d2d7",
+    link: "#0066cc",
+    focus: "#0071e3",
+    btn: "#0066cc",
+    btn_hover: "#0058b0",
+    btn_go: "#34c759",
+    danger: "#b3202a",
+    ok_bg: "#34c759",
+    bad_bg: "#ff6961",
+    warn_bg: "#ffcc00",
+    info_bg: "#8fd0ff",
+    n_bg: "#d1d1d6",
+    sel_bg: "#e3effc",
+    sel_fg: "#0a4f9e",
+    on_state: "#1d1d1f",
+    btn_danger: "#ff6961",
+    glass: "rgba(255,255,255,.72)",
+    hover: "rgba(0,0,0,.05)",
+    edge: "rgba(0,0,0,.08)",
+    shadow: "rgba(0,0,0,.07)",
 };
 
 pub const DARK: Palette = Palette {
-    bg: "#1A1418",
-    card: "#251D23",
-    raised: "#30252D",
-    ink: "#F2ECE4",
-    mute: "#A99BA4",
-    line: "#493840",
-    link: "#D9A7B8",
-    focus: "#D9A7B8",
-    btn: "#773C55",
-    btn_hover: "#8B4A66",
-    btn_go: "#8FBC91",
-    danger: "#E38292",
-    ok_bg: "#8FBC91",
-    bad_bg: "#CE5969",
-    warn_bg: "#C4AEDB",
-    info_bg: "#A9ADCF",
-    n_bg: "#D4C7B8",
-    sel_bg: "#53263B",
-    sel_fg: "#F2ECE4",
-    on_state: "#1A1418",
-    btn_danger: "#CE5969",
-    glass: "rgba(26,20,24,.72)",
-    hover: "rgba(242,236,228,.07)",
-    edge: "rgba(242,236,228,.12)",
+    bg: "#000000",
+    card: "#1c1c1e",
+    raised: "#2c2c2e",
+    ink: "#f5f5f7",
+    mute: "#a1a1a6",
+    line: "#48484a",
+    link: "#64b5ff",
+    focus: "#64b5ff",
+    btn: "#0a6bd6",
+    btn_hover: "#0858b8",
+    btn_go: "#30d158",
+    danger: "#ff9a95",
+    ok_bg: "#30d158",
+    bad_bg: "#ff6961",
+    warn_bg: "#ffd60a",
+    info_bg: "#64d2ff",
+    n_bg: "#8e8e93",
+    sel_bg: "#0f2a4a",
+    sel_fg: "#8ec5ff",
+    on_state: "#1d1d1f",
+    btn_danger: "#ff6961",
+    glass: "rgba(28,28,30,.72)",
+    hover: "rgba(255,255,255,.08)",
+    edge: "rgba(255,255,255,.12)",
     shadow: "rgba(0,0,0,.5)",
 };
 
@@ -120,6 +118,15 @@ fn vars(p: &Palette) -> String {
     )
 }
 
+/// The logo mark as a data URI, so the pages need no extra file and the CSP allows only `data:` images.
+pub fn logo_data() -> String {
+    use base64::Engine;
+    format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(include_bytes!("logo.png"))
+    )
+}
+
 /// The system setting decides until a person taps the theme icon. The icon stores `light` or `dark`
 /// in the browser as the `data-theme` attribute (see `THEME_SCRIPT`), which then wins over the system.
 pub fn css() -> String {
@@ -127,8 +134,10 @@ pub fn css() -> String {
     format!(
         ":root{{color-scheme:light dark;{l}}}\
          @media(prefers-color-scheme:dark){{:root:not([data-theme=light]){{{d}}}}}\
-         :root[data-theme=dark]{{color-scheme:dark;{d}}}:root[data-theme=light]{{color-scheme:light}}{}",
-        include_str!("style.css")
+         :root[data-theme=dark]{{color-scheme:dark;{d}}}:root[data-theme=light]{{color-scheme:light}}{}\
+         .logo{{background-image:url({})}}",
+        include_str!("style.css"),
+        logo_data()
     )
 }
 
@@ -164,8 +173,8 @@ mod tests {
                 ("muted on card", p.mute, p.card, 4.5),
                 ("link on page", p.link, p.bg, 4.5),
                 ("link on card", p.link, p.card, 4.5),
-                ("porcelain on button", "#F2ECE4", p.btn, 4.5),
-                ("porcelain on button hover", "#F2ECE4", p.btn_hover, 4.5),
+                ("white on button", "#ffffff", p.btn, 4.5),
+                ("white on button hover", "#ffffff", p.btn_hover, 4.5),
                 ("ink on approve button", p.on_state, p.btn_go, 4.5),
                 ("ink on reject button", p.on_state, p.btn_danger, 4.5),
                 ("reject text on card", p.danger, p.card, 4.5),

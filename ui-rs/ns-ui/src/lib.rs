@@ -853,7 +853,7 @@ fn serve_one(app: &App, mut req: Request) {
         ("X-Frame-Options", "DENY"),
     ];
     let csp = format!(
-        "default-src 'none'; script-src {}; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+        "default-src 'none'; script-src {}; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'",
         pages::script_hash()
     );
     let hsts = app

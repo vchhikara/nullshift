@@ -62,18 +62,19 @@ fn shell(title: &str, head: &str, body: &str, active: &str, me: Option<&Me>) -> 
     let head_html = format!(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
          <meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\
-         <meta name=\"theme-color\" media=\"(prefers-color-scheme:light)\" content=\"#F2ECE4\">\
-         <meta name=\"theme-color\" media=\"(prefers-color-scheme:dark)\" content=\"#1A1418\">\
+         <meta name=\"theme-color\" media=\"(prefers-color-scheme:light)\" content=\"#f5f5f7\">\
+         <meta name=\"theme-color\" media=\"(prefers-color-scheme:dark)\" content=\"#000000\">\
          <meta name=\"color-scheme\" content=\"light dark\">\
-         <title>{t} - NullShift review</title><style>{css}</style><script>{script}</script></head><body>\
+         <title>{t} - NullShift review</title><link rel=\"icon\" href=\"{logo}\"><style>{css}</style><script>{script}</script></head><body>\
          <a class=\"skip\" href=\"#main\">Skip to main content</a>",
         t = esc(title),
         css = crate::theme::css(),
+        logo = crate::theme::logo_data(),
         script = SCRIPT
     );
     let Some(m) = me else {
         return format!(
-            "{head_html}<div class=\"plainpage\"><div class=\"bar\"><b>NullShift</b>{icon}</div>\
+            "{head_html}<div class=\"plainpage\"><div class=\"bar\"><span class=\"brandname\"><span class=\"logo\" role=\"img\" aria-label=\"NullShift logo\"></span><b>NullShift</b></span>{icon}</div>\
              <main id=\"main\" tabindex=\"-1\">{head}{body}</main></div></body></html>",
             icon = theme_icon()
         );
@@ -149,7 +150,7 @@ fn shell(title: &str, head: &str, body: &str, active: &str, me: Option<&Me>) -> 
         "{head_html}\
          <input type=\"checkbox\" id=\"nav\" class=\"ctl\" aria-label=\"Open the menu\">\
          <input type=\"checkbox\" id=\"rail\" tabindex=\"-1\" aria-hidden=\"true\">\
-         <aside class=\"side\" aria-label=\"Menu\"><div class=\"brand\"><b>NullShift</b>\
+         <aside class=\"side\" aria-label=\"Menu\"><div class=\"brand\"><span class=\"brandname\"><span class=\"logo\" role=\"img\" aria-label=\"NullShift logo\"></span><b>NullShift</b></span>\
          <button type=\"button\" class=\"icon railbtn\" data-rail-toggle aria-label=\"Collapse or expand the menu\">\
          <svg class=\"chev\" {SVG}><path d=\"M15 6l-6 6 6 6\"/></svg></button></div>\
          <nav aria-label=\"Primary\">{nav}</nav>\
@@ -157,7 +158,7 @@ fn shell(title: &str, head: &str, body: &str, active: &str, me: Option<&Me>) -> 
          <div><b>{name}</b><br><span class=\"mute\">{roles} {left}</span></div></div>{signout}</div></aside>\
          <label class=\"scrim\" for=\"nav\"></label>\
          <header class=\"top\"><span class=\"icon navlbl\" aria-hidden=\"true\"><svg {SVG}><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg></span>\
-         <b>NullShift</b>{icon}<span class=\"av\" aria-hidden=\"true\">{initial}</span></header>\
+         <span class=\"brandname\"><span class=\"logo\" role=\"img\" aria-label=\"NullShift logo\"></span><b>NullShift</b></span>{icon}<span class=\"av\" aria-hidden=\"true\">{initial}</span></header>\
          <main id=\"main\" class=\"main\" tabindex=\"-1\"><div class=\"wrap\">\
          <div class=\"user\">{icon}<div class=\"ucard\"><span class=\"av\">{initial}</span>\
          <div><b>{name}</b><small>{roles}</small></div><span class=\"sep\"></span>\
