@@ -1,6 +1,26 @@
 # Progress.md
 
 Updated: 2026-12-05 (outside gap review, wave 1, first section below). Milestones M1a to M5 are built and pushed. The stock IGA test (B5) stays blocked. The 1M-row run finished on 2026-12-04 under extended limits (see the section below). Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
+## Review UI rebuilt to the approved mockup (2026-12-06, lead and UI work)
+
+State: the Rust review UI follows the mockup the owner approved: Home, Batches, Batch detail, Decision log, Glossary and the notice pages. Light and dark theme (system setting plus a switch, choice stored in the browser only), collapsible sidebar, top bar and drawer under 1024 px, stacked tables under 640 px, sticky decision bar on phones, 44 px targets. Merged to `main` by fast-forward (40077d2) and pushed. Only `ui-rs/` changed.
+
+Review fixes before the merge (the lead found these in the diff):
+- Failed decisions lost the plain sentences "Nothing was recorded" and "Nothing changed". Restored on every refusal and stale notice.
+- Test assertions had been weakened in `live.rs`. Restored.
+- The detail page lost "It is a rank, not a probability." Restored.
+- The page after Recommend lost "A different person with the approver role must now approve". Restored.
+- One inline script (theme and menu toggle) runs under a Content Security Policy that allows it by SHA-256 hash and has no `unsafe-inline` for scripts. The owner accepted this. `hermetic.rs` asserts it.
+- A new test checks that the names of fired router checks never reach the detail page.
+
+Commands run and results (run by the lead, stack up from the main checkout, `ns-ui` stopped): `cargo fmt --check` clean, `cargo clippy --workspace --all-targets -- -D warnings` clean, `cargo test`: ns-rules 4, ns-ui lib 22, expiry 1, hermetic 18, live 12 passed. The 2 LAN tests stay ignored (they need LAN mode).
+
+Not verified:
+- A signed-in browser check on the real stack with demo data. The UI stream checked sample pages at 375, 768, 1280 and 1920 px in light and dark. The lead did not sign in.
+- The LAN tests.
+- Menu badge and Approved/Rejected log tiles are not built.
+- The old label "Recommend approval" stays.
+
 ## Router closed out and merged (2026-12-06, lead)
 
 State: router v2 is locked by the owner with one accepted missed mapping day (config 12, day 636). It is merged to `main` by fast-forward (6c821d1). No migration. No frozen detector file changed. Old artifacts without a router key still load and keep the budget rule (`tests/opsml/test_router.py::test_old_artifact_without_router_keeps_budget_rule` and `test_router_v1_artifact_still_loads_and_names_its_checks`). The names of the fired checks go to the audit log (event `router_fired`) and never into `assessment.evidence`, so the review screens do not show them.
