@@ -181,3 +181,19 @@ Note 2026-12-04: the 1M run used extended limits (8 GiB RSS, 1 GiB MemAvailable,
 4. The source guarantees generation pinning, stable IDs and explicit tombstones. Each is verified by contract tests against the mock, and assumed for a real source until a contract exists.
 5. Fencing tokens protect NullShift state only. Target safety needs operation IDs, one publisher per domain and the `uncertain` state.
 6. Zero observed leaks in a finite suite is not a universal proof.
+
+## Proposed read routes for model, promotion, training and audit screens (2026-12-06)
+
+The review UI has no model, promotion, training, eligibility or audit screen, because the review API has no route that returns this data. Each route below is read-only, returns JSON, takes a Bearer token like the existing routes and runs inside the caller's tenant. None of them can change state. The owner decides which to build. Each screen in the UI follows its route.
+
+`GET /api/models` returns the model registry for the caller's tenant: model id, feature version, state (champion, challenger, retired), digest, gate result and the time it was registered. Callers: roles `reviewer`, `approver` and `model_approver`. The list is paged like `/api/log`.
+
+`GET /api/models/{id}` returns one model with its gate report digest, the training row counts, the calibration row counts, the threshold and the budget, and the champion history for that tenant. Callers: the same roles as the list. It never returns training rows or employee ids.
+
+`GET /api/promotions` returns the promotion and rollback requests: proposer, the person who approved it, the gate result, the expected pointer generation, whether the pointer is frozen, and the outcome. Callers: `approver` and `model_approver`. A reviewer sees nothing here, so a reviewer cannot learn who proposed a model.
+
+`GET /api/training/eligible` returns counts from the `training_eligible` view for the caller's tenant: how many batches count, how many wait for the label delay, and how many are excluded and for which reason (label by the approver, label by a model, delay not over). It returns counts only, no batch ids. Callers: `approver` and `model_approver`.
+
+`GET /api/audit` returns the audit log for the caller's domains, newest first, paged: event name, time, subject pseudonym and the batch reference. It never returns raw employee ids or secrets. Callers: `approver` only, so the person who recommends cannot read the trail of the person who approves.
+
+A tenant switch needs no route. The token fixes one tenant and its domains, and a person with access to several tenants signs in again with the other tenant's account.
