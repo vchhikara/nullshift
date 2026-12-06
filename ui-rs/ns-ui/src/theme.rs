@@ -36,7 +36,7 @@ pub const LIGHT: Palette = Palette {
     card: "#FCF9F5",
     raised: "#FFFFFF",
     ink: "#1A1418",
-    mute: "#665862",
+    mute: "#746670",
     line: "#D9CDD2",
     link: "#773C55",
     focus: "#773C55",
