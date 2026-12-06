@@ -422,9 +422,13 @@ pub fn list(
     let status_opts: String = std::iter::once(opt("", "Any", &q.status))
         .chain(statuses.iter().map(|x| opt(x, x, &q.status)))
         .collect();
-    let _ = (matched, loaded);
+    let lede = if q.state == "held" {
+        format!("{matched} of {loaded} {} wait for a decision. A decision applies to exactly the version and fingerprint you see.", term("held", "held batches"))
+    } else {
+        format!("Showing {matched} of {loaded} batches in every state.")
+    };
     format!(
-        "{cap}{note}\
+        "<p class=\"lede\">{lede} New to these words? See the <a href=\"/glossary\">glossary</a>.</p>{cap}{note}\
          <form class=\"find\" method=\"get\" action=\"/batches\" role=\"search\" aria-label=\"Filter batches\">\
          <label>Search by batch reference<input type=\"search\" name=\"q\" value=\"{qv}\" placeholder=\"for example e919\"></label>\
          <label>Show<select name=\"state\">{s1}{s2}</select></label>\
