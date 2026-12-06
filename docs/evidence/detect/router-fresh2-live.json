@@ -1,0 +1,54 @@
+{
+ "router_version": 2,
+ "mode": "live",
+ "n_normal": 1100,
+ "union_false_holds": 0.11272727272727273,
+ "false_holds_by_check": {
+  "bulk_designation": 0.014545454545454545,
+  "correlated_org": 0.02090909090909091,
+  "privileged_exposure": 0.01090909090909091,
+  "mass_status": 0.0036363636363636364,
+  "mapping_change": 0.05181818181818182,
+  "privileged_exposure_n_priv": 0.034545454545454546,
+  "graph_corruption": 0.0009090909090909091
+ },
+ "fault_days_caught": {
+  "bulk_designation": [
+   143,
+   143
+  ],
+  "correlated_org": [
+   124,
+   124
+  ],
+  "privileged_exposure": [
+   148,
+   148
+  ],
+  "mass_status": [
+   139,
+   139
+  ],
+  "mapping_change": [
+   128,
+   129
+  ],
+  "graph_corruption": [
+   161,
+   161
+  ],
+  "gradual": [
+   587,
+   804
+  ]
+ },
+ "missed": [
+  [
+   12,
+   636,
+   [
+    "mapping_change"
+   ]
+  ]
+ ]
+}

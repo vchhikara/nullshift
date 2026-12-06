@@ -1,6 +1,53 @@
 # Progress.md
 
 Updated: 2026-12-05 (outside gap review, wave 1, first section below). Milestones M1a to M5 are built and pushed. The stock IGA test (B5) stays blocked. The 1M-row run finished on 2026-12-04 under extended limits (see the section below). Since M5: one-command launcher, browser sign-in (OIDC code flow with PKCE), JSON routes under `/api` (now with a state filter and a decision log), and the Rust Rune UI as a full reviewer application (`ui-rs/`, ADR-0014, PLAN.md {#rev-rune-ui} and {#rev-rune-app}): plain labels and glossary, search, sort, paging, confirmation with exact digest and version, decision log, session-ended page, light and narrow layouts, keyboard and contrast checks. Look and limits: `docs/evidence/rune-ui-look.md`. Placeholder names in the demo: see "Placeholder names" below. LAN mode (opt-in, `scripts/dev.sh start --lan`): see the section "LAN mode" below. Open: a service loop, lease renewal.
+## Router closed out and merged (2026-12-06, lead)
+
+State: router v2 is locked by the owner with one accepted missed mapping day (config 12, day 636). It is merged to `main` by fast-forward (6c821d1). No migration. No frozen detector file changed. Old artifacts without a router key still load and keep the budget rule (`tests/opsml/test_router.py::test_old_artifact_without_router_keeps_budget_rule` and `test_router_v1_artifact_still_loads_and_names_its_checks`). The names of the fired checks go to the audit log (event `router_fired`) and never into `assessment.evidence`, so the review screens do not show them.
+
+Commands run and results:
+- `uv run python scripts/mutation_check.py router`: 4 of 4 detected. `... n_priv`: 1 of 1 detected. Baseline and control passed.
+- `uv run pytest tests -q` with Keycloak up: 815 passed, 2 skipped (a long memory test and a private-seed test), 12 min 8 s.
+- `ruff check scripts tests src`, `mypy`: clean. Rust: `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, `cargo test` (live tests included): pass.
+- Demo stack restarted from `main`. After the merge, `cargo test` in `ui-rs/` (live tests included, `ns-ui` stopped, stack started without `--ui`) passed on the merged code. A first run failed only because `ns-ui` held port 8500.
+
+Not done, not verified:
+- The full mutation run (about 3 hours, keeps Keycloak down). Run it after the demo.
+- Independent blinding. Both fresh draws are same-operator and spent. Variant B has 3 tuning configs.
+- The margin rule gives margin 0 when the tuning folds separate perfectly. The mapping check shipped with no margin. A fix needs a third fresh draw and a second mapping signal.
+- The demo champion model still runs the old rule until it is rebuilt with router v2.
+- Real HR data. All numbers are synthetic.
+- The G3 soak memory ramp, and platform items G2, G5 and G7.
+
+Next: the owner approves the UI design (mobile, dark mode) in the mockup stream. Then the UI stream builds it in `ui-rs/ns-ui/src/`. The lead reviews, tests, merges and restarts the demo. The handoff `docs/plan-detail.md` is superseded by this section.
+
+## Router version 2 and the second fresh draw (2026-12-06, PLAN.md {#rev-router-priv})
+
+State: owner reopened the lock for the 5 missed privileged exposure days. Router v2 (commit 8a964ed): each check has a `family`, privileged_exposure gets a second check on `n_priv` (12/151). Old v1 artifacts load. New fresh draw by commit-reveal (hash in `docs/evidence/router-fresh2-commitment.txt`, commit 218c280, seeds in `var/hidden/router-fresh2-seeds.json`, mode 0600). One check ran (live and stream scored from the same records, 14 configs, none blocked).
+
+Result: privileged_exposure 148 of 148 caught. FAILED the pass rule: mapping_change 128 of 129 (config 12, day 636), on live and stream. Other families 100%. Union false holds 11.3% live, 6.8% stream (1,100 normal days). Tuning before and after (live): 9.4% to 10.9%. Evidence: `docs/evidence/detect/router-fresh2-live.json`, `router-fresh2-stream.json`.
+
+Limits: tuning has 10 variant A and 3 variant B configs, so variant B is thin. The mapping check has the same censoring the old privileged check had. Draw is same-operator, not independently blinded. Mutation entry "router drops the n_priv privileged check" NOT RUN. `tests/opsml`, `tests/safety`, `tests/ml` pass (248). Not run: `tests/sim`, `qa`, `sec`, `sre`, Rust UI.
+
+Next: owner decides on the mapping_change miss (a second independent mapping check needs another new draw), then run the mutation entry (`scripts/mutation_check.py n_priv`, Keycloak stopped).
+
+## Family router (2026-12-06, PLAN.md {#rev-router}, {#rev-router-fresh})
+
+State: router built and tested. The fresh-draw check RAN once and FAILED: privileged_exposure 149 of 154 fault days (5 missed), the other five families 100%, union false holds 13.0% on 1,060 normal days (mapping check 8.1%). Evidence `docs/evidence/detect/router-fresh-live.json`. The seed list was restored from a side stream copy (SHA-256 equals the commitment). Stream half not scored separately. The fresh draw is used: no tuning on it. The hidden draw was not touched. No refreeze was needed (no change in `detect/`, `impact/`, `twin/policy.py`).
+
+Built: `training/artifact.py` `params["router"]` (version 1, `ROUTER_V1`): per family one signal and a normal-day exceedance rate, p = (1 + count of calibration normals >= x) / (n + 1), fires at p <= alpha, rounding goes toward more holds. Any fired check holds. Old artifacts (no key) keep the budget rule. `load()` refits and rejects changed cuts. `review/assess.py` writes `audit_log` event `router_fired` (no UI, no evidence field). Scripts: `router_collect.py`, `router_analyze.py`. Margin rule: leave-one-config-out in rate space (PLAN decisions 2026-12-06).
+
+Figures (13 tuning configs, 1,017 normal days, synthetic, in-sample with selection among 25 signals):
+- Stream features: router union false holds 4.2%, shared score with the same margins 21.0%. These rates failed on the live path (mapping check fired on 8 of 90 normal days of one config), so they were replaced.
+- Live features (the serving path): router union 9.4% (bulk n_title 1.5%, correlated n_dept 2.2%, privileged score 1.5%, mass n_status 1.5%, mapping n_unseen 4.9%, graph rule 0.2%). One shared score with the same margins: 9.3%. The router does not lower false holds on the live path. It names the fired check. All 6 families: every tuning fault day caught (in-sample).
+- Remaining miss risk about 1/(n+1) per family (0.7% at n=145). No threshold certifies 100%.
+
+Checks run: `uv run ruff check scripts tests src` pass, `uv run mypy` pass, `uv run pytest tests/opsml tests/safety tests/ml` pass (220 plus 41, against the main checkout database), new `tests/opsml/test_router.py` (3). Tests changed: `test_artifact.py` (params has the router key), `test_adaptation.py` (the false-hold gate test clears the router). Mutation entries added (4, name prefix "router"): RUN 2026-12-06 with `uv run python scripts/mutation_check.py router` (Keycloak stopped), baseline and control passed, 4 of 4 detected. First failures: `test_adaptation.py::test_legitimate_drift_challenger_lowers_false_holds_and_keeps_severe_cases` (check never fires, hold ignores the checks), `test_router.py::test_router_holds_on_any_check_and_names_it` (drops the integrity rule), `test_router.py::test_changed_router_is_refused` (load skips the cut comparison). Log: `var/mut-router.txt`.
+
+Not verified: fresh draw stream half, full suite (`tests/sim`, `qa`, `sec`, `sre` not run in this worktree), Keycloak or UI paths, mutation run, audit-log read restriction to trainers (insert tested, read policy not checked), real HR data.
+
+LOCKED by the owner on 2026-12-06: the router stays as built and the 5 misses are accepted (PLAN.md decisions). Next: nothing open for the router except the owner's call on the privileged_exposure misses.
+
 
 ## Outside gap review, wave 1 (2026-12-05, PLAN.md {#rev-detail-fix}, {#rev-empty}, {#as-fresh})
 
