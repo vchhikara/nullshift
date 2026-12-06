@@ -989,6 +989,19 @@ mod change_tests {
     }
 
     #[test]
+    fn router_check_names_never_reach_the_page() {
+        let d = json!({"id": "b1", "state": "held", "version": 3, "digest": "d".repeat(64), "page": 1,
+            "actions": [], "history": [],
+            "assessment": {"id": 7, "score": 4.2, "threshold": 3.0, "budget": 0.01, "hold": true,
+                "observed": [], "reasons": [], "plans": [], "changes_total": 0, "changes": [],
+                "checks": ["secret_check_name"], "router_fired": ["secret_check_name"], "warnings": ["secret_check_name"],
+                "uncertainty": {"history_days": 1, "calibration_days": 1, "abstain": false, "note": "n"},
+                "impact": {"effects_total": 0, "privileged_grants": 0, "role_changes": 0, "effects": []}}});
+        let h = detail(&d, 1, "csrf");
+        assert!(!h.contains("secret_check_name") && !h.contains("router"), "{h}");
+    }
+
+    #[test]
     fn a_capped_list_states_the_true_total() {
         let q = super::ListQ {
             q: String::new(),
