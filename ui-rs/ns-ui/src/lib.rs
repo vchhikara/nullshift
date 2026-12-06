@@ -436,7 +436,12 @@ impl App {
                     401,
                     pages::page_bare(
                         "Your session ended",
-                        &pages::notice("stop", "Your session ended", &btn("/login", "Sign in again")),
+                        &pages::notice_d(
+                            "stop",
+                            "Your session ended",
+                            "Sessions last at most 15 minutes. Nothing was changed by this page. Decisions you confirmed are saved.",
+                            &btn("/login", "Sign in again"),
+                        ),
                         "",
                         None,
                     ),
@@ -467,12 +472,18 @@ impl App {
         let bare = |status: u16, title: &str, active: &str, html: String| {
             Reply::html(status, pages::page_bare(title, &html, active, Some(&me)))
         };
-        let fail = |f: Fail| match f {
+        let fail = |f: Fail| {
+            match f {
             Fail::Unauthorized => Reply::html(
                 401,
                 pages::page_bare(
                     "Your session ended",
-                    &pages::notice("stop", "Your session ended", &btn("/login", "Sign in again")),
+                    &pages::notice_d(
+                            "stop",
+                            "Your session ended",
+                            "Sessions last at most 15 minutes. Nothing was changed by this page. Decisions you confirmed are saved.",
+                            &btn("/login", "Sign in again"),
+                        ),
                     "",
                     None,
                 ),
@@ -509,6 +520,7 @@ impl App {
                     &btn("", "Try again"),
                 ),
             ),
+        }
         };
         let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
         match (method, parts.as_slice()) {

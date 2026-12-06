@@ -12,7 +12,7 @@ fn session_ends_and_the_page_says_so() {
     let r = call("GET", &format!("{UI}/batches"), &jar, None);
     assert_eq!(r.status, 401);
     let t = text(&r.body);
-    assert!(t.contains("You need to sign in again") && t.contains("Decisions you confirmed are saved"));
+    assert!(t.contains("Your session ended") && t.contains("Decisions you confirmed are saved"));
     assert!(r.body.contains("href=\"/login\""));
     // a decision posted after the end is not sent: it gets the same page
     let id = "00000000-0000-0000-0000-000000000000";
