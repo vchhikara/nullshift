@@ -101,6 +101,12 @@ fn shell(title: &str, head: &str, body: &str, active: &str, me: Option<&Me>) -> 
             "Glossary",
             ic("<path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\"/>"),
         ),
+        (
+            "account",
+            "/account",
+            "Account and help",
+            ic("<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 4-6 8-6s8 2 8 6\"/>"),
+        ),
     ]
     .iter()
     .map(|(k, href, label, icon)| {
@@ -893,6 +899,32 @@ pub fn home(me: &Me, held: Option<i64>, decided: Option<i64>, recent: &[Value]) 
         held = count(held),
         decided = count(decided),
         mins = me.minutes,
+    )
+}
+
+/// The Account page: who is signed in, how long the session lasts and what each role may do.
+pub fn account(me: &Me) -> String {
+    let roles = if me.roles.is_empty() {
+        "no review role".to_string()
+    } else {
+        esc(me.roles)
+    };
+    format!(
+        "<section class=\"card\" aria-labelledby=\"who\"><h2 id=\"who\">Signed in</h2>\
+         <dl class=\"kv\"><dt>Name</dt><dd>{name}</dd><dt>Roles</dt><dd>{roles}</dd>\
+         <dt>Session ends in</dt><dd>{mins} minutes</dd></dl>\
+         <p class=\"mute\">A session lasts at most 15 minutes. After that you sign in again. Nothing is saved until you confirm a decision.</p></section>\
+         <section class=\"card\" aria-labelledby=\"may\"><h2 id=\"may\">What each role may do</h2><ul class=\"plain\">\
+         <li>A reviewer reads a batch and recommends approval or rejection.</li>\
+         <li>An approver approves or rejects. A different person with the approver role must approve after a recommendation.</li>\
+         <li>Nobody releases a batch alone. A batch is released only after two different people decide.</li></ul></section>\
+         <section class=\"card\" aria-labelledby=\"help\"><h2 id=\"help\">Help</h2>\
+         <p>Terms such as fingerprint and rank are explained in the glossary.</p>\
+         <div class=\"btns\"><a class=\"btn ghost\" href=\"/glossary\">Open the glossary</a>\
+         <form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"{csrf}\"><button class=\"btn ghost\" type=\"submit\">Sign out</button></form></div></section>",
+        name = esc(me.name),
+        mins = me.minutes,
+        csrf = esc(me.csrf),
     )
 }
 

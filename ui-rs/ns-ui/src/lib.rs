@@ -524,6 +524,7 @@ impl App {
         };
         let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
         match (method, parts.as_slice()) {
+            (Method::Get, ["account"]) => wrap(200, "Account and help", "account", pages::account(&me)),
             (Method::Get, ["glossary"]) => wrap(200, "Glossary", "glossary", pages::glossary()),
             (Method::Get, ["home"]) => {
                 let total = |r: Result<serde_json::Value, Fail>| r.ok().map(|d| (d["total"].as_i64(), d));

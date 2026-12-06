@@ -707,3 +707,21 @@ fn a_session_never_outlives_the_cap_even_when_the_token_lives_longer() {
     assert!(r.body.contains("Your session ended"), "the page says so");
     assert!(r.h("set-cookie").contains("Max-Age=0"), "the cookie is cleared");
 }
+
+#[test]
+fn the_account_page_needs_a_session_and_shows_the_two_person_rule() {
+    let u = ui(false, 64);
+    let r = get(&u, "/account", "");
+    assert_eq!(r.status, 303, "no session goes to sign in");
+    let s = sign_in(&u);
+    let r = get(&u, "/account", &s);
+    assert_eq!(r.status, 200);
+    for text in [
+        "A different person with the approver role must approve",
+        "released only after two different people decide",
+        "Open the glossary",
+    ] {
+        assert!(r.body.contains(text), "{text}");
+    }
+    assert!(r.body.contains("action=\"/logout\""), "sign out form");
+}
